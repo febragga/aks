@@ -1,0 +1,50 @@
+{
+    "name": "aks",
+    "version": "0.1.0",
+    "private": true,
+    "description": "AKS — Architecture, Knowledge & Structures · Structural IFC inspection and analytical preparation.",
+    "scripts": {
+        "predev": "node scripts/prepare-ifc-runtime.mjs && node scripts/prepare-clash-runtime.mjs",
+        "dev": "next dev",
+        "prebuild": "node scripts/prepare-ifc-runtime.mjs && node scripts/prepare-clash-runtime.mjs",
+        "build": "next build",
+        "start": "next start",
+        "lint": "eslint",
+        "typecheck": "tsc --noEmit",
+        "test": "node --experimental-strip-types --test tests/*.test.mjs",
+        "test:ifc-reference": "node --experimental-strip-types scripts/check-ifc-reference.mjs",
+        "test:aks": "node scripts/verify-aks.mjs",
+        "brand:svg": "node scripts/build-brand-svgs.mjs",
+        "brand:assets": "node scripts/build-brand-svgs.mjs && node scripts/generate-brand-assets.mjs"
+    },
+    "dependencies": {
+        "@base-ui/react": "^1.9.0",
+        "@react-three/fiber": "9.8.2",
+        "cmdk": "^1.1.1",
+        "lucide-react": "^1.80.0",
+        "motion": "^14.14.0",
+        "next": "16.4.6",
+        "react": "19.3.0",
+        "react-dom": "19.3.0",
+        "react-resizable-panels": "^4.24.3",
+        "three": "0.187.0",
+        "vaul": "^1.1.2",
+        "web-ifc": "0.0.81",
+        "zustand": "^5.1.0"
+    },
+    "devDependencies": {
+        "@axe-core/playwright": "^4.14.1",
+        "@types/node": "^20",
+        "@types/react": "^19",
+        "@types/react-dom": "^19",
+        "@types/three": "0.187.0",
+        "esbuild": "0.28.2",
+        "eslint": "^9",
+        "eslint-config-next": "16.4.6",
+        "playwright": "^1.65.1",
+        "typescript": "^5"
+    },
+    "engines": {
+        "node": ">=22.14.0"
+    }
+}

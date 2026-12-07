@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<title>AKG &amp; AKS — Complementary Negative Space Identity Board</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1680px; background: #F6F5F1; color: #242627;
+    font-family: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding: 40px 48px 48px; display: grid; gap: 24px;
+  }
+  .mono { font-family: "Geist Mono", ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
+  header {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    border-bottom: 1px solid #D9D8D3; padding-bottom: 16px;
+  }
+  header h1 { font-size: 26px; font-weight: 650; letter-spacing: -0.03em; }
+  header p { font-size: 13px; color: #454A4C; margin-top: 4px; }
+  header .meta { text-align: right; font-size: 11px; color: #616668; letter-spacing: 0.06em; text-transform: uppercase; }
+  .section {
+    background: #FDFDFB; border: 1px solid #D9D8D3; border-radius: 6px;
+    padding: 20px 24px; display: grid; gap: 16px;
+  }
+  .section--dark { background: #0C0D0E; border-color: #343637; color: #F1F1EE; }
+  .section-title {
+    font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #616668;
+    border-bottom: 1px solid #E9E8E4; padding-bottom: 8px; display: flex; justify-content: space-between;
+  }
+  .section--dark .section-title { color: #949897; border-bottom-color: #2A2D2F; }
+  .row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .row-2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; }
+  .card {
+    border: 1px solid #E9E8E4; border-radius: 4px; background: #F6F5F1;
+    padding: 16px; display: grid; gap: 10px; justify-items: center; text-align: center;
+  }
+  .card--white { background: #FDFDFB; }
+  .card--dark { background: #131517; border-color: #343637; color: #F1F1EE; }
+  .card h3 { font-size: 13px; font-weight: 600; }
+  .card p { font-size: 11px; color: #616668; line-height: 1.4; }
+  .card--dark p { color: #949897; }
+  .badge {
+    font-size: 10px; padding: 2px 7px; border-radius: 3px; text-transform: uppercase; letter-spacing: 0.06em;
+    background: rgba(158, 59, 62, 0.11); color: #9E3B3E; border: 1px solid rgba(158, 59, 62, 0.32);
+  }
+  .badge--blue { background: rgba(36, 102, 139, 0.1); color: #24668B; border-color: rgba(36, 102, 139, 0.35); }
+  .scales-row { display: flex; align-items: flex-end; gap: 22px; flex-wrap: wrap; }
+  .scale-box { display: grid; justify-items: center; gap: 6px; }
+  .scale-box span { font-size: 10.5px; color: #616668; }
+  .section--dark .scale-box span { color: #949897; }
+  .swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+  .swatch { border: 1px solid #D9D8D3; border-radius: 4px; overflow: hidden; background: #FDFDFB; }
+  .swatch__chip { height: 46px; }
+  .swatch__info { padding: 8px 10px; font-size: 10.5px; display: grid; gap: 2px; }
+  .swatch__info strong { font-size: 11px; }
+  .swatch__info span { color: #616668; }
+  .specs-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .specs-table th, .specs-table td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #E9E8E4; }
+  .specs-table th { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: #616668; }
+  .navbar-sim {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 14px; border-radius: 4px; border: 1px solid #D9D8D3; background: #FDFDFB;
+  }
+  .navbar-sim--dark { background: #131517; border-color: #343637; color: #F1F1EE; }
+  .navbar-brand { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 650; letter-spacing: -0.02em; }
+  .navbar-pill { font-size: 10px; padding: 2px 6px; border: 1px solid #D9D8D3; border-radius: 3px; color: #454A4C; }
+  .navbar-sim--dark .navbar-pill { border-color: #343637; color: #B4B8B7; }
+  .icon-row { display: flex; gap: 16px; align-items: center; justify-content: center; }
+  .app-tile {
+    width: 64px; height: 64px; border-radius: 14px; background: #0C0D0E; border: 1px solid #343637;
+    display: grid; place-items: center;
+  }
+  .app-tile--light { background: #FDFDFB; border-color: #D9D8D3; }
+  footer {
+    display: flex; justify-content: space-between; font-size: 11px; color: #616668;
+    border-top: 1px solid #D9D8D3; padding-top: 12px;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>AKG &amp; AKS — Complementary Negative Space Identity</h1>
+      <p>Derivação paramétrica do símbolo AKS a partir do espaço negativo externo da Seção Triádica oficial do AKG (intocada)</p>
+    </div>
+    <div class="meta mono">
+      <div>AKS V0.1.0 · Prancha de Identidade</div>
+      <div>Geist · Mineral Red (#9E3B3E / #E5B2B3) · Steel Blue (#24668B / #B5DAF2)</div>
+    </div>
+  </header>
+
+  <!-- 1. Derivation & Mathematical Construction -->
+  <div class="section">
+    <div class="section-title mono">
+      <span>01 · Processo de Derivação Geométrica &amp; Grid de Construção (S = R − G)</span>
+      <span>θ = 59.99° · W = 52.00 u · H_AKG = 41.90 u · g = 3.60 u · h_beam = 6.50 u</span>
+    </div>
+    <div class="row-2">
+      <div class="row-4" style="grid-template-columns: repeat(2, 1fr);">
+        <div class="card card--white">
+          <span class="badge badge--blue mono">G · AKG Oficial</span>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="96" height="96">
+    <polygon points="30.2,10.1 6,52 20.2,52 30.2,34.7" fill="#242627"/>
+    <polygon points="33.8,10.1 33.8,34.7 43.8,52 58,52" fill="#242627"/>
+    <polygon points="32,39.2 24.6,52 39.4,52" fill="#24668B"/>
+  </svg>
+          <h3>Seção Triádica (Original)</h3>
+          <p class="mono">52.00 × 41.90 u · 59.99° · g = 3.60 u<br/>Preservado integralmente</p>
+        </div>
+        <div class="card card--white">
+          <span class="badge mono">Proposta A · Dual Complement</span>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="96" height="96">
+    <polygon points="6,14.65 26.04,14.65 6,49.35" fill="#9E3B3E"/>
+    <polygon points="37.96,14.65 58,14.65 58,49.35" fill="#9E3B3E"/>
+  </svg>
+          <h3>Dual Complement</h3>
+          <p class="mono">2 triângulos invertidos · 695.4 u²<br/>Retângulo 52.00 × 41.90 u</p>
+        </div>
+        <div class="card card--white">
+          <span class="badge mono">Proposta B1 · Recomendada</span>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="96" height="96">
+    <rect x="6" y="9.6" width="52" height="6.5" fill="#9E3B3E"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#242627"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#242627"/>
+  </svg>
+          <h3>Triadic Structural Complement</h3>
+          <p class="mono">2 apoios + 1 viga (6.50 u) · 1033.4 u²<br/>Quadrado exato 52.00 × 52.00 u</p>
+        </div>
+        <div class="card card--white">
+          <span class="badge mono">AKG + AKS · Quadrado 1:1</span>
+          <div style="display:flex;gap:12px;">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="84" height="84">
+    <rect x="6" y="6" width="52" height="6.5" fill="#9E3B3E"/>
+    <polygon points="6,16.1 26.04,16.1 6,50.8" fill="#242627"/>
+    <polygon points="37.96,16.1 58,16.1 58,50.8" fill="#242627"/>
+    <g transform="translate(0 6)">
+      <polygon points="30.2,10.1 6,52 20.2,52 30.2,34.7" fill="#242627"/>
+      <polygon points="33.8,10.1 33.8,34.7 43.8,52 58,52" fill="#242627"/>
+      <polygon points="32,39.2 24.6,52 39.4,52" fill="#24668B"/>
+    </g>
+  </svg>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="84" height="84">
+    <rect x="6" y="6" width="52" height="6.5" fill="#9E3B3E"/>
+    <polygon points="6,16.1 26.04,16.1 6,50.8" fill="#9E3B3E"/>
+    <polygon points="37.96,16.1 58,16.1 58,50.8" fill="#9E3B3E"/>
+    <g transform="translate(0 6)">
+      <polygon points="30.2,10.1 6,52 20.2,52 30.2,34.7" fill="#24668B"/>
+      <polygon points="33.8,10.1 33.8,34.7 43.8,52 58,52" fill="#24668B"/>
+      <polygon points="32,39.2 24.6,52 39.4,52" fill="#24668B"/>
+    </g>
+  </svg>
+          </div>
+          <h3>Intertravamento 52 × 52 u</h3>
+          <p class="mono">Institucional (esq.) &amp; Cromático (dir.)<br/>Junta contínua g = 3.60 u</p>
+        </div>
+      </div>
+      <div class="card card--white" style="align-content:center;">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 86" width="338" height="260">
+    <g transform="translate(22 10)">
+      <rect x="0" y="0" width="64" height="64" fill="#FDFDFB" stroke="#AAA9A1" stroke-width="0.45"/>
+      <g stroke="#E3E2DC" stroke-width="0.25">
+        <line x1="6" y1="0" x2="6" y2="64"/><line x1="58" y1="0" x2="58" y2="64"/>
+        <line x1="32" y1="0" x2="32" y2="64" stroke-dasharray="1.2 1.2"/>
+        <line x1="0" y1="6" x2="64" y2="6"/><line x1="0" y1="12.5" x2="64" y2="12.5"/>
+        <line x1="0" y1="16.1" x2="64" y2="16.1"/><line x1="0" y1="58" x2="64" y2="58"/>
+      </g>
+      <rect x="6" y="6" width="52" height="52" fill="none" stroke="#9E3B3E" stroke-width="0.5" stroke-dasharray="1.6 1"/>
+      <rect x="6" y="16.1" width="52" height="41.9" fill="none" stroke="#24668B" stroke-width="0.4" stroke-dasharray="1.2 1"/>
+      <line x1="6" y1="58" x2="32" y2="12.98" stroke="#24668B" stroke-width="0.3" stroke-dasharray="1 1"/>
+      <line x1="58" y1="58" x2="32" y2="12.98" stroke="#24668B" stroke-width="0.3" stroke-dasharray="1 1"/>
+      <rect x="6" y="6" width="52" height="6.5" fill="#9E3B3E" fill-opacity="0.9"/>
+      <polygon points="6,16.1 26.04,16.1 6,50.8" fill="#9E3B3E" fill-opacity="0.22" stroke="#9E3B3E" stroke-width="0.4"/>
+      <polygon points="37.96,16.1 58,16.1 58,50.8" fill="#9E3B3E" fill-opacity="0.22" stroke="#9E3B3E" stroke-width="0.4"/>
+      <g transform="translate(0 6)">
+        <polygon points="30.2,10.1 6,52 20.2,52 30.2,34.7" fill="#242627" fill-opacity="0.88"/>
+        <polygon points="33.8,10.1 33.8,34.7 43.8,52 58,52" fill="#242627" fill-opacity="0.88"/>
+        <polygon points="32,39.2 24.6,52 39.4,52" fill="#24668B"/>
+      </g>
+      <g font-family="ui-monospace, Consolas, monospace" font-size="2.7" fill="#454A4C">
+        <text x="32" y="69.5" text-anchor="middle">W = 52.00 u (x: 6..58)</text>
+        <text x="-4" y="32" text-anchor="middle" transform="rotate(-90 -4 32)">H = 52.00 u (1:1)</text>
+        <text x="66.2" y="10.2" fill="#9E3B3E">h_b = 6.50 u</text>
+        <text x="66.2" y="15.2" fill="#616668">g = 3.60 u</text>
+        <text x="66.2" y="37.5" fill="#24668B">H_AKG = 41.90 u</text>
+        <text x="66.2" y="42.2" fill="#616668">59.99 deg</text>
+      </g>
+    </g>
+  </svg>
+        <table class="specs-table mono">
+          <thead><tr><th>Parâmetro</th><th>AKG (Original)</th><th>AKS B1 (Derivado)</th><th>Combinado</th></tr></thead>
+          <tbody>
+            <tr><td>Envelope W × H</td><td>52.00 × 41.90 u</td><td>52.00 × 44.80 u</td><td>52.00 × 52.00 u (1:1)</td></tr>
+            <tr><td>Inclinação diagonal</td><td>59.9907°</td><td>59.9926° (Δ 0.002°)</td><td>Paralelismo exato</td></tr>
+            <tr><td>Junta negativa (g)</td><td>3.60 u (vert) / 3.81 u</td><td>3.60 u (horiz &amp; diag)</td><td>Uniforme 3.60 u</td></tr>
+            <tr><td>Massa visual (área)</td><td>935.7 u² (3 peças)</td><td>1033.4 u² (3 peças)</td><td>1.104× equilíbrio</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Optical Variations of Proposal B + Combined Rectangular vs Square -->
+  <div class="section">
+    <div class="section-title mono">
+      <span>02 · Variações Ópticas da Proposta B &amp; Comparação Retangular × Quadrado</span>
+      <span>Sem curvas, sombras, gradientes ou elementos decorativos</span>
+    </div>
+    <div class="row-4">
+      <div class="card">
+        <span class="badge mono">B1 · Quadrado Exato (Adotada)</span>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="88" height="88">
+    <rect x="6" y="9.6" width="52" height="6.5" fill="#9E3B3E"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#242627"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#242627"/>
+  </svg>
+        <h3>h_beam = 6.50 u · W = 52 u</h3>
+        <p class="mono">ΔH − g = 10.1 − 3.6 = 6.5 u<br/>Complemento 1:1 sem ajuste óptico</p>
+      </div>
+      <div class="card">
+        <span class="badge mono">B2 · Viga Óptica (+1.1 u)</span>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="88" height="88">
+    <rect x="6" y="8.5" width="52" height="7.6" fill="#9E3B3E"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#242627"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#242627"/>
+  </svg>
+        <h3>h_beam = 7.60 u · W = 52 u</h3>
+        <p class="mono">Combinado 52 × 53.1 u (0.979)<br/>Desvia +1.1 u do quadrado exato</p>
+      </div>
+      <div class="card">
+        <span class="badge mono">B3 · Viga Esbelta (−1.1 u)</span>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="88" height="88">
+    <rect x="6" y="10.7" width="52" height="5.4" fill="#9E3B3E"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#242627"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#242627"/>
+  </svg>
+        <h3>h_beam = 5.40 u · W = 52 u</h3>
+        <p class="mono">Combinado 52 × 50.9 u (1.022)<br/>Menor legibilidade abaixo de 24 px</p>
+      </div>
+      <div class="card">
+        <span class="badge mono">B4 · Viga Recuada (Descartada)</span>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="88" height="88">
+    <rect x="10" y="9.6" width="44" height="6.5" fill="#9E3B3E"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#242627"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#242627"/>
+  </svg>
+        <h3>h_beam = 6.50 u · W = 44 u</h3>
+        <p class="mono">Rompe continuidade dos cantos<br/>superiores do quadrado 52 × 52 u</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Light, Dark, Monochrome & Side-by-Side -->
+  <div class="row-2">
+    <div class="section">
+      <div class="section-title mono"><span>03 · Aplicações Cromáticas, Monocromáticas &amp; Lado a Lado</span><span>Fundo Claro &amp; Escuro</span></div>
+      <div class="row-4" style="grid-template-columns: repeat(3, 1fr);">
+        <div class="card card--white">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="72" height="72">
+    <polygon points="6,10.1 26.04,10.1 6,44.8" fill="#9E3B3E"/>
+    <polygon points="37.96,10.1 58,10.1 58,44.8" fill="#9E3B3E"/>
+    <polygon points="30.2,10.1 6,52 20.2,52 30.2,34.7" fill="#242627"/>
+    <polygon points="33.8,10.1 33.8,34.7 43.8,52 58,52" fill="#242627"/>
+    <polygon points="32,39.2 24.6,52 39.4,52" fill="#24668B"/>
+  </svg>
+          <p class="mono">Combinado Retangular (A)</p>
+        </div>
+        <div class="card card--white">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="72" height="72">
+    <rect x="6" y="6" width="52" height="6.5" fill="#242627"/>
+    <polygon points="6,16.1 26.04,16.1 6,50.8" fill="#242627"/>
+    <polygon points="37.96,16.1 58,16.1 58,50.8" fill="#242627"/>
+    <g transform="translate(0 6)">
+      <polygon points="30.2,10.1 6,52 20.2,52 30.2,34.7" fill="#242627"/>
+      <polygon points="33.8,10.1 33.8,34.7 43.8,52 58,52" fill="#242627"/>
+      <polygon points="32,39.2 24.6,52 39.4,52" fill="#242627"/>
+    </g>
+  </svg>
+          <p class="mono">Mono Preto (Combinado)</p>
+        </div>
+        <div class="card card--dark">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="72" height="72">
+    <rect x="6" y="6" width="52" height="6.5" fill="#F1F1EE"/>
+    <polygon points="6,16.1 26.04,16.1 6,50.8" fill="#F1F1EE"/>
+    <polygon points="37.96,16.1 58,16.1 58,50.8" fill="#F1F1EE"/>
+    <g transform="translate(0 6)">
+      <polygon points="30.2,10.1 6,52 20.2,52 30.2,34.7" fill="#F1F1EE"/>
+      <polygon points="33.8,10.1 33.8,34.7 43.8,52 58,52" fill="#F1F1EE"/>
+      <polygon points="32,39.2 24.6,52 39.4,52" fill="#F1F1EE"/>
+    </g>
+  </svg>
+          <p class="mono">Mono Branco (Combinado)</p>
+        </div>
+        <div class="card card--white">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="68" height="68">
+    <rect x="6" y="9.6" width="52" height="6.5" fill="#242627"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#242627"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#242627"/>
+  </svg>
+          <p class="mono">AKS Mono Preto</p>
+        </div>
+        <div class="card card--dark">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="68" height="68">
+    <rect x="6" y="9.6" width="52" height="6.5" fill="#F1F1EE"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#F1F1EE"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#F1F1EE"/>
+  </svg>
+          <p class="mono">AKS Mono Branco</p>
+        </div>
+        <div class="card card--dark">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="68" height="68">
+    <rect x="6" y="9.6" width="52" height="6.5" fill="#E5B2B3"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#F1F1EE"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#F1F1EE"/>
+  </svg>
+          <p class="mono">AKS Cor Escuro</p>
+        </div>
+      </div>
+      <!-- Side by Side Lockup -->
+      <div style="display:flex;align-items:center;justify-content:center;gap:28px;padding:12px;border:1px solid #E9E8E4;border-radius:4px;background:#F6F5F1;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="32" height="32">
+    <polygon points="30.2,10.1 6,52 20.2,52 30.2,34.7" fill="#242627"/>
+    <polygon points="33.8,10.1 33.8,34.7 43.8,52 58,52" fill="#242627"/>
+    <polygon points="32,39.2 24.6,52 39.4,52" fill="#24668B"/>
+  </svg>
+          <div><strong style="font-size:18px;letter-spacing:-0.025em;">AKG</strong><div class="mono" style="font-size:10px;color:#616668;">Architecture, Knowledge &amp; Geometry</div></div>
+        </div>
+        <div style="width:1px;height:30px;background:#D9D8D3;"></div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="32" height="32">
+    <rect x="6" y="9.6" width="52" height="6.5" fill="#9E3B3E"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#242627"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#242627"/>
+  </svg>
+          <div><strong style="font-size:18px;letter-spacing:-0.025em;">AKS</strong><div class="mono" style="font-size:10px;color:#616668;">Architecture, Knowledge &amp; Structures</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title mono"><span>04 · Paleta Cromática &amp; Aplicações em Interface</span><span>Derivado do Cubo X (#B54B4D / #CE9999)</span></div>
+      <div class="swatches mono">
+        <div class="swatch"><div class="swatch__chip" style="background:#24668B;"></div><div class="swatch__info"><strong>AKG Light</strong><span>#24668B · 6.16:1</span></div></div>
+        <div class="swatch"><div class="swatch__chip" style="background:#B5DAF2;"></div><div class="swatch__info"><strong>AKG Dark</strong><span>#B5DAF2 · 12.0:1</span></div></div>
+        <div class="swatch"><div class="swatch__chip" style="background:#B54B4D;"></div><div class="swatch__info"><strong>Cube X Orig.</strong><span>#B54B4D · Base</span></div></div>
+        <div class="swatch"><div class="swatch__chip" style="background:#9E3B3E;"></div><div class="swatch__info"><strong>AKS Light</strong><span>#9E3B3E · 6.55:1</span></div></div>
+        <div class="swatch"><div class="swatch__chip" style="background:#E5B2B3;"></div><div class="swatch__info"><strong>AKS Dark</strong><span>#E5B2B3 · 9.54:1</span></div></div>
+        <div class="swatch"><div class="swatch__chip" style="background:#C81E1E;"></div><div class="swatch__info"><strong>Error Sem.</strong><span>#C81E1E · Distinto</span></div></div>
+      </div>
+      <!-- Desktop & Mobile Navbars + App Icons -->
+      <div style="display:grid;gap:10px;">
+        <div class="navbar-sim">
+          <div class="navbar-brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="18" height="18">
+    <rect x="6" y="9.6" width="52" height="6.5" fill="#9E3B3E"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#242627"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#242627"/>
+  </svg><span>AKS</span><span class="mono" style="font-size:11px;color:#616668;font-weight:400;">| StructuralFrame_IFC4.ifc</span></div>
+          <div style="display:flex;gap:6px;" class="mono"><span class="navbar-pill">IFC4</span><span class="navbar-pill">Physical</span><span class="navbar-pill">PT</span><span class="navbar-pill">Claro</span></div>
+        </div>
+        <div class="navbar-sim navbar-sim--dark">
+          <div class="navbar-brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="18" height="18">
+    <rect x="6" y="9.6" width="52" height="6.5" fill="#E5B2B3"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#F1F1EE"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#F1F1EE"/>
+  </svg><span>AKS</span><span class="mono" style="font-size:11px;color:#949897;font-weight:400;">| Mobile Navbar</span></div>
+          <div style="display:flex;gap:6px;" class="mono"><span class="navbar-pill">IFC</span><span class="navbar-pill">Escuro</span></div>
+        </div>
+        <div class="icon-row">
+          <div class="scale-box"><div class="app-tile app-tile--light" style="width:36px;height:36px;border-radius:6px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16">
+      <rect x="1.2" y="2.0" width="13.6" height="2.0" fill="#9E3B3E"/>
+      <polygon points="1.2,5.2 6.3,5.2 1.2,14.0" fill="#242627"/>
+      <polygon points="9.7,5.2 14.8,5.2 14.8,14.0" fill="#242627"/>
+    </svg></div><span class="mono">Favicon 16px</span></div>
+          <div class="scale-box"><div class="app-tile app-tile--light" style="width:44px;height:44px;border-radius:8px;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="28" height="28">
+    <rect x="6" y="9.6" width="52" height="6.5" fill="#9E3B3E"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#242627"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#242627"/>
+  </svg></div><span class="mono">Light Tile</span></div>
+          <div class="scale-box"><div class="app-tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="42" height="42">
+    <rect x="6" y="9.6" width="52" height="6.5" fill="#E5B2B3"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#F1F1EE"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#F1F1EE"/>
+  </svg></div><span class="mono">PWA / Apple Icon</span></div>
+          <div class="scale-box"><div class="app-tile" style="border-radius:50%;"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="38" height="38">
+    <rect x="6" y="9.6" width="52" height="6.5" fill="#E5B2B3"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#F1F1EE"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#F1F1EE"/>
+  </svg></div><span class="mono">Adaptive Safe</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Scale Legibility Tests (16, 24, 32, 48, 64, 128, 256 px) -->
+  <div class="section">
+    <div class="section-title mono"><span>05 · Teste de Legibilidade em Escalas (16 · 24 · 32 · 48 · 64 · 128 · 256 px) · Tema Claro</span><span>Proposta B1 (Optical 16px + Padrão)</span></div>
+    <div class="scales-row">
+      <div class="scale-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16">
+      <rect x="1.2" y="2.0" width="13.6" height="2.0" fill="#9E3B3E"/>
+      <polygon points="1.2,5.2 6.3,5.2 1.2,14.0" fill="#242627"/>
+      <polygon points="9.7,5.2 14.8,5.2 14.8,14.0" fill="#242627"/>
+    </svg><span class="mono">16 px</span></div><div class="scale-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="24" height="24">
+    <rect x="6" y="9.6" width="52" height="6.5" fill="#9E3B3E"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#242627"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#242627"/>
+  </svg><span class="mono">24 px</span></div><div class="scale-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="32" height="32">
+    <rect x="6" y="9.6" width="52" height="6.5" fill="#9E3B3E"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#242627"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#242627"/>
+  </svg><span class="mono">32 px</span></div><div class="scale-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="48" height="48">
+    <rect x="6" y="9.6" width="52" height="6.5" fill="#9E3B3E"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#242627"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#242627"/>
+  </svg><span class="mono">48 px</span></div><div class="scale-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+    <rect x="6" y="9.6" width="52" height="6.5" fill="#9E3B3E"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#242627"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#242627"/>
+  </svg><span class="mono">64 px</span></div><div class="scale-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128">
+    <rect x="6" y="9.6" width="52" height="6.5" fill="#9E3B3E"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#242627"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#242627"/>
+  </svg><span class="mono">128 px</span></div><div class="scale-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256">
+    <rect x="6" y="9.6" width="52" height="6.5" fill="#9E3B3E"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#242627"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#242627"/>
+  </svg><span class="mono">256 px</span></div>
+    </div>
+  </div>
+
+  <div class="section section--dark">
+    <div class="section-title mono"><span>06 · Teste de Legibilidade em Escalas (16 · 24 · 32 · 48 · 64 · 128 · 256 px) · Tema Escuro</span><span>#0C0D0E · #F1F1EE + #E5B2B3</span></div>
+    <div class="scales-row">
+      <div class="scale-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16">
+      <rect x="1.2" y="2.0" width="13.6" height="2.0" fill="#E5B2B3"/>
+      <polygon points="1.2,5.2 6.3,5.2 1.2,14.0" fill="#F1F1EE"/>
+      <polygon points="9.7,5.2 14.8,5.2 14.8,14.0" fill="#F1F1EE"/>
+    </svg><span class="mono">16 px</span></div><div class="scale-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="24" height="24">
+    <rect x="6" y="9.6" width="52" height="6.5" fill="#E5B2B3"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#F1F1EE"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#F1F1EE"/>
+  </svg><span class="mono">24 px</span></div><div class="scale-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="32" height="32">
+    <rect x="6" y="9.6" width="52" height="6.5" fill="#E5B2B3"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#F1F1EE"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#F1F1EE"/>
+  </svg><span class="mono">32 px</span></div><div class="scale-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="48" height="48">
+    <rect x="6" y="9.6" width="52" height="6.5" fill="#E5B2B3"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#F1F1EE"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#F1F1EE"/>
+  </svg><span class="mono">48 px</span></div><div class="scale-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+    <rect x="6" y="9.6" width="52" height="6.5" fill="#E5B2B3"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#F1F1EE"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#F1F1EE"/>
+  </svg><span class="mono">64 px</span></div><div class="scale-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128">
+    <rect x="6" y="9.6" width="52" height="6.5" fill="#E5B2B3"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#F1F1EE"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#F1F1EE"/>
+  </svg><span class="mono">128 px</span></div><div class="scale-box"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256">
+    <rect x="6" y="9.6" width="52" height="6.5" fill="#E5B2B3"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#F1F1EE"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#F1F1EE"/>
+  </svg><span class="mono">256 px</span></div>
+    </div>
+  </div>
+
+  <footer class="mono">
+    <span>AK Ecosystem — AKG (Architecture, Knowledge &amp; Geometry) · AKS (Architecture, Knowledge &amp; Structures)</span>
+    <span>Wordmark definitiva reservada a Fernando Braga · Tipografia temporária: Geist</span>
+  </footer>
+</body>
+</html>

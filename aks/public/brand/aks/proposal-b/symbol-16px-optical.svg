@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="16" height="16" role="img" aria-label="AKS — 16px Optical">
+  <title>AKS — 16px Optical</title>
+  <style>
+    .aks-support { fill: #242627; }
+    .aks-beam { fill: #9E3B3E; }
+    @media (prefers-color-scheme: dark) {
+      .aks-support { fill: #F1F1EE; }
+      .aks-beam { fill: #E5B2B3; }
+    }
+  </style>
+  <rect class="aks-beam" x="1.2" y="2" width="13.6" height="2"/>
+  <polygon class="aks-support" points="1.2,5.2 6.3,5.2 1.2,14.0"/>
+  <polygon class="aks-support" points="9.7,5.2 14.8,5.2 14.8,14.0"/>
+</svg>

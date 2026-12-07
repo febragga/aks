@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="AKG + AKS — Combined Square Monochrome (52 x 52)">
+  <title>AKG + AKS — Combined Square Monochrome (52 x 52)</title>
+  <g id="aks-triadic-complement" fill="currentColor">
+    <rect x="6" y="6" width="52" height="6.5"/>
+    <polygon points="6,16.1 26.04,16.1 6,50.8"/>
+    <polygon points="37.96,16.1 58,16.1 58,50.8"/>
+  </g>
+  <!-- AKG original polygons preserved verbatim under pure vertical centering translation (0, +6) -->
+  <g id="akg-original" transform="translate(0 6)" fill="currentColor">
+    <polygon points="30.2,10.1 6,52 20.2,52 30.2,34.7"/>
+    <polygon points="33.8,10.1 33.8,34.7 43.8,52 58,52"/>
+    <polygon points="32,39.2 24.6,52 39.4,52"/>
+  </g>
+</svg>

@@ -1,0 +1,341 @@
+import { create } from "zustand";
+import type { Color } from "three";
+import type { ModelCapabilities } from "../../../lib/akg/model";
+import { describeWorkspace, type Workspace } from "./workspace-registry.ts";
+export type { Workspace } from "./workspace-registry";
+import type { ImportedScene } from "../../../lib/geogen/importers/akg-gltf";
+import type { IfcFilters, IfcTheme } from "../components/ifc-panels";
+import { defaultHiddenIds, type Filters } from "../../../lib/geogen/domain/visibility.ts";
+import type { ViewerSceneGraph } from "../../../lib/geogen/domain/model.ts";
+
+export type TreeTab = "hierarchy" | "layers" | "groups" | "categories" | "materials" | "blocks";
+
+export function allowsWorkspace(
+  graph: ViewerSceneGraph | null,
+  workspace: Workspace,
+  capabilities: ModelCapabilities | null = null
+): boolean {
+  return describeWorkspace(workspace, graph, capabilities).available;
+}
+
+export interface ViewerStoreState {
+  sceneGraph: ViewerSceneGraph | null;
+  capabilities: ModelCapabilities | null;
+  bim: ImportedScene | null;
+  bimInspectedExpress: number | null;
+  bimAllowed: ReadonlySet<string> | null;
+  bimColors: ReadonlyMap<string, Color> | null;
+  bimFilters: IfcFilters | null;
+  bimTheme: IfcTheme;
+  selectedIds: string[];
+  hoveredId: string | null;
+  hiddenIds: string[];
+  hiddenGroupKeys: string[];
+  isolatedIds: string[] | null;
+  expandedIds: string[];
+  filters: Filters;
+  workspace: Workspace;
+  beforeIsolation: {
+    hiddenIds: string[];
+    hiddenGroupKeys: string[];
+    isolatedIds: string[] | null;
+    filters: Filters;
+  } | null;
+  restoreIsolation: () => void;
+  setFilters: (filters: Filters) => void;
+  setWorkspace: (workspace: Workspace) => void;
+  treeTab: TreeTab;
+  searchQuery: string;
+  multiSelectMode: boolean;
+
+  setSceneGraph: (graph: ViewerSceneGraph | null, model?: ImportedScene) => void;
+  select: (id: string, mode?: "replace" | "toggle" | "add") => void;
+  selectMany: (ids: string[], mode?: "replace" | "add") => void;
+  clearSelection: () => void;
+  setHoveredId: (id: string | null) => void;
+  hideIds: (ids: string[]) => void;
+  hideUnselected: () => void;
+  showIds: (ids: string[]) => void;
+  toggleComponentVisibility: (id: string) => void;
+  toggleCollectionVisibility: (elementIds: string[]) => void;
+  isolateIds: (ids: string[]) => void;
+  showAll: () => void;
+  toggleGroupVisibility: (key: string) => void;
+  toggleExpanded: (id: string) => void;
+  expandAll: () => void;
+  collapseAll: () => void;
+  setTreeTab: (tab: TreeTab) => void;
+  setSearchQuery: (query: string) => void;
+  setMultiSelectMode: (enabled: boolean) => void;
+}
+
+function uniqueStrings(list: readonly string[]): string[] {
+  return Array.from(new Set(list));
+}
+
+function collectComponentSubtreeIds(graph: ViewerSceneGraph | null, rootId: string): string[] {
+  if (!graph || !graph.components[rootId]) return [rootId];
+  const result: string[] = [];
+  const stack = [rootId];
+  const visited = new Set<string>();
+  while (stack.length > 0) {
+    const id = stack.pop()!;
+    if (visited.has(id)) continue;
+    visited.add(id);
+    result.push(id);
+    const comp = graph.components[id];
+    if (comp) {
+      for (const childId of comp.childIds) stack.push(childId);
+    }
+  }
+  return result;
+}
+
+export const useViewerStore = create<ViewerStoreState>((set, get) => ({
+  sceneGraph: null,
+  capabilities: null,
+  bim: null,
+  bimInspectedExpress: null,
+  bimAllowed: null,
+  bimColors: null,
+  bimFilters: null,
+  bimTheme: "original",
+  selectedIds: [],
+  hoveredId: null,
+  hiddenIds: [],
+  hiddenGroupKeys: [],
+  isolatedIds: null,
+  expandedIds: [],
+  treeTab: "layers",
+  searchQuery: "",
+  multiSelectMode: false,
+  filters: {},
+  workspace: "explore",
+  beforeIsolation: null,
+
+  setSceneGraph(graph, model) {
+    const bim = {
+      bimInspectedExpress: null,
+      bim: model?.ifc ? model : null,
+      bimAllowed: null,
+      bimColors: null,
+      bimFilters: null,
+      bimTheme: "original" as const,
+    };
+    if (!graph) {
+      set({
+        sceneGraph: null,
+        capabilities: null,
+        ...bim,
+        selectedIds: [],
+        hoveredId: null,
+        hiddenIds: [],
+        hiddenGroupKeys: [],
+        isolatedIds: null,
+        expandedIds: [],
+        searchQuery: "",
+        workspace: "explore",
+        beforeIsolation: null,
+        filters: {},
+      });
+      return;
+    }
+
+    const defaultExpanded = uniqueStrings([
+      ...graph.rootLayerIds,
+      ...graph.rootGroupIds,
+      ...(graph.rootComponentIds.length <= 24 ? graph.rootComponentIds : []),
+    ]);
+
+    set({
+      sceneGraph: graph,
+      capabilities: model?.capabilities ?? null,
+      ...bim,
+      selectedIds: [],
+      hoveredId: null,
+      hiddenIds: defaultHiddenIds(graph),
+      hiddenGroupKeys: [],
+      filters: {},
+      beforeIsolation: null,
+      workspace: "explore",
+      isolatedIds: null,
+      expandedIds: defaultExpanded,
+      treeTab: "layers",
+      searchQuery: "",
+    });
+  },
+
+  select(id, mode = "replace") {
+    const { selectedIds, sceneGraph } = get();
+    if (sceneGraph && !sceneGraph.components[id]) return;
+
+    if (mode === "toggle") {
+      const exists = selectedIds.includes(id);
+      set({
+        bimInspectedExpress: null,
+        selectedIds: exists ? selectedIds.filter((item) => item !== id) : [...selectedIds, id],
+      });
+      return;
+    }
+    if (mode === "add") {
+      if (selectedIds.includes(id)) return;
+      set({ bimInspectedExpress: null, selectedIds: [...selectedIds, id] });
+      return;
+    }
+    set({ bimInspectedExpress: null, selectedIds: [id] });
+  },
+
+  selectMany(ids, mode = "replace") {
+    const { selectedIds, sceneGraph } = get();
+    const valid = ids.filter((id) => !sceneGraph || Boolean(sceneGraph.components[id]));
+    if (mode === "add") {
+      set({ bimInspectedExpress: null, selectedIds: uniqueStrings([...selectedIds, ...valid]) });
+      return;
+    }
+    set({ bimInspectedExpress: null, selectedIds: uniqueStrings(valid) });
+  },
+
+  clearSelection() {
+    if (get().selectedIds.length === 0 && get().bimInspectedExpress === null) return;
+    set({ bimInspectedExpress: null, selectedIds: [] });
+  },
+
+  setHoveredId(id) {
+    if (get().hoveredId === id) return;
+    set({ hoveredId: id });
+  },
+
+  hideIds(ids) {
+    const { hiddenIds, sceneGraph } = get();
+    const expanded = new Set(hiddenIds);
+    for (const id of ids) {
+      for (const subId of collectComponentSubtreeIds(sceneGraph, id)) {
+        expanded.add(subId);
+      }
+    }
+    set({ hiddenIds: Array.from(expanded) });
+  },
+
+  hideUnselected() {
+    const { sceneGraph, selectedIds, hiddenIds } = get();
+    if (!sceneGraph || !selectedIds.length) return;
+    const keep = new Set(selectedIds.flatMap((id) => collectComponentSubtreeIds(sceneGraph, id)));
+    set({ hiddenIds: uniqueStrings([...hiddenIds, ...sceneGraph.componentOrder.filter((id) => !keep.has(id))]) });
+  },
+
+  showIds(ids) {
+    const { hiddenIds, isolatedIds, sceneGraph } = get();
+    const toShow = new Set<string>();
+    for (const id of ids) {
+      for (const subId of collectComponentSubtreeIds(sceneGraph, id)) {
+        toShow.add(subId);
+      }
+    }
+    const nextHidden = hiddenIds.filter((id) => !toShow.has(id));
+    const nextIsolated = isolatedIds ? uniqueStrings([...isolatedIds, ...toShow]) : null;
+    set({ hiddenIds: nextHidden, isolatedIds: nextIsolated });
+  },
+
+  toggleComponentVisibility(id) {
+    const { hiddenIds, isolatedIds, sceneGraph } = get();
+    const subtree = collectComponentSubtreeIds(sceneGraph, id);
+    const hiddenSet = new Set(hiddenIds);
+    const isolatedSet = isolatedIds ? new Set(isolatedIds) : null;
+    const currentlyVisible = subtree.some((subId) =>
+      isolatedSet ? isolatedSet.has(subId) && !hiddenSet.has(subId) : !hiddenSet.has(subId)
+    );
+    if (currentlyVisible) get().hideIds(subtree);
+    else get().showIds(subtree);
+  },
+
+  toggleCollectionVisibility(elementIds) {
+    if (elementIds.length === 0) return;
+    const { hiddenIds, isolatedIds } = get();
+    const hiddenSet = new Set(hiddenIds);
+    const isolatedSet = isolatedIds ? new Set(isolatedIds) : null;
+    const anyVisible = elementIds.some((id) =>
+      isolatedSet ? isolatedSet.has(id) && !hiddenSet.has(id) : !hiddenSet.has(id)
+    );
+    if (anyVisible) get().hideIds(elementIds);
+    else get().showIds(elementIds);
+  },
+
+  isolateIds(ids) {
+    const { sceneGraph, hiddenIds, hiddenGroupKeys, isolatedIds, filters, beforeIsolation } = get();
+    if (ids.length === 0) return;
+    const targetSet = new Set<string>();
+    for (const id of ids) {
+      for (const subId of collectComponentSubtreeIds(sceneGraph, id)) {
+        targetSet.add(subId);
+      }
+    }
+    set({
+      beforeIsolation: beforeIsolation ?? { hiddenIds, hiddenGroupKeys, isolatedIds, filters },
+      isolatedIds: Array.from(targetSet),
+      hiddenIds: hiddenIds.filter((id) => !targetSet.has(id)),
+    });
+  },
+
+  restoreIsolation() {
+    const { beforeIsolation } = get();
+    if (beforeIsolation) set({ ...beforeIsolation, beforeIsolation: null });
+  },
+
+  showAll() {
+    set({ hiddenIds: [], hiddenGroupKeys: [], isolatedIds: null, filters: {}, beforeIsolation: null });
+  },
+
+  toggleGroupVisibility(key) {
+    set(({ hiddenGroupKeys }) => ({
+      hiddenGroupKeys: hiddenGroupKeys.includes(key)
+        ? hiddenGroupKeys.filter((value) => value !== key)
+        : [...hiddenGroupKeys, key],
+    }));
+  },
+
+  setFilters(filters) {
+    set({ filters });
+  },
+
+  setWorkspace(workspace) {
+    const { sceneGraph, capabilities } = get();
+    if (!allowsWorkspace(sceneGraph, workspace, capabilities)) return;
+    set({ workspace });
+  },
+
+  toggleExpanded(id) {
+    const { expandedIds } = get();
+    const exists = expandedIds.includes(id);
+    set({
+      expandedIds: exists ? expandedIds.filter((item) => item !== id) : [...expandedIds, id],
+    });
+  },
+
+  expandAll() {
+    const { sceneGraph } = get();
+    if (!sceneGraph) return;
+    set({
+      expandedIds: uniqueStrings([
+        ...sceneGraph.componentOrder,
+        ...Object.keys(sceneGraph.layers),
+        ...Object.keys(sceneGraph.groups),
+      ]),
+    });
+  },
+
+  collapseAll() {
+    set({ expandedIds: [] });
+  },
+
+  setTreeTab(treeTab) {
+    set({ treeTab });
+  },
+
+  setSearchQuery(searchQuery) {
+    set({ searchQuery });
+  },
+
+  setMultiSelectMode(multiSelectMode) {
+    set({ multiSelectMode });
+  },
+}));

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108" role="img" aria-label="AKS — Android Adaptive Icon Foreground">
+  <title>AKS — Android Adaptive Icon (Triadic Structural Complement)</title>
+  <rect width="108" height="108" fill="#0C0D0E"/>
+  <g transform="translate(27 27) scale(0.84375)">
+    <rect x="6" y="9.6" width="52" height="6.5" fill="#E5B2B3"/>
+    <polygon points="6,19.7 26.04,19.7 6,54.4" fill="#F1F1EE"/>
+    <polygon points="37.96,19.7 58,19.7 58,54.4" fill="#F1F1EE"/>
+  </g>
+</svg>
