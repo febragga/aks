@@ -200,4 +200,46 @@ END-ISO-10303-21;
 
 await mkdir(path.dirname(outFile), { recursive: true });
 await writeFile(outFile, ifc, "utf8");
-console.log(`Generated synthetic IFC4 structural sample: ${outFile} (${Buffer.byteLength(ifc)} bytes)`);
+const physical = ifc.split("/* Analytical Entities")[0];
+const footer = "ENDSEC;\nEND-ISO-10303-21;\n";
+const analytical = `
+/* Analytical reference topology. No analytical coordinates come from the physical meshes. */
+#200=IFCCARTESIANPOINT((0.,0.,0.));
+#201=IFCCARTESIANPOINT((0.,0.,3.45));
+#202=IFCCARTESIANPOINT((6.,0.,3.45));
+#203=IFCVERTEXPOINT(#200);
+#204=IFCVERTEXPOINT(#201);
+#205=IFCVERTEXPOINT(#202);
+#206=IFCEDGE(#203,#204);
+#207=IFCEDGE(#204,#205);
+#210=IFCTOPOLOGYREPRESENTATION(#17,'Reference','Vertex',(#203));
+#211=IFCTOPOLOGYREPRESENTATION(#17,'Reference','Vertex',(#204));
+#212=IFCTOPOLOGYREPRESENTATION(#17,'Reference','Vertex',(#205));
+#213=IFCTOPOLOGYREPRESENTATION(#17,'Reference','Edge',(#206));
+#214=IFCTOPOLOGYREPRESENTATION(#17,'Reference','Edge',(#207));
+#215=IFCPRODUCTDEFINITIONSHAPE($,$,(#210));
+#216=IFCPRODUCTDEFINITIONSHAPE($,$,(#211));
+#217=IFCPRODUCTDEFINITIONSHAPE($,$,(#212));
+#218=IFCPRODUCTDEFINITIONSHAPE($,$,(#213));
+#219=IFCPRODUCTDEFINITIONSHAPE($,$,(#214));
+#220=IFCBOUNDARYNODECONDITION('Fixed base',IFCBOOLEAN(.T.),IFCBOOLEAN(.T.),IFCBOOLEAN(.T.),IFCBOOLEAN(.T.),IFCBOOLEAN(.T.),IFCBOOLEAN(.T.));
+#221=IFCSTRUCTURALANALYSISMODEL('1AnMd00000000000000001',#5,'Reference frame',$,$,.LOADING_3D.,$,$,$,#45);
+#222=IFCSTRUCTURALPOINTCONNECTION('1AnN100000000000000001',#5,'N1 · Base',$,$,#45,#215,#220,$);
+#223=IFCSTRUCTURALPOINTCONNECTION('1AnN200000000000000002',#5,'N2 · Eave',$,$,#45,#216,$,$);
+#224=IFCSTRUCTURALPOINTCONNECTION('1AnN300000000000000003',#5,'N3 · Tip',$,$,#45,#217,$,$);
+#225=IFCSTRUCTURALCURVEMEMBER('1AnM100000000000000001',#5,'M1 · Column',$,$,#45,#218,.RIGID_JOINED_MEMBER.,#14);
+#226=IFCSTRUCTURALCURVEMEMBER('1AnM200000000000000002',#5,'M2 · Beam',$,$,#45,#219,.RIGID_JOINED_MEMBER.,#13);
+#227=IFCRELCONNECTSSTRUCTURALMEMBER('1AnRC10000000000000001',#5,$,$,#225,#222,$,$,$,$);
+#228=IFCRELCONNECTSSTRUCTURALMEMBER('1AnRC20000000000000002',#5,$,$,#225,#223,$,$,$,$);
+#229=IFCRELCONNECTSSTRUCTURALMEMBER('1AnRC30000000000000003',#5,$,$,#226,#223,$,$,$,$);
+#230=IFCRELCONNECTSSTRUCTURALMEMBER('1AnRC40000000000000004',#5,$,$,#226,#224,$,$,$,$);
+#231=IFCRELASSIGNSTOGROUP('1AnGr10000000000000001',#5,$,$,(#222,#223,#224,#225,#226),$,#221);
+#232=IFCRELASSIGNSTOPRODUCT('1AnPh10000000000000001',#5,$,$,(#225),$,#46);
+#233=IFCRELASSIGNSTOPRODUCT('1AnPh20000000000000002',#5,$,$,(#226),$,#84);
+#234=IFCRELASSOCIATESMATERIAL('1AnMt10000000000000001',#5,$,$,(#225),#37);
+`;
+for (const [name, body] of [["aks-analytical-frame.ifc", analytical], ["aks-physical-frame.ifc", ""]]) {
+  const header = physical.replace("aks-structural-frame.ifc", name).replace("AKS V0.1.0", "AKS V0.2.0");
+  await writeFile(path.join(path.dirname(outFile), name), header + body + footer, "utf8");
+}
+console.log("Generated three synthetic IFC4 samples.");

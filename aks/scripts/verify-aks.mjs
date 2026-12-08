@@ -6,8 +6,9 @@ import { chromium } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
 
 const appDir = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
-const rootDir = path.resolve(appDir, "..");
-const outDir = path.join(rootDir, "docs", "v01", "evidence");
+const outDir = process.env.AKS_TEST_EVIDENCE
+  ? path.resolve(appDir, process.env.AKS_TEST_EVIDENCE)
+  : path.join(appDir, "test-results", "v01-regression");
 await mkdir(outDir, { recursive: true });
 
 const port = 3417;
