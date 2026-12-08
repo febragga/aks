@@ -1,0 +1,420 @@
+{
+  "id": "aks-example-spatial",
+  "revisionId": "aks-example-spatial/1",
+  "schemaVersion": 1,
+  "name": "Estrutura espacial · exemplo educacional",
+  "units": "SI",
+  "displayLength": "m",
+  "coordinateSystem": "right-handed-z-up",
+  "toleranceM": 1e-8,
+  "sources": [],
+  "models": [
+    {
+      "id": "aks-example-spatial/manual",
+      "label": "Estrutura espacial · exemplo educacional",
+      "provenance": {
+        "origin": "user"
+      },
+      "nodes": [
+        {
+          "id": "aks-example-spatial/manual/node-1",
+          "label": "N1",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          }
+        },
+        {
+          "id": "aks-example-spatial/manual/node-2",
+          "label": "N2",
+          "position": [
+            0,
+            0,
+            3
+          ],
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          }
+        },
+        {
+          "id": "aks-example-spatial/manual/node-3",
+          "label": "N3",
+          "position": [
+            6,
+            2,
+            3
+          ],
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          }
+        },
+        {
+          "id": "aks-example-spatial/manual/node-4",
+          "label": "N4",
+          "position": [
+            6,
+            2,
+            0
+          ],
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          }
+        },
+        {
+          "id": "aks-example-spatial/manual/node-5",
+          "label": "N5",
+          "position": [
+            0,
+            4,
+            0
+          ],
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          }
+        }
+      ],
+      "members": [
+        {
+          "id": "aks-example-spatial/manual/member-1",
+          "label": "M1",
+          "startNodeId": "aks-example-spatial/manual/node-1",
+          "endNodeId": "aks-example-spatial/manual/node-2",
+          "type": "column",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "sectionId": "dxf-educational-0"
+        },
+        {
+          "id": "aks-example-spatial/manual/member-2",
+          "label": "M2",
+          "startNodeId": "aks-example-spatial/manual/node-2",
+          "endNodeId": "aks-example-spatial/manual/node-3",
+          "type": "beam",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "sectionId": "dxf-educational-1"
+        },
+        {
+          "id": "aks-example-spatial/manual/member-3",
+          "label": "M3",
+          "startNodeId": "aks-example-spatial/manual/node-4",
+          "endNodeId": "aks-example-spatial/manual/node-3",
+          "type": "column",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "sectionId": "dxf-educational-2"
+        },
+        {
+          "id": "aks-example-spatial/manual/member-4",
+          "label": "M4",
+          "startNodeId": "aks-example-spatial/manual/node-5",
+          "endNodeId": "aks-example-spatial/manual/node-3",
+          "type": "frame",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "sectionId": "dxf-educational-0"
+        }
+      ],
+      "surfaces": [],
+      "sections": [
+        {
+          "id": "dxf-educational-0",
+          "label": "hollow-section",
+          "category": "custom",
+          "profileType": "DXF",
+          "geometry": {
+            "outer": [
+              [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.1,
+                  0
+                ],
+                [
+                  0.1,
+                  0.2
+                ],
+                [
+                  0,
+                  0.2
+                ]
+              ]
+            ],
+            "holes": [
+              [
+                [
+                  0.0050000000000000044,
+                  0.0050000000000000044
+                ],
+                [
+                  0.0050000000000000044,
+                  0.195
+                ],
+                [
+                  0.095,
+                  0.195
+                ],
+                [
+                  0.095,
+                  0.0050000000000000044
+                ]
+              ]
+            ],
+            "toleranceM": 2.23606797749979e-11
+          },
+          "provenance": {
+            "origin": "cad",
+            "method": "dxf-ascii-planar"
+          },
+          "revision": 1,
+          "customImport": {
+            "format": "dxf",
+            "fileName": "hollow-section.dxf",
+            "version": "AC1021",
+            "declaredUnitCode": 4,
+            "confirmedUnit": "mm",
+            "metersPerUnit": 0.001,
+            "originWcsM": [
+              -0.05,
+              -0.1,
+              0
+            ],
+            "yAxisWcs": [
+              1,
+              0,
+              0
+            ],
+            "zAxisWcs": [
+              0,
+              1,
+              0
+            ],
+            "planarDeviationM": 0,
+            "planarityToleranceM": 2.23606797749979e-9,
+            "coincidenceToleranceM": 2.23606797749979e-11,
+            "sourceEntityCount": 2,
+            "unsupportedEntityCount": 0,
+            "selectedLayers": [
+              "PROFILE",
+              "VOID"
+            ],
+            "selectedEntityIds": [
+              "1",
+              "2"
+            ],
+            "duplicateSegmentsRemoved": 0,
+            "degenerateSegmentsRemoved": 0,
+            "maxCoincidenceShiftM": 0,
+            "advancedProperties": "unavailable",
+            "repairs": [],
+            "curves": []
+          }
+        },
+        {
+          "id": "dxf-educational-1",
+          "label": "custom-profile",
+          "category": "custom",
+          "profileType": "DXF",
+          "geometry": {
+            "outer": [
+              [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.14,
+                  0
+                ],
+                [
+                  0.14,
+                  0.014
+                ],
+                [
+                  0.018000000000000002,
+                  0.014
+                ],
+                [
+                  0.018000000000000002,
+                  0.135
+                ],
+                [
+                  0.082,
+                  0.135
+                ],
+                [
+                  0.082,
+                  0.155
+                ],
+                [
+                  0,
+                  0.155
+                ]
+              ]
+            ],
+            "holes": [],
+            "toleranceM": 1.7535392781457736e-11
+          },
+          "provenance": {
+            "origin": "cad",
+            "method": "dxf-ascii-planar"
+          },
+          "revision": 1,
+          "customImport": {
+            "format": "dxf",
+            "fileName": "custom-profile.dxf",
+            "version": "AC1021",
+            "declaredUnitCode": 4,
+            "confirmedUnit": "mm",
+            "metersPerUnit": 0.001,
+            "originWcsM": [
+              0,
+              0,
+              0
+            ],
+            "yAxisWcs": [
+              1,
+              0,
+              0
+            ],
+            "zAxisWcs": [
+              0,
+              1,
+              0
+            ],
+            "planarDeviationM": 0,
+            "planarityToleranceM": 1.7535392781457736e-9,
+            "coincidenceToleranceM": 1.7535392781457736e-11,
+            "sourceEntityCount": 1,
+            "unsupportedEntityCount": 0,
+            "selectedLayers": [
+              "PROFILE"
+            ],
+            "selectedEntityIds": [
+              "1"
+            ],
+            "duplicateSegmentsRemoved": 0,
+            "degenerateSegmentsRemoved": 0,
+            "maxCoincidenceShiftM": 0,
+            "advancedProperties": "unavailable",
+            "repairs": [],
+            "curves": []
+          }
+        },
+        {
+          "id": "dxf-educational-2",
+          "label": "asymmetric",
+          "category": "custom",
+          "profileType": "DXF",
+          "geometry": {
+            "outer": [
+              [
+                [
+                  0,
+                  0
+                ],
+                [
+                  0.1,
+                  0
+                ],
+                [
+                  0.1,
+                  0.02
+                ],
+                [
+                  0.02,
+                  0.02
+                ],
+                [
+                  0.02,
+                  0.1
+                ],
+                [
+                  0,
+                  0.1
+                ]
+              ]
+            ],
+            "holes": [],
+            "toleranceM": 1.0198039027185572e-11
+          },
+          "provenance": {
+            "origin": "cad",
+            "method": "dxf-ascii-planar"
+          },
+          "revision": 1,
+          "customImport": {
+            "format": "dxf",
+            "fileName": "asymmetric.dxf",
+            "version": "AC1021",
+            "declaredUnitCode": 4,
+            "confirmedUnit": "mm",
+            "metersPerUnit": 0.001,
+            "originWcsM": [
+              0,
+              0,
+              0
+            ],
+            "yAxisWcs": [
+              1,
+              0,
+              0
+            ],
+            "zAxisWcs": [
+              0,
+              1,
+              0
+            ],
+            "planarDeviationM": 0,
+            "planarityToleranceM": 1.0198039027185571e-9,
+            "coincidenceToleranceM": 1.0198039027185572e-11,
+            "sourceEntityCount": 1,
+            "unsupportedEntityCount": 0,
+            "selectedLayers": [
+              "PROFILE"
+            ],
+            "selectedEntityIds": [
+              "1"
+            ],
+            "duplicateSegmentsRemoved": 0,
+            "degenerateSegmentsRemoved": 0,
+            "maxCoincidenceShiftM": 0,
+            "advancedProperties": "unavailable",
+            "repairs": [],
+            "curves": []
+          }
+        }
+      ],
+      "materials": [],
+      "connections": [],
+      "supports": [],
+      "releases": [],
+      "loadCases": [],
+      "loads": [],
+      "combinations": [],
+      "physicalAssociations": [],
+      "retained": [],
+      "importDiagnostics": []
+    }
+  ]
+}

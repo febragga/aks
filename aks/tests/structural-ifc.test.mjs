@@ -6,6 +6,7 @@ import { defaultImportLimits } from "../src/lib/akg/import.ts";
 import { buildAnalyticalDataInventory } from "../src/lib/aks/analytical-inventory.ts";
 import { structuralProjectFromIfc } from "../src/lib/aks/structural/ifc-adapter.ts";
 import { structuralQuery } from "../src/lib/aks/structural/query.ts";
+import { evaluateSection } from "../src/lib/aks/structural/sections/engine.ts";
 import { deserializeStructuralProject, serializeStructuralProject } from "../src/lib/aks/structural/serialization.ts";
 import { extractIfc } from "../src/lib/geogen/importers/ifc/extract.ts";
 import { indexIfc } from "../src/lib/geogen/importers/ifc/index.ts";
@@ -77,6 +78,28 @@ test("physical-only and partial legacy samples preserve evidence without fabrica
   assert.equal(model.importDiagnostics.filter(({ code }) => code === "unsupported-representation").length, 4);
   assert.ok(model.retained.some(({ attributes }) => attributes.AppliedLoad === "#151"));
   assert.ok(model.retained.some(({ provenance }) => provenance.references[0].className === "IfcStructuralLoadSingleForce"));
+});
+
+test("IFC profile evaluation retains explicit assignment, positions, and original geometry", () => {
+  const source = analytical.replace("ENDSEC;\nEND-ISO-10303-21;", `
+#236=IFCRELASSOCIATESMATERIAL('1AnMt20000000000000002',#5,$,$,(#226),#39);
+ENDSEC;
+END-ISO-10303-21;`);
+  const doc = extract(source);
+  const physicalParts = JSON.stringify(doc.parts);
+  const project = adapt(doc);
+  const model = project.models[0];
+  const query = structuralQuery(model);
+  const column = query.getMemberSection(model.members[0].id);
+  const beam = query.getMemberSection(model.members[1].id);
+  assert.deepEqual(column.placement, { originM: [0, 0], rotationRad: 0 });
+  assert.ok(Math.abs(evaluateSection(column).calculated.area.value - .16) < 1e-15);
+  assert.equal(beam.profileType, "IfcIShapeProfileDef");
+  assert.equal(beam.definition.dimensionsM.r, .015);
+  assert.equal(evaluateSection(beam).calculated.area.method, "arc-chords");
+  assert.equal(evaluateSection(beam).declared.area.value, null);
+  assert.equal(JSON.stringify(doc.parts), physicalParts);
+  assert.equal(deserializeStructuralProject(serializeStructuralProject(project)).models[0].members[1].sectionId, beam.id);
 });
 
 test("nested rotated placement and millimetres resolve to SI and transform the declared local Z", () => {
