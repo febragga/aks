@@ -17,6 +17,14 @@
 
 **Aceita na V0.3.0.** Todas as mutações de autoria executam por `executeStructuralCommand` / `runStructuralTransaction` produzindo um `StructuralChangeSet` mínimo reversível para Undo/Redo de sessão e atualização $O(k)$ de `IncrementalStructuralIndex`. Evita clonar o projeto inteiro em eventos de ponteiro, garante atomicidade sem nós órfãos e mantém o `StructuralProject` desacoplado da cena WebGL.
 
+## ADR — Definição única e extrusão prismática
+
+**Aceita na V0.3.1.** O domínio mantém a descrição paramétrica ou os contornos explícitos como dados primários e conserva valores declarados junto à proveniência. Uma alternativa com propriedades medidas na malha acoplaria a precisão de cálculo ao renderer e à sua tesselação. O AKS avalia a definição no domínio e passa contornos ao adaptador Three.js. A alternativa de uma malha independente por barra elevaria a memória quando a definição é compartilhada. A camada agrupa prismas por definição e por reflexão, com escalamento apenas longitudinal. O projeto permanece no formato nativo com extensão opcional de campos SI. [Convenções e persistência](docs/SECTION_ENGINE.md)
+
 ## ADR 005 · Snapping desacoplado de conectividade e edição rastreada sobre IFC
 
 **Aceita na V0.3.0.** Capturar geometria via OSNAP nunca implica fusão silenciosa ou criação automática de vínculo estrutural: a conectividade depende de política explícita (`connect-existing`, `independent-node`, `split-and-connect`). Interseções entre barras exigem coincidência espacial 3D dentro da tolerância, rejeitando cruzamentos aparentes em projeção. Entidades analíticas derivadas de IFC podem ser editadas no modelo interno com snapshot original preservado em `model.modifications` e restauração segura, sem alterar o arquivo IFC fonte nem propagar `GlobalId` para cópias.
+
+## ADR 006 · DXF local e topologia explícita
+
+**Aceita na V0.3.2.** A alternativa de envolver um parser externo foi avaliada no handoff. Um parser ASCII focado permite registrar grupos, limites, cancelamento e cobertura sem adicionar dependências. O worker retém o desenho bruto e reconstrói o subconjunto escolhido. A política de reparo exige aprovação do ponto médio de pares inequívocos e a região material é escolhida antes da gravação. A alternativa de somar regiões desconectadas perderia a distinção entre área material e hipótese de ação composta. A mesma Section Engine valida e calcula as propriedades finais. [Pipeline](docs/DXF_IMPORT_PIPELINE.md) · [Topologia](docs/SECTION_TOPOLOGY_RECONSTRUCTION.md)

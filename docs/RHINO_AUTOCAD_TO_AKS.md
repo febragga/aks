@@ -1,0 +1,12 @@
+# Preparar uma seção no Rhino ou AutoCAD para o AKS
+
+1. Desenhe o perfil em escala real no plano de trabalho. Use um laço externo fechado e um laço fechado para cada vazio interior. Dimensões da parede precisam estar representadas pelos contornos geométricos.
+2. Confira se as extremidades coincidem e elimine cruzamentos, tangências e arestas duplicadas. Separe cotas, textos, eixos e guias em camadas próprias. Quando o desenho contém múltiplas regiões materiais, exporte-as separadamente ou selecione uma região por definição no AKS.
+3. Confirme a unidade real do desenho. Para perfis editados em um plano inclinado, mantenha todas as entidades do perfil no mesmo plano.
+4. Exporte os contornos como DXF ASCII. Use linhas, polilinhas 2D, arcos circulares ou círculos. Converta splines e elipses de acordo com a tolerância do desenho quando for preciso discretizá-las. Prefira exportar só as entidades relevantes.
+
+No Rhino, **Export Selected** permite escolher as curvas do perfil. O Rhino 8 documenta esquemas `2007 Lines`, `2007 Polylines` e `R12 Lines & Arcs`. Inspecione no AKS os tipos que o seu esquema gerou. Quando converter curvas em polilinhas, a tolerância de exportação faz parte da precisão da seção. [Exportação DXF no Rhino 8](https://docs.mcneel.com/rhino/8/help/en-us/fileio/autocad_dwg_dxf_import_export.htm) · [Esquemas AcadSchemes](https://docs.mcneel.com/rhino/8/help/en-us/commands/acadschemes.htm)
+
+No AutoCAD, **SAVEAS** oferece saída ASCII e seleção de objetos nas opções DXF. Confira as unidades do desenho e `INSUNITS`. Quando houver `INSERT`, trabalhe em uma cópia do desenho e obtenha os contornos planos como entidades independentes antes de exportar. [SAVEAS para DXF](https://help.autodesk.com/cloudhelp/2023/ENU/AutoCAD-Core/files/GUID-E2CEA3F2-43CA-41D0-A2C6-BACF2229715A.htm) · [Unidades de inserção](https://help.autodesk.com/cloudhelp/2026/ENU/AutoCAD-DXF/files/GUID-A85E8E67-27CD-4C59-BE61-4DC9FADBE74A.htm)
+
+No AKS, abra **Biblioteca de seções → Importar DXF**, confirme a unidade, revise camadas e entidades e confira a seção validada. Compare contorno, vazios e dimensões com o desenho de origem. Se o assistente mostrar um gap corrigível, revise o ponto médio proposto e confirme os deslocamentos. Salve a seção, atribua-a às barras e abra **Modelo físico** para verificar a extrusão. [Demonstrações e arquivos](CUSTOM_SECTION_ENGINE.md#exemplos-educacionais)

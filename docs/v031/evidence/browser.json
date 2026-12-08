@@ -1,0 +1,37 @@
+{
+  "staticExport": false,
+  "runs": [
+    "Parametric rectangle, I, RHS with validation, and asymmetric angle. Catalog add. Single and batch assignments. Rotation, shared update, undo/redo, save/reopen, derived WebGL triangles, canvas/camera continuity.",
+    "IFC source profile inspection, derived and original physical source switching.",
+    "Touch emulation and dark theme on tablet French and mobile English, with no page-level horizontal overflow."
+  ],
+  "axe": {
+    "desktopEditorPT": [],
+    "desktopPhysicalPT": [],
+    "tabletSectionFR": [],
+    "mobileSectionEN": []
+  },
+  "errors": [],
+  "render": {
+    "desktop": {
+      "analytical": {
+        "fps": 2.470966147745579,
+        "draws": 7,
+        "triangles": 1956,
+        "geometries": 7,
+        "materials": 0,
+        "textures": 0,
+        "frameMs": 404.70000000298023
+      },
+      "physical": {
+        "fps": 3.880481179621402,
+        "draws": 3,
+        "triangles": 82,
+        "geometries": 4,
+        "materials": 0,
+        "textures": 1,
+        "frameMs": 257.70000000298023
+      }
+    }
+  }
+}

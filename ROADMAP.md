@@ -1,6 +1,6 @@
 # AKS — Roadmap (`Architecture, Knowledge & Structures`)
 
-- **Etapa atual:** `V0.3.0` — Structural Modeler
+- **Etapa atual:** `V0.3.2` — Custom Sections
 - **Responsável:** Fernando Braga
 - **Repositório independente:** `https://github.com/febragga/aks`
 
@@ -41,11 +41,15 @@
 
 ## V0.3.1 — Section Engine
 
-Perfis paramétricos e catálogos comerciais. Propriedades geométricas, eixos principais, seções abertas e fechadas, extrusão e representação derivada.
+- Núcleo independente de perfis paramétricos, validação de contornos e vazios, propriedades geométricas com método individual, biblioteca e editor local.
+- Atribuição e orientação por ocorrência, edição compartilhada, Undo/Redo, extrusão instanciada e inspeção de perfis IFC compatíveis.
+- Catálogo inicial IPE e biblioteca pessoal paramétrica. Limites de interpretação IFC, propriedades indisponíveis e critérios verificados estão no [relatório técnico](docs/v031/TECHNICAL_REPORT.md) e na [Section Engine](docs/SECTION_ENGINE.md).
 
 ## V0.3.2 — Custom Sections
 
-Importação DXF com reconstrução de linhas e polilinhas em contornos externos, internos e vazios. Validação, propriedades e biblioteca pessoal.
+- Importação DXF ASCII, unidades explícitas, normalização de planos, contornos, vazios e revisão de gaps.
+- Assistente local com inspeção de camadas e entidades, propriedades da Section Engine, biblioteca pessoal, seções atribuíveis e geometria física.
+- Compatibilidade, limites, demonstrações e evidências em [Custom Section Engine](docs/CUSTOM_SECTION_ENGINE.md) e [relatório V0.3.2](docs/v032/TECHNICAL_REPORT.md).
 
 ## V0.3.3 — Material Engine
 

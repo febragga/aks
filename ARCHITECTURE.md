@@ -1,14 +1,14 @@
 # AKS — Arquitetura
 
 - **Produto:** `AKS — Architecture, Knowledge & Structures`
-- **Versão:** `0.3.0` (Structural Modeler)
+- **Versão:** `0.3.2` (Custom Sections)
 - **Origem da extração seletiva:** cópia independente de `AKG` (`V0.15.1` · base local IFC Knowledge Engine + Clash Detection Engine 2.0 sobre o commit `d349805`), localizada exclusivamente em `C:/Site-AKS` e desacoplada do repositório original, de `.vercel`, de links simbólicos e de formatos não-IFC.
 
 ---
 
 ## 1. Princípios Arquiteturais
 
-1. **Independência do AKG:** pacote `aks@0.2.0`, dependências e repositório próprios. A marca utiliza o símbolo complementar em espaço negativo.
+1. **Independência do AKG:** pacote `aks@0.3.2`, dependências e repositório próprios. A marca utiliza o símbolo complementar em espaço negativo.
 2. **Processamento local:** IFC externo usa Web Worker e `web-ifc 0.0.81` WASM. Projetos autorais iniciam no workspace e usam o formato JSON nativo. IFC2x3, IFC4 e IFC4.3 experimental seguem o pipeline existente.
 3. **Separação estrita de camadas:**
    - `aks/src/lib/geogen/importers/ifc/`: extração STEP/WASM, propriedades, unidades, perfis (`IfcProfileDef`), entidades `IfcStructural*` e montagem da cena 3D.
@@ -24,6 +24,12 @@ O adaptador lê os registros IFC e o índice existentes. A extração retém os 
 Projetos manuais e analíticos IFC usam o mesmo contrato. A cena analítica deriva do projeto e compartilha canvas e câmeras com a cena física. Um renderer separado duplicaria estado de câmera, interação e recursos. O JSON guarda dados e proveniência, com a geometria física permanecendo na fonte IFC.
 
 [ADR](ADR.md) · [Núcleo estrutural](docs/STRUCTURAL_CORE.md) · [Adaptador IFC](docs/IFC_ANALYTICAL_ADAPTER.md) · [Structural Modeler V0.3.0](docs/STRUCTURAL_MODELER.md)
+
+### Seções transversais
+
+`sections/` é domínio puro TypeScript. Uma definição imutável alimenta propriedades, preview vetorial e geometria física prismática. O adaptador Three.js triangula os contornos da avaliação e cria instâncias unitárias agrupadas pela definição. `StructuralChangeSet` inclui as definições editadas e as referências afetadas. O IFC original usa a cena existente e a reprodução analítica usa uma camada derivada no mesmo viewport. [Section Engine](docs/SECTION_ENGINE.md)
+
+A V0.3.2 interpreta DXF ASCII em um worker local e normaliza os contornos antes de enviá-los à Section Engine. Um pipeline TypeScript isolado faz inventário, conversão OCS/WCS, tesselação, validação planar, reconstrução e classificação. O domínio recebe a definição somente após confirmação na biblioteca. [Pipeline DXF](docs/DXF_IMPORT_PIPELINE.md)
 
 ## Decisões da V0.3.0
 

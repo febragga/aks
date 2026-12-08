@@ -1,0 +1,16 @@
+{
+  "staticExport": false,
+  "runs": [
+    "DXF hollow profile, units, vertex and edge picking in the source preview, assignment to two members, rotation, physical WebGL picking and retained camera/canvas, export, re-open, shared replacement, undo and redo.",
+    "Open contour, visible measured gap, opt-in midpoint repair, review confirmation and cancel without mutation.",
+    "A personal custom section survives reload and is incorporated as an independent definition in a second project.",
+    "Dark FR tablet and EN phone, manual unit selection, explicit entity and layer exclusions and no horizontal overflow."
+  ],
+  "axe": {
+    "validatedPT": [],
+    "repairPT": [],
+    "tabletFR": [],
+    "mobileEN": []
+  },
+  "errors": []
+}

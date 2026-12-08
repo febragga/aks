@@ -1,5 +1,9 @@
 # Avisos de terceiros
 
+## StructuralCodes — dimensões de perfis IPE
+
+O AKS adapta três linhas da tabela dimensional IPE da fib — Fédération Internationale du Béton (copyright 2023), sob Apache-2.0. O arquivo `catalog.ts` seleciona os perfis IPE 100, IPE 200 e IPE 300, converte mm para SI e acrescenta os metadados de procedência. [Dimensões de origem](https://github.com/fib-international/structuralcodes/blob/main/structuralcodes/geometry/profiles/_ipe.py) · [Licença incorporada](aks/public/licenses/structuralcodes-LICENSE.txt)
+
 ## OpenSKP 1.8.0
 
 O Worker SketchUp incorpora o pacote npm OpenSKP 1.8.0 (MIT), fixado na revisão `fe47a09662e7847621a5752e514fe03f1b692d8a`. O build inclui seus avisos e os de earcut 3.1.0 (ISC), fflate 0.8.3 (MIT) e FlatBuffers 25.9.23 (Apache-2.0). O SDK SketchUp usado na validação roda na instalação local e não é distribuído. [Licença OpenSKP](geogenviewer/third-party/openskp-LICENSE.txt) · [Pacote publicado](https://www.npmjs.com/package/openskp/v/1.8.0)
