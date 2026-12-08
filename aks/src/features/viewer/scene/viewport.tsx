@@ -42,6 +42,32 @@ import { activeClipping, activeSections, InspectionScene } from "./inspection-sc
 import { saveAdvanced } from "./spatial-annotations";
 import { resolveSpatialTheme, type SpatialTheme } from "./spatial-colors";
 import { useViewportCameras } from "./viewport-cameras";
+import {
+  buildCPlaneGridLayer,
+  buildPreviewLayer,
+  buildStructuralLayer,
+  structuralHighlightMany,
+} from "./structural-layer";
+import { modelDirection, modelPosition, viewPosition, type StructuralScene, type StructuralViewOptions } from "./structural-scene";
+import { intersectRayWithCPlane, type ConstructionPlane } from "../../../lib/aks/structural/cplane";
+import type { PreviewOverlayData } from "../../../lib/aks/structural/interaction";
+import type { StructuralGridSettings, Vector } from "../../../lib/aks/structural/model";
+import type { ScreenProjection } from "../../../lib/aks/structural/snap";
+
+interface AnalyticalView {
+  data: StructuralScene;
+  options: StructuralViewOptions;
+  selectedId: string | null;
+  selectedIds?: readonly string[];
+  hoveredId: string | null;
+  diagnosticId: string | null;
+  cplane?: ConstructionPlane;
+  grid?: StructuralGridSettings;
+  preview?: PreviewOverlayData | null;
+  authoringActive?: boolean;
+  onPointerMove?: (rawPoint: Vector | null, screen?: ScreenProjection) => void;
+  onPointerClick?: (rawPoint: Vector, screen?: ScreenProjection) => void;
+}
 
 function ViewportLighting({ target, sphere, span }: { target: Object3D; sphere: Sphere; span: number }) {
   const width = useThree((state) => state.size.width);
@@ -149,6 +175,8 @@ function SceneController({
   onContextMenu,
   onContextLost,
   acceptCommand,
+  analytical,
+  analyticalLayer,
 }: {
   scenePackage: LoadedScenePackage;
   restBounds: Box3;
@@ -164,6 +192,8 @@ function SceneController({
   onContextMenu?: (id: string | null, x: number, y: number) => void;
   onContextLost: () => void;
   acceptCommand: (command: CameraCommand) => boolean;
+  analytical?: AnalyticalView;
+  analyticalLayer?: ReturnType<typeof buildStructuralLayer>;
 }) {
   const { gl, scene: rootScene, invalidate } = useThree();
   const sphere = useMemo(() => restBounds.getBoundingSphere(new Sphere()), [restBounds]);
@@ -172,7 +202,9 @@ function SceneController({
   const inspector = useRef<InspectionScene | null>(null);
   const sceneDisplayRef = useRef<SceneDisplay | null>(null);
   const motion = useCallback(() => ({ moving: false, pose: "rest" }), []);
-  const cameras = useViewportCameras(sphere, onContextLost, onDraw, inspector, motion);
+  const analyticalRef = useRef({ analytical, analyticalLayer });
+  const cameraOptions = useMemo(() => ({ analytical: () => Boolean(analyticalRef.current.analytical) }), []);
+  const cameras = useViewportCameras(sphere, onContextLost, onDraw, inspector, motion, cameraOptions);
   const workspace = useViewerStore((state) => state.workspace);
   const bimColors = useViewerStore((state) => state.bimColors);
   const bimAllowed = useViewerStore((state) => state.bimAllowed);
@@ -181,6 +213,11 @@ function SceneController({
 
   const callbacksRef = useRef({ onSelect, onHover, onContextMenu, multiSelectMode });
   const visibilityRef = useRef({ hiddenIds, isolatedIds });
+
+  useLayoutEffect(() => {
+    analyticalRef.current = { analytical, analyticalLayer };
+    invalidate();
+  }, [analytical, analyticalLayer, invalidate]);
 
   useEffect(() => {
     callbacksRef.current = { onSelect, onHover, onContextMenu, multiSelectMode };
@@ -196,6 +233,11 @@ function SceneController({
 
   useEffect(() => {
     if (!acceptCommand(command)) return;
+    if (analytical) {
+      const relevant = analytical.data.fitBounds(command.kind === "fit" ? command.targetIds?.[0] : undefined);
+      cameras.current?.command(command.kind, (relevant.isEmpty() ? restBounds : relevant).getBoundingSphere(new Sphere()));
+      return;
+    }
     const bounds = fitBounds(
       scenePackage,
       restBounds,
@@ -206,7 +248,7 @@ function SceneController({
     const clipped =
       command.kind === "fit" ? clippedBounds(bounds, activeClipping(usePresentation.getState().active)) : bounds;
     if (!clipped.isEmpty()) cameras.current?.command(command.kind, clipped.getBoundingSphere(new Sphere()));
-  }, [acceptCommand, cameras, command, restBounds, scenePackage]);
+  }, [acceptCommand, analytical, cameras, command, restBounds, scenePackage]);
 
   useEffect(() => {
     setSceneScaleRadius(rootScene, sphere.radius);
@@ -354,6 +396,47 @@ function SceneController({
     function pick(event: PointerEvent, confirm: boolean): string | null {
       const hitRegion = cameras.current?.pick(event.clientX, event.clientY, pointerNdc);
       if (!hitRegion) return null;
+      if (analyticalRef.current.analytical) {
+        const currentAnalytical = analyticalRef.current.analytical;
+        raycaster.setFromCamera(pointerNdc, hitRegion.camera);
+        if (currentAnalytical.authoringActive && currentAnalytical.cplane) {
+          const origin = currentAnalytical.data.origin;
+          const rayOriginCad = modelPosition(
+            [raycaster.ray.origin.x, raycaster.ray.origin.y, raycaster.ray.origin.z],
+            origin
+          );
+          const rayDirCad = modelDirection([
+            raycaster.ray.direction.x,
+            raycaster.ray.direction.y,
+            raycaster.ray.direction.z,
+          ]);
+          const intersection = intersectRayWithCPlane(rayOriginCad, rayDirCad, currentAnalytical.cplane);
+          const screen: ScreenProjection = {
+            cursorPx: [
+              ((pointerNdc.x + 1) * hitRegion.width) / 2,
+              ((1 - pointerNdc.y) * hitRegion.height) / 2,
+            ],
+            project: (cadPoint: Vector) => {
+              const vp = viewPosition(cadPoint, origin);
+              const projected = new Vector3(vp[0], vp[1], vp[2]).project(hitRegion.camera);
+              if (projected.z < -1 || projected.z > 1) return null;
+              return [
+                ((projected.x + 1) * hitRegion.width) / 2,
+                ((1 - projected.y) * hitRegion.height) / 2,
+              ];
+            },
+          };
+          if (intersection.status === "hit") {
+            if (confirm) currentAnalytical.onPointerClick?.(intersection.point, screen);
+            else currentAnalytical.onPointerMove?.(intersection.point, screen);
+          } else if (!confirm) {
+            currentAnalytical.onPointerMove?.(null, screen);
+          }
+          return null;
+        }
+        const height = usePresentation.getState().access?.pose(hitRegion.slot)?.height ?? 1;
+        return analyticalRef.current.analyticalLayer?.pick(raycaster, hitRegion.width, hitRegion.height, height / hitRegion.height) ?? null;
+      }
       const started = performance.now();
       const tool = useInspection.getState().tool;
       const measuring = tool === "measure";
@@ -565,8 +648,9 @@ function SceneController({
         const tool = useInspection.getState().tool;
         if (tool === "navigate" || tool === "box" || (tool === "markup" && !useEditable.getState().draft)) return;
         const hitId = pick(hoverEvent, false);
-        const measuring = tool === "measure" || tool === "precision" || tool === "markup";
-        canvas.style.cursor = hitId ? (measuring ? "crosshair" : "pointer") : "";
+        const authoring = Boolean(analyticalRef.current.analytical?.authoringActive);
+        const measuring = authoring || tool === "measure" || tool === "precision" || tool === "markup";
+        canvas.style.cursor = authoring ? "crosshair" : hitId ? (measuring ? "crosshair" : "pointer") : "";
         callbacksRef.current.onHover(measuring ? null : hitId);
       });
     }
@@ -592,6 +676,7 @@ function SceneController({
       const tool = useInspection.getState().tool;
       if (tool === "navigate" || tool === "box") return;
       const hitId = pick(event, true);
+      if (analyticalRef.current.analytical?.authoringActive) return;
       if (tool === "measure" || tool === "precision" || tool === "markup") return;
       const multi =
         callbacksRef.current.multiSelectMode || event.shiftKey || event.ctrlKey || event.metaKey;
@@ -684,6 +769,9 @@ export default function Viewport({
   onContextMenu,
   onContextLost,
   fallback,
+  analytical,
+  initialStructuralBounds,
+  ariaLabel = "Modelo estrutural tridimensional",
 }: {
   scenePackage: LoadedScenePackage;
   command: CameraCommand;
@@ -698,12 +786,16 @@ export default function Viewport({
   onContextMenu?: (id: string | null, x: number, y: number) => void;
   onContextLost: () => void;
   fallback: ReactNode;
+  analytical?: AnalyticalView;
+  initialStructuralBounds?: Box3;
+  ariaLabel?: string;
 }) {
   const restBounds = useMemo(() => {
     const b = scenePackage.model.bounds.clone();
+    if (initialStructuralBounds) b.union(initialStructuralBounds);
     if (b.isEmpty()) b.set(new Vector3(-1, -1, -1), new Vector3(1, 1, 1));
     return b;
-  }, [scenePackage]);
+  }, [scenePackage, initialStructuralBounds]);
 
   const handledCommand = useRef<CameraCommand | null>(null);
   const acceptCommand = useCallback((next: CameraCommand) => {
@@ -739,15 +831,54 @@ export default function Viewport({
   }, [settings.mode, settings.background]);
 
   const effectiveAxesTheme: SpatialTheme =
-    settings.mode === "blueprint"
+    !analytical && settings.mode === "blueprint"
       ? "blueprint"
-      : settings.mode === "mono"
+      : !analytical && settings.mode === "mono"
         ? "light"
-        : settings.background === "dark"
+        : !analytical && settings.background === "dark"
           ? "dark"
-          : settings.background === "white"
+          : !analytical && settings.background === "white"
             ? "light"
             : spatialTheme;
+  const data = analytical?.data, options = analytical?.options;
+  const analyticalSelectedIds = analytical?.selectedIds;
+  const analyticalSelectedId = analytical?.selectedId;
+  const analyticalCPlane = analytical?.cplane;
+  const analyticalGrid = analytical?.grid;
+  const analyticalPreview = analytical?.preview;
+  const showReferences = options?.references;
+  const dark = effectiveAxesTheme !== "light";
+  const analyticalLayer = useMemo(() => data && options ? buildStructuralLayer(data, options, dark) : undefined, [data, options, dark]);
+  useEffect(() => () => analyticalLayer?.dispose(), [analyticalLayer]);
+  const selectedIdsAnalytical = useMemo(
+    () => analyticalSelectedIds ?? (analyticalSelectedId ? [analyticalSelectedId] : []),
+    [analyticalSelectedIds, analyticalSelectedId]
+  );
+  const hovered = analytical?.hoveredId, flagged = analytical?.diagnosticId;
+  const highlight = useMemo(() => {
+    if (!data || !options || !selectedIdsAnalytical.length) return undefined;
+    const filtered = options.diagnostics && flagged ? selectedIdsAnalytical.filter((id) => id !== flagged) : selectedIdsAnalytical;
+    return filtered.length ? structuralHighlightMany(data, filtered, dark ? "#ffda91" : "#225998", "selection", options) : undefined;
+  }, [data, options, selectedIdsAnalytical, flagged, dark]);
+  const hover = useMemo(() => data && options && hovered && !selectedIdsAnalytical.includes(hovered)
+    ? structuralHighlightMany(data, [hovered], dark ? "#faeeee" : "#473034", "hover", options) : undefined, [data, options, selectedIdsAnalytical, hovered, dark]);
+  const diagnosticMarker = useMemo(() => data && options?.diagnostics && flagged
+    ? structuralHighlightMany(data, [flagged], dark ? "#ffae71" : "#a85116", "diagnostic", options) : undefined, [data, options, flagged, dark]);
+  const cplaneGridLayer = useMemo(
+    () => data && analyticalCPlane && analyticalGrid && showReferences
+      ? buildCPlaneGridLayer(analyticalCPlane, analyticalGrid, data.origin, dark)
+      : undefined,
+    [data, analyticalCPlane, analyticalGrid, showReferences, dark]
+  );
+  const previewLayer = useMemo(
+    () => data && analyticalPreview ? buildPreviewLayer(analyticalPreview, data.origin, dark) : undefined,
+    [data, analyticalPreview, dark]
+  );
+  useEffect(() => () => highlight?.dispose(), [highlight]);
+  useEffect(() => () => hover?.dispose(), [hover]);
+  useEffect(() => () => diagnosticMarker?.dispose(), [diagnosticMarker]);
+  useEffect(() => () => cplaneGridLayer?.dispose(), [cplaneGridLayer]);
+  useEffect(() => () => previewLayer?.dispose(), [previewLayer]);
 
   const cadAxes = useMemo(
     () => createCadAxesObject(Math.max(sphere.radius * 0.35, 0.000001), effectiveAxesTheme),
@@ -755,14 +886,14 @@ export default function Viewport({
   );
   useEffect(() => () => disposeCadAxesObject(cadAxes), [cadAxes]);
 
-  const gridPrimary = profile.grid?.primary ?? "#6e8294";
-  const gridSecondary = profile.grid?.secondary ?? "#9baab6";
+  const gridPrimary = analytical && dark ? "#515f6a" : profile.grid?.primary ?? "#6e8294";
+  const gridSecondary = analytical && dark ? "#303941" : profile.grid?.secondary ?? "#9baab6";
   const grid = useMemo(
     () => new GridHelper(Math.max(sphere.radius * 4, 0.00001), 20, gridPrimary, gridSecondary),
     [sphere, gridPrimary, gridSecondary]
   );
   useEffect(() => () => grid.dispose(), [grid]);
-  const showGrid = settings.grid || Boolean(settings.mode === "blueprint" && profile.grid?.defaultVisible);
+  const showGrid = analytical ? Boolean(options?.references) : settings.grid || Boolean(settings.mode === "blueprint" && profile.grid?.defaultVisible);
   const span = Math.max(sphere.radius * 5, 0.00001);
   const lightTarget = useMemo(() => {
     const target = new Object3D();
@@ -776,27 +907,33 @@ export default function Viewport({
         fallback={fallback}
         frameloop="demand"
         dpr={budget.dpr === 1 ? 1 : [1, budget.dpr]}
-        shadows={settings.shadows && settings.quality !== "performance" && !profile.unlit ? { type: PCFShadowMap } : false}
+        shadows={!analytical && settings.shadows && settings.quality !== "performance" && !profile.unlit ? { type: PCFShadowMap } : false}
         role="region"
-        aria-label="Modelo estrutural tridimensional"
+        aria-label={ariaLabel}
       >
         <ObservePerformance key={scenePackage.model.scene.uuid} />
-        <ViewportLighting target={lightTarget} sphere={sphere} span={span} />
+        {!analytical && <ViewportLighting target={lightTarget} sphere={sphere} span={span} />}
         <primitive object={lightTarget} />
-        <primitive object={scenePackage.model.scene} />
+        <primitive object={scenePackage.model.scene} visible={!analytical} />
+        {cplaneGridLayer && <primitive object={cplaneGridLayer.group} />}
+        {analyticalLayer && <primitive object={analyticalLayer.group} />}
+        {diagnosticMarker && <primitive object={diagnosticMarker.object} />}
+        {hover && <primitive object={hover.object} />}
+        {highlight && <primitive object={highlight.object} />}
+        {previewLayer && <primitive object={previewLayer.group} />}
         <primitive
           object={cadAxes}
-          visible={settings.axes}
+          visible={analytical ? Boolean(options?.references) : settings.axes}
           userData={{ ggInspectionHelper: "axes" }}
-          position={[origin.x, origin.y, origin.z]}
+          position={data?.globalOrigin ?? [origin.x, origin.y, origin.z]}
         />
         <primitive
           object={grid}
-          visible={showGrid}
+          visible={!cplaneGridLayer && showGrid}
           userData={{ ggInspectionHelper: "grid" }}
-          position={[sphere.center.x, origin.y - span * 0.0001, sphere.center.z]}
+          position={data ? [sphere.center.x, data.globalOrigin[1] - span * 0.0001, sphere.center.z] : [sphere.center.x, origin.y - span * 0.0001, sphere.center.z]}
         />
-        {settings.ground && (
+        {settings.ground && !analytical && (
           <mesh
             rotation={[-Math.PI / 2, 0, 0]}
             position={[sphere.center.x, origin.y - span * 0.0002, sphere.center.z]}
@@ -821,6 +958,8 @@ export default function Viewport({
           onHover={onHover}
           onContextMenu={onContextMenu}
           onContextLost={onContextLost}
+          analytical={analytical}
+          analyticalLayer={analyticalLayer}
         />
       </Canvas>
     </RenderBoundary>

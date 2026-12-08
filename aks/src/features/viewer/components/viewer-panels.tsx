@@ -1854,6 +1854,9 @@ export function MobileBottomSheet({
   onOpenContextMenu,
   onClose,
   inspector,
+  structureContent,
+  propertiesContent,
+  propertiesActions,
 }: {
   activeTab: "structure" | "properties" | null;
   onTabChange: (tab: "structure" | "properties") => void;
@@ -1861,10 +1864,13 @@ export function MobileBottomSheet({
   onOpenContextMenu?: (state: ContextMenuState) => void;
   onClose: () => void;
   inspector?: RightInspectorContext;
+  structureContent?: ReactNode;
+  propertiesContent?: ReactNode;
+  propertiesActions?: ReactNode;
 }) {
   const { messages } = useI18n();
   const inspectorTab: InspectorTab = inspector?.activeTab ?? "properties";
-  const showInspectorSubtabs = activeTab === "properties" && Boolean(inspector && inspector.tabs.length > 1);
+  const showInspectorSubtabs = activeTab === "properties" && !propertiesContent && Boolean(inspector && inspector.tabs.length > 1);
   return (
     <Drawer.Root
       open={Boolean(activeTab)}
@@ -1933,8 +1939,11 @@ export function MobileBottomSheet({
             </div>
           )}
           <div className="gg-bottom-sheet__content">
+            {activeTab === "properties" && propertiesActions}
             {activeTab === "structure" ? (
-              <StructureContent onFrameIds={onFrameIds} onOpenContextMenu={onOpenContextMenu} />
+              structureContent ?? <StructureContent onFrameIds={onFrameIds} onOpenContextMenu={onOpenContextMenu} />
+            ) : propertiesContent ? (
+              propertiesContent
             ) : inspectorTab === "markup" && inspector?.markupContent ? (
               inspector.markupContent
             ) : inspectorTab === "measurements" && inspector?.measurementsContent ? (

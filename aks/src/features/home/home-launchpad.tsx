@@ -1,124 +1,123 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, FolderOpen, Layers, ShieldCheck } from "lucide-react";
+import { ArrowRight, FolderOpen, Layers, Plus, ShieldCheck } from "lucide-react";
 import { LanguageSwitcher } from "../viewer/components/language-switcher";
 import { ThemeToggle } from "../viewer/components/theme-toggle";
 import { AkgSymbol, BrandMarkIcon } from "../viewer/components/icons";
 import { product } from "../../lib/akg/product";
 import { useI18n } from "../../lib/akg/i18n/provider";
 import { GEOGEN_VERSION_LABEL } from "../../lib/geogen/version";
+import { structuralCopy } from "../viewer/structural-copy";
+import { exampleIds } from "../../lib/aks/structural/examples";
 
 const HOME_COPY = {
   "pt-BR": {
-    eyebrow: "Architecture, Knowledge & Structures · V0.1.0 Foundation",
-    headline: "Inspeção estrutural e preparação analítica para OpenBIM IFC.",
-    lead: "O AKS interpreta modelos IFC2x3, IFC4 e IFC4.3 (experimental) localmente no navegador, preservando propriedades, perfis, materiais, relações e inventário analítico — sem enviar arquivos a servidores externos e sem fabricar resultados estruturais.",
+    eyebrow: "Architecture, Knowledge & Structures · V0.2.0",
+    headline: "Modelagem estrutural e inspeção OpenBIM.",
+    lead: "Crie nós e barras por coordenadas ou abra um modelo IFC para inspecionar a geometria física e as referências analíticas disponíveis. Tudo é processado localmente no navegador.",
     ctaOpen: "Abrir Modelo IFC",
-    ctaSample: "Explorar Pórtico IFC4 (Exemplo)",
     navWorkspace: "Abrir Workspace",
     navArchitecture: "Arquitetura",
     navRoadmap: "Roadmap",
-    representationsTitle: "Três Representações Fundamentais",
+    representationsTitle: "Representações estruturais",
     representations: [
       {
-        code: "01 · ATIVO NA V0.1.0",
+        code: "IFC",
         title: "Modelo Físico (Physical Model)",
         body: "Visualização 3D fiel de pilares, vigas, lajes, paredes, fundações e elementos IFC com cortes, medições de precisão OSNAP, cubo de orientação e consultas semânticas.",
       },
       {
-        code: "02 · INVENTÁRIO NA V0.1.0",
-        title: "Modelo Analítico (Analytical Model)",
-        body: "Inventaria entidades IfcStructural*, conexões, apoios, ações e casos de carga presentes no arquivo, diferenciando explicitamente modelos físicos puros de dados analíticos parciais. Derivação topológica prevista na V0.2.",
+        code: "AKS",
+        title: "Nós e barras",
+        body: "Inspecione coordenadas, conectividade, eixos locais e condições de contorno disponíveis no modelo analítico.",
       },
       {
-        code: "03 · ROADMAP V0.3+",
+        code: "V0.6.0 · ROADMAP",
         title: "Modelo de Resultados (Results Model)",
-        body: "Arquitetura reservada para reações, deslocamentos, deformadas e diagramas de esforços (N, V, M, T). Nenhum solver é executado e nenhum resultado fictício é exibido na V0.1.0.",
+        body: "Reações, deslocamentos, deformadas e diagramas de esforços estão previstos para a V0.6.0.",
       },
     ],
-    capabilitiesTitle: "Escopo da V0.1.0 — Foundation & Structural Workspace",
+    capabilitiesTitle: "V0.2.0 · Unified Structural Analytical Core",
     capabilities: [
-      "Importação exclusivamente IFC (IFC2x3, IFC4 e IFC4.3 experimental) via Web Worker + web-ifc WASM local.",
+      "Projetos AKS em JSON e importação local IFC2x3, IFC4 e IFC4.3 experimental.",
       "Structural Information Explorer baseado em LoadBearing, materiais, perfis declarados (IfcProfileDef), quantitativos e proveniência.",
-      "Analytical Data Inventory para IfcStructuralAnalysisModel, membros, conexões, condições de contorno, ações, cargas e grupos.",
-      "Geometry Diagnostics com verificação de unidades SI, GlobalIds, falhas de malha e núcleo BVH/proximidade preservado para validação futura.",
+      "Núcleo estrutural em SI com topologia explícita e proveniência.",
+      "Diagnósticos para nós isolados, referências não resolvidas e propriedades ausentes.",
     ],
     ecosystemTitle: "Ecossistema AK — Identidade em Espaço Negativo Complementar",
     ecosystemBody:
       "O símbolo do AKS (Triadic Structural Complement) nasce diretamente do espaço negativo externo da Seção Triádica oficial do AKG, formando um quadrado exato 1:1 quando combinados.",
   },
   en: {
-    eyebrow: "Architecture, Knowledge & Structures · V0.1.0 Foundation",
-    headline: "Structural OpenBIM inspection and analytical preparation for IFC.",
-    lead: "AKS inspects IFC2x3, IFC4, and experimental IFC4.3 models locally in the browser, preserving properties, sections, materials, relationships, and analytical inventory — with zero remote uploads and zero fabricated structural results.",
+    eyebrow: "Architecture, Knowledge & Structures · V0.2.0",
+    headline: "Structural modeling and OpenBIM inspection.",
+    lead: "Create nodes and members by coordinates or open an IFC model to inspect physical geometry and available analytical references. Processing runs locally in your browser.",
     ctaOpen: "Open IFC Model",
-    ctaSample: "Explore IFC4 Structural Frame Sample",
     navWorkspace: "Open Workspace",
     navArchitecture: "Architecture",
     navRoadmap: "Roadmap",
-    representationsTitle: "Three Fundamental Representations",
+    representationsTitle: "Structural representations",
     representations: [
       {
-        code: "01 · ACTIVE IN V0.1.0",
+        code: "IFC",
         title: "Physical Model",
         body: "Faithful 3D inspection of columns, beams, slabs, walls, footings, and IFC assemblies with section planes, precision OSNAP measurement, orientation cube, and semantic queries.",
       },
       {
-        code: "02 · INVENTORY IN V0.1.0",
-        title: "Analytical Model",
-        body: "Inventories IfcStructural* members, connections, boundary conditions, actions, and load cases actually declared in the IFC file without auto-fabricating bars from physical meshes. Topological derivation begins in V0.2.",
+        code: "AKS",
+        title: "Nodes & lines",
+        body: "Inspect coordinates, connectivity, local axes, and available boundary conditions in the analytical model.",
       },
       {
-        code: "03 · ROADMAP V0.3+",
+        code: "V0.6.0 · ROADMAP",
         title: "Results Model",
-        body: "Reserved contract for reactions, displacements, deformed shapes, and internal forces (N, V, M, T). No solver runs and no simulated results are shown in V0.1.0.",
+        body: "Reactions, displacements, deformed shapes, and internal force diagrams are planned for V0.6.0.",
       },
     ],
-    capabilitiesTitle: "V0.1.0 Scope — Foundation & Structural Workspace",
+    capabilitiesTitle: "V0.2.0 · Unified Structural Analytical Core",
     capabilities: [
-      "IFC-only local ingestion (IFC2x3, IFC4, experimental IFC4.3) powered by Web Worker + web-ifc WASM.",
+      "AKS projects in JSON and local IFC2x3, IFC4, and experimental IFC4.3 import.",
       "Structural Information Explorer grounded in declared LoadBearing flags, materials, IfcProfileDef cross-sections, quantities, and provenance.",
-      "Analytical Data Inventory scanning IfcStructuralAnalysisModel, members, connections, boundary conditions, actions, loads, and result groups.",
-      "Geometry Diagnostics verifying linear SI units, GlobalIds, mesh completeness, and preserving the BVH/proximity math core for future V0.2 checks.",
+      "SI structural model with explicit topology and provenance.",
+      "Diagnostics for isolated nodes, unresolved references, and missing properties.",
     ],
     ecosystemTitle: "AK Ecosystem — Complementary Negative Space Identity",
     ecosystemBody:
       "The AKS mark (Triadic Structural Complement) is derived parametrically from the external negative space of AKG's official Triadic Section, interlocking into an exact 1:1 square.",
   },
   fr: {
-    eyebrow: "Architecture, Knowledge & Structures · V0.1.0 Fondation",
-    headline: "Inspection structurelle OpenBIM et préparation analytique pour IFC.",
-    lead: "AKS interprète les modèles IFC2x3, IFC4 et IFC4.3 (expérimental) localement dans le navigateur, en préservant propriétés, profilés, matériaux, relations et inventaire analytique — sans envoi distant ni résultats simulés.",
+    eyebrow: "Architecture, Knowledge & Structures · V0.2.0",
+    headline: "Modélisation structurelle et inspection OpenBIM.",
+    lead: "Créez des nœuds et des barres par coordonnées ou ouvrez un modèle IFC pour inspecter sa géométrie physique et ses références analytiques. Le traitement s’effectue dans votre navigateur.",
     ctaOpen: "Ouvrir un modèle IFC",
-    ctaSample: "Explorer le portique IFC4 (Exemple)",
     navWorkspace: "Ouvrir l'espace",
     navArchitecture: "Architecture",
     navRoadmap: "Feuille de route",
-    representationsTitle: "Trois Représentations Fondamentales",
+    representationsTitle: "Représentations structurelles",
     representations: [
       {
-        code: "01 · ACTIF EN V0.1.0",
+        code: "IFC",
         title: "Modèle Physique (Physical Model)",
         body: "Visualisation 3D fidèle des poteaux, poutres, dalles, voiles et fondations IFC avec plans de coupe, mesures de précision OSNAP, cube d'orientation et requêtes sémantiques.",
       },
       {
-        code: "02 · INVENTAIRE EN V0.1.0",
-        title: "Modèle Analytique (Analytical Model)",
-        body: "Recense les entités IfcStructural*, liaisons, appuis, actions et cas de charges déclarés dans l'IFC sans fabriquer de barres à partir des maillages physiques. Dérivation topologique prévue en V0.2.",
+        code: "AKS",
+        title: "Nœuds et barres",
+        body: "Inspectez les coordonnées, la connectivité, les axes locaux et les conditions aux limites disponibles.",
       },
       {
-        code: "03 · FEUILLE DE ROUTE V0.3+",
+        code: "V0.6.0 · ROADMAP",
         title: "Modèle de Résultats (Results Model)",
-        body: "Contrat réservé aux réactions, déplacements, déformées et efforts internes (N, V, M, T). Aucun solveur n'est exécuté en V0.1.0.",
+        body: "Les réactions, déplacements, déformées et diagrammes d’efforts sont prévus pour la V0.6.0.",
       },
     ],
-    capabilitiesTitle: "Périmètre V0.1.0 — Fondation & Espace Structurel",
+    capabilitiesTitle: "V0.2.0 · Unified Structural Analytical Core",
     capabilities: [
-      "Importation exclusivement IFC (IFC2x3, IFC4, IFC4.3 expérimental) via Web Worker + web-ifc WASM local.",
+      "Projets AKS en JSON et import local IFC2x3, IFC4 et IFC4.3 expérimental.",
       "Explorateur d'informations structurelles basé sur LoadBearing, matériaux, profilés (IfcProfileDef), quantités et provenance.",
-      "Inventaire analytique couvrant IfcStructuralAnalysisModel, membres, connexions, conditions aux limites, actions, charges et groupes.",
-      "Diagnostic géométrique vérifiant unités SI, GlobalIds, intégrité des maillages et noyau BVH/proximité conservé pour la V0.2.",
+      "Modèle structurel en SI avec topologie explicite et provenance.",
+      "Diagnostics des nœuds isolés, des références non résolues et des propriétés manquantes.",
     ],
     ecosystemTitle: "Écosystème AK — Identité en Espace Négatif Complémentaire",
     ecosystemBody:
@@ -129,6 +128,7 @@ const HOME_COPY = {
 export function HomeLaunchpad() {
   const { locale } = useI18n();
   const c = HOME_COPY[locale];
+  const structural = structuralCopy[locale];
 
   return (
     <div className="gg-home-shell">
@@ -144,7 +144,7 @@ export function HomeLaunchpad() {
         <nav className="gg-home-nav" aria-label="Principal">
           <a href="#arquitetura">{c.navArchitecture}</a>
           <a href="#roadmap">{c.navRoadmap}</a>
-          <Link href="/viewer">{c.navWorkspace}</Link>
+          <a href="/viewer/">{c.navWorkspace}</a>
         </nav>
 
         <div className="gg-home-header__utilities">
@@ -160,17 +160,21 @@ export function HomeLaunchpad() {
             <h1>{c.headline}</h1>
             <p className="aks-hero__lead">{c.lead}</p>
             <div className="aks-hero__actions">
-              <Link href="/viewer" className="gg-btn gg-btn--primary">
+              <a href="/viewer/" className="gg-btn gg-btn--primary">
                 <FolderOpen size={15} strokeWidth={1.8} aria-hidden="true" />
                 <span>{c.ctaOpen}</span>
-              </Link>
-              <Link href="/viewer?sample=frame" className="gg-btn gg-btn--secondary">
-                <span>{c.ctaSample}</span>
+              </a>
+              <a href="/viewer/?project=new" className="gg-btn gg-btn--secondary">
+                <Plus size={15} strokeWidth={1.8} aria-hidden="true" />
+                <span>{structural.create}</span>
+              </a>
+              <a href="/viewer/?sample=analytical" className="gg-btn gg-btn--secondary">
+                <span>{structural.example}</span>
                 <ArrowRight size={14} strokeWidth={1.8} aria-hidden="true" />
-              </Link>
+              </a>
             </div>
             <p className="aks-hero__meta gg-mono">
-              IFC2x3 · IFC4 · IFC4.3 (experimental) · Local WebAssembly · Zero remote upload
+              IFC2x3 · IFC4 · IFC4.3 (experimental) · AKS JSON
             </p>
           </div>
 
@@ -217,15 +221,11 @@ export function HomeLaunchpad() {
                 </svg>
               </div>
               <div className="aks-schematic-pipeline gg-mono">
-                <span className="aks-pipe-active">IFC Source</span>
+                <span className="aks-pipe-active">IFC · AKS</span>
                 <span>→</span>
-                <span className="aks-pipe-active">Physical</span>
+                <span className="aks-pipe-active">{structural.project}</span>
                 <span>→</span>
-                <span className="aks-pipe-active">Analytical Inv.</span>
-                <span>→</span>
-                <span>Validation</span>
-                <span>→</span>
-                <span>Solver (V0.3+)</span>
+                <span>{structural.analytical} · {structural.physical}</span>
               </div>
             </div>
           </figure>
@@ -244,6 +244,10 @@ export function HomeLaunchpad() {
                 <p>{rep.body}</p>
               </article>
             ))}
+          </div>
+          <div className="aks-hero__actions" aria-label={structural.example}>
+            {exampleIds.map((example) => <a key={example} className="gg-btn gg-btn--secondary" href={`/viewer/?example=${example}`}>{structural.examples[example]}</a>)}
+            <a className="gg-btn gg-btn--secondary" href="/viewer/?sample=physical">{structural.physicalExample}</a>
           </div>
         </section>
 

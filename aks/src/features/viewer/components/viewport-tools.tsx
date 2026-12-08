@@ -25,11 +25,13 @@ export function ViewportTools({
   loadTime,
   onFit,
   onReset,
+  analytical = false,
 }: {
   loaded: ImportedScene;
   loadTime: number;
   onFit: (selected?: string[]) => void;
   onReset: () => void;
+  analytical?: boolean;
 }) {
   const { messages, t } = useI18n();
   const layout = usePresentation((state) => state.layout);
@@ -85,6 +87,7 @@ export function ViewportTools({
           <ViewerPopover label={v05.views} icon={<Layers2 size={14} strokeWidth={1.75} aria-hidden="true" />}>
             <ViewOptions key={modelKey} loaded={loaded} />
           </ViewerPopover>
+          {!analytical && <>
           <span className="gg-v05-tools__sep" role="separator" aria-orientation="vertical" />
           <ViewerPopover label={v05.filters} icon={<Filter size={14} strokeWidth={1.75} aria-hidden="true" />}>
             <FilterOptions key={modelKey} loaded={loaded} onFit={onFit} />
@@ -97,9 +100,10 @@ export function ViewportTools({
           >
             <DisplayOptions model={loaded} loadTime={loadTime} onReset={onReset} />
           </ViewerPopover>
+          </>}
         </div>
 
-        {loaded.capabilities.geometry !== "unavailable" && (
+        {!analytical && loaded.capabilities.geometry !== "unavailable" && (
           <>
             <span className="gg-v05-tools__sep akg-v05-tools__divider" role="separator" aria-orientation="vertical" />
             <div
@@ -153,8 +157,7 @@ export function ViewportTools({
       </div>
 
       <NavigationCube />
-      <InspectionHint />
-      <InteractionOverlay part="drawing" />
+      {!analytical && <><InspectionHint /><InteractionOverlay part="drawing" /></>}
     </>
   );
 }

@@ -2388,7 +2388,9 @@ a {
   .gg-tablet-scrim {
     display: none;
   }
+}
 
+@media (max-width: 1023px) {
   .gg-vaul-overlay {
     display: block;
     position: fixed;
@@ -2403,8 +2405,8 @@ a {
     right: 0;
     bottom: 0;
     block-size: min(56dvh, 420px);
-    display: grid;
-    grid-template-rows: auto auto minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
     background: var(--gg-bg-panel);
     border-top: 1px solid var(--gg-border-strong);
     border-radius: var(--gg-radius-xl) var(--gg-radius-xl) 0 0;
@@ -2461,8 +2463,11 @@ a {
   .gg-bottom-sheet__content {
     overflow-y: auto;
     min-block-size: 0;
+    flex: 1;
   }
+}
 
+@media (max-width: 767px) {
   .gg-tool-btn__label {
     display: none;
   }
@@ -7672,6 +7677,184 @@ dialog::backdrop {
   color: var(--gg-text-muted);
 }
 
+.aks-project-workspace {
+  flex-direction: column;
+}
+
+.aks-project-workspace > .gg-panel-group {
+  flex: 1;
+  min-block-size: 0;
+}
+
+.aks-view-strip,
+.aks-view-switch,
+.aks-view-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.aks-view-strip {
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+  min-block-size: 43px;
+  padding: 4px 12px;
+  border-block-end: 1px solid var(--gg-border-subtle);
+  font-size: 0.8rem;
+  position: relative;
+  z-index: 45;
+}
+
+.aks-view-switch .gg-btn[aria-pressed="true"],
+.aks-project-list button[aria-pressed="true"] {
+  color: var(--gg-accent);
+  background: color-mix(in srgb, var(--gg-accent) 12%, transparent);
+}
+
+.aks-save-project { margin-inline-start: auto; }
+.aks-view-field select { max-inline-size: min(42vw, 240px); }
+
+.aks-view-visibility {
+  position: relative;
+}
+
+.aks-view-visibility summary {
+  cursor: pointer;
+  padding: 8px 6px;
+}
+
+.aks-view-visibility > div {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  display: grid;
+  gap: 4px;
+  min-inline-size: max-content;
+  padding: 8px;
+  border: 1px solid var(--gg-border-subtle);
+  background: var(--gg-bg-app);
+  box-shadow: 0 5px 12px #0002;
+}
+
+.aks-view-visibility label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+}
+
+.aks-project-pane {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-inline-size: 0;
+  padding: 12px;
+  overflow: auto;
+  font-size: 0.8rem;
+}
+
+.aks-project-pane h2,
+.aks-project-pane h3,
+.aks-project-pane p,
+.aks-project-pane dl { margin: 0; }
+
+.aks-project-pane h2 { font-size: 0.92rem; }
+.aks-project-pane h3 { font-size: 1rem; overflow-wrap: anywhere; }
+.aks-project-meta { color: var(--gg-text-secondary); }
+.aks-project-pane form { display: grid; gap: 8px; padding-block: 8px; }
+.aks-project-pane label { display: grid; gap: 3px; min-inline-size: 0; }
+.aks-project-pane input,
+.aks-project-pane select,
+.aks-view-field select {
+  min-inline-size: 0;
+  min-block-size: 34px;
+  border: 1px solid var(--gg-border-subtle);
+  border-radius: 4px;
+  color: var(--gg-text-primary);
+  background: var(--gg-bg-app);
+  padding: 4px 7px;
+  font: inherit;
+}
+
+.aks-project-pane label > :is(input, select) { inline-size: 100%; }
+.aks-coordinate-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.aks-project-forms { display: grid; gap: 4px; }
+.aks-project-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; }
+.aks-project-list li { min-inline-size: 0; padding-block: 1px; overflow-wrap: anywhere; }
+.aks-project-list small { display: block; color: var(--gg-text-secondary); padding: 2px 6px; }
+.aks-project-list button,
+.aks-project-link,
+.aks-project-pagination button {
+  min-block-size: 30px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.aks-project-list button { inline-size: 100%; }
+.aks-project-list button:hover,
+.aks-project-link:hover { background: color-mix(in srgb, var(--gg-accent) 9%, transparent); }
+.aks-project-pagination { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+.aks-project-pagination button:disabled { opacity: 0.5; cursor: default; }
+.aks-project-facts { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.35fr); gap: 6px; }
+.aks-project-facts > div { display: contents; }
+.aks-project-facts dd { margin: 0; overflow-wrap: anywhere; min-inline-size: 0; }
+.aks-project-facts dd span, .aks-project-facts small { display: block; }
+.aks-project-facts pre { margin: 0; white-space: pre-wrap; }
+.aks-project-facts dt { color: var(--gg-text-secondary); }
+.aks-project-link { color: var(--gg-accent); text-decoration: underline; }
+.aks-physical-links { padding: 6px; display: grid; gap: 4px; }
+
+.aks-viewport-note {
+  position: absolute;
+  inset-block-end: 57px;
+  inset-inline: 12px;
+  margin: 0 auto;
+  inline-size: fit-content;
+  max-inline-size: calc(100% - 24px);
+  padding: 7px 10px;
+  border: 1px solid var(--gg-border-subtle);
+  border-radius: 4px;
+  background: var(--gg-bg-app);
+  color: var(--gg-text-secondary);
+  font-size: 0.78rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.aks-analytical-dock {
+  position: absolute;
+  inset-block-end: 8px;
+  inset-inline-start: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+}
+
+.aks-analytical-dock > span {
+  padding: 7px;
+  border-radius: 4px;
+  background: var(--gg-bg-app);
+}
+
+@media (max-width: 1023px) {
+  .aks-project-list button, .aks-project-link, .aks-project-pagination button {
+    min-block-size: 38px;
+  }
+}
+
+@media (max-width: 580px) {
+  .aks-view-strip { gap: 4px; padding-inline: 6px; }
+  .aks-save-project { margin-inline-start: 0; }
+  .aks-view-visibility > div { inset-inline-start: auto; inset-inline-end: 0; }
+}
+
 /* AKS Landing Page Layout */
 .aks-hero {
   display: grid;
@@ -7898,5 +8081,418 @@ dialog::backdrop {
   .aks-rep-grid,
   .aks-section--split {
     grid-template-columns: 1fr;
+  }
+}
+
+
+/* ============================================================================
+   AKS V0.3.0 — Structural Modeler UI (Toolbar, Command Bar, Context, Status)
+   ============================================================================ */
+
+.aks-modeler-strip {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 116px;
+  z-index: 16;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--gg-border-subtle);
+  border-radius: var(--gg-radius-sm, 6px);
+  background: var(--gg-bg-panel);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  min-width: 0;
+  max-width: calc(100% - 124px);
+}
+
+.aks-modeler-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  min-width: 0;
+}
+
+.aks-modeler-tool-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.aks-modeler-tool-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--gg-border-subtle);
+  flex-shrink: 0;
+}
+
+.aks-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  min-width: 28px;
+  padding: 4px 8px;
+  border-radius: var(--gg-radius-xs, 4px);
+  border: 1px solid var(--gg-border-subtle);
+  background: var(--gg-bg-surface);
+  color: var(--gg-text-primary);
+  font-size: 0.76rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.aks-tool-btn:hover:not(:disabled) {
+  border-color: var(--gg-accent);
+}
+
+.aks-tool-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.aks-tool-btn--active {
+  background: var(--gg-accent);
+  border-color: var(--gg-accent);
+  color: light-dark(#ffffff, #141212);
+}
+
+.aks-command-bar {
+  position: relative;
+  min-width: 0;
+}
+
+.aks-command-bar__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.aks-command-bar__prompt {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.76rem;
+  color: var(--gg-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.aks-command-bar__input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.aks-command-bar__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 28px;
+  padding: 4px 8px;
+  border-radius: var(--gg-radius-xs, 4px);
+  border: 1px solid var(--gg-border-subtle);
+  background: var(--gg-bg-surface);
+  color: var(--gg-text-primary);
+  font-size: 0.78rem;
+}
+
+.aks-command-bar__input:focus {
+  outline: 2px solid var(--gg-accent);
+  outline-offset: 1px;
+}
+
+.aks-command-suggestions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  margin: 4px 0 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--gg-bg-panel);
+  border: 1px solid var(--gg-border-subtle);
+  border-radius: var(--gg-radius-sm, 6px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  z-index: 40;
+  display: grid;
+  gap: 2px;
+}
+
+.aks-command-suggestions button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--gg-text-primary);
+  font-size: 0.78rem;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.aks-command-suggestions button:hover {
+  background: var(--gg-bg-surface);
+}
+
+.aks-tool-context {
+  padding: 6px 8px;
+  border-radius: var(--gg-radius-xs, 4px);
+  border: 1px solid var(--gg-border-subtle);
+  background: var(--gg-bg-surface);
+  min-width: 0;
+}
+
+.aks-tool-context__stack {
+  display: grid;
+  gap: 6px;
+}
+
+.aks-tool-context__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.76rem;
+}
+
+.aks-tool-context__row label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--gg-text-secondary);
+}
+
+.aks-tool-context__row input[type="number"],
+.aks-tool-context__row select {
+  min-height: 26px;
+  padding: 2px 6px;
+  border: 1px solid var(--gg-border-subtle);
+  border-radius: 4px;
+  background: var(--gg-bg-panel);
+  color: var(--gg-text-primary);
+  font-size: 0.76rem;
+  width: 78px;
+}
+
+.aks-tool-context__row select {
+  width: auto;
+}
+
+.aks-tool-context__note {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--gg-text-secondary);
+}
+
+.aks-inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--gg-text-primary);
+  font-size: 0.76rem;
+}
+
+.aks-status-bar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  transform: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--gg-radius-sm, 6px);
+  border: 1px solid var(--gg-border-subtle);
+  background: var(--gg-bg-panel);
+  z-index: 15;
+  max-width: calc(100% - 24px);
+}
+
+.aks-status-bar__toggles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.aks-status-bar__readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: var(--gg-text-primary);
+}
+
+.aks-status-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  min-width: 24px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid var(--gg-border-subtle);
+  background: var(--gg-bg-surface);
+  color: var(--gg-text-secondary);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.aks-status-pill--on {
+  background: var(--gg-accent);
+  border-color: var(--gg-accent);
+  color: light-dark(#ffffff, #141212);
+}
+
+.aks-status-popover {
+  position: relative;
+}
+
+.aks-status-popover__body {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  min-width: 230px;
+  padding: 10px;
+  border-radius: var(--gg-radius-sm, 6px);
+  border: 1px solid var(--gg-border-subtle);
+  background: var(--gg-bg-panel);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  display: grid;
+  gap: 8px;
+  z-index: 30;
+}
+
+.aks-osnap-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 8px;
+}
+
+.aks-connectivity-field {
+  display: grid;
+  gap: 4px;
+  font-size: 0.72rem;
+  color: var(--gg-text-secondary);
+}
+
+.aks-connectivity-field select {
+  min-height: 26px;
+  padding: 2px 6px;
+  border: 1px solid var(--gg-border-subtle);
+  border-radius: 4px;
+  background: var(--gg-bg-surface);
+  color: var(--gg-text-primary);
+  font-size: 0.74rem;
+}
+
+.aks-explorer-quick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.aks-explorer-quick label {
+  display: grid;
+  gap: 3px;
+  font-size: 0.74rem;
+  color: var(--gg-text-secondary);
+}
+
+.aks-group-create {
+  display: flex;
+  gap: 6px;
+}
+
+.aks-group-create input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.aks-group-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.aks-group-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.aks-group-chip {
+  display: inline-block;
+  padding: 1px 6px;
+  margin-right: 4px;
+  border-radius: 4px;
+  border: 1px solid var(--gg-border-subtle);
+  background: var(--gg-bg-surface);
+  font-size: 0.72rem;
+}
+
+.aks-multi-selection-bar {
+  padding: 8px;
+  border-radius: var(--gg-radius-xs, 4px);
+  border: 1px solid var(--gg-border-subtle);
+  background: var(--gg-bg-surface);
+  display: grid;
+  gap: 6px;
+  font-size: 0.76rem;
+}
+
+.aks-selection-actions,
+.aks-inspector-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.aks-ifc-modified-badge {
+  padding: 8px;
+  border-radius: var(--gg-radius-xs, 4px);
+  border: 1px solid var(--gg-accent);
+  background: var(--gg-bg-surface);
+  display: grid;
+  gap: 4px;
+  font-size: 0.76rem;
+}
+
+@media (max-width: 900px) {
+  .aks-modeler-strip {
+    right: 88px;
+    max-width: calc(100% - 96px);
+  }
+  .aks-tool-btn__label {
+    display: none;
+  }
+  .aks-status-bar {
+    bottom: 62px;
+  }
+  .aks-status-coords {
+    display: none;
   }
 }

@@ -55,8 +55,25 @@ import { ViewerTopbar } from "./components/viewer-topbar";
 import { ViewportTools } from "./components/viewport-tools";
 import { IfcExplorer } from "./components/ifc-panels";
 import { IfcKnowledgeWorkspace } from "./components/ifc-knowledge-workspace";
+import { ProjectExplorer, ProjectInspector } from "./components/structural-project";
+import {
+  ModelerCommandBar,
+  ModelerContextPanel,
+  ModelerStatusBar,
+  ModelerToolbar,
+} from "./components/structural-modeler-ui";
+import { downloadFile } from "./components/download-file";
+import { structuralCopy } from "./structural-copy";
+import { useStructuralWorkspace } from "./state/structural-workspace";
+import { projectViewport, type StructuralViewOptions } from "./scene/structural-scene";
+import type { StructuralCommand } from "../../lib/aks/structural/commands";
+import { exampleIds, structuralExample, type StructuralExample } from "../../lib/aks/structural/examples";
+import { structuralProjectFromIfc } from "../../lib/aks/structural/ifc-adapter";
+import { newStructuralProject, type SourceReference, type StructuralProject } from "../../lib/aks/structural/model";
+import { deserializeStructuralProject, serializeStructuralProject, structuralFileLimit } from "../../lib/aks/structural/serialization";
 
 const Viewport = dynamic(() => import("./scene/viewport"), { ssr: false });
+const IFC_SAMPLES = { frame: "aks-structural-frame.ifc", analytical: "aks-analytical-frame.ifc", physical: "aks-physical-frame.ifc" } as const;
 
 function createMediaStore(query: string) {
   return {
@@ -142,6 +159,10 @@ const AKS_UI_COPY = {
 export function Viewer({ initialSample }: { initialSample?: string | null }) {
   const { locale, format, messages } = useI18n();
   const ui = AKS_UI_COPY[locale];
+  const c = structuralCopy[locale];
+  const structure = useStructuralWorkspace();
+  const openStructure = structure.open;
+  const { view: structuralViewType, selection: structuralSelection, setSelection: setStructuralSelection } = structure;
 
   const isDesktop = useSyncExternalStore(
     desktopLayoutStore.subscribe,
@@ -150,6 +171,9 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
   );
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const projectInputRef = useRef<HTMLInputElement>(null);
+  const startedQuery = useRef<string | null>(null);
+  const manuallyToggled = useRef(false);
   const activeAbortRef = useRef<AbortController | null>(null);
   const loadedRef = useRef<ImportedScene | null>(null);
 
@@ -199,6 +223,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     },
     [triggerCamera]
   );
+  const handleContextLost = useCallback(() => setContextLost(true), []);
 
   const bindLoadedScene = useCallback((scene: ImportedScene, elapsedMs: number) => {
     const previous = loadedRef.current;
@@ -225,8 +250,60 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
       flushInspection();
       previous.dispose();
     }
+    useInspection.getState().setTool("selection");
     triggerCamera({ kind: "reset" });
   }, [triggerCamera]);
+
+  const openNative = useCallback((project: StructuralProject) => {
+    activeAbortRef.current?.abort();
+    activeAbortRef.current = null;
+    setLoading(null);
+    openStructure(project, false);
+    bindLoadedScene(projectViewport(project), 0);
+    if (!desktopLayoutStore.getSnapshot()) {
+      setLeftOpen(false);
+      setRightOpen(false);
+    }
+  }, [bindLoadedScene, openStructure]);
+
+  const createProject = useCallback(() => {
+    manuallyToggled.current = true;
+    openNative(newStructuralProject(c.newProject));
+  }, [c.newProject, openNative]);
+
+  function projectError(error: unknown, fallback: "project-open" | "project-save") {
+    const code = error instanceof Error ? error.message : "";
+    setErrorMessage(Object.hasOwn(c.errors, code) ? c.errors[code as keyof typeof c.errors] : c.errors[fallback]);
+  }
+
+  async function openProjectFile(file: File) {
+    manuallyToggled.current = true;
+    activeAbortRef.current?.abort();
+    const abort = new AbortController();
+    activeAbortRef.current = abort;
+    setLoading(null);
+    setErrorMessage(null);
+    try {
+      if (file.size > structuralFileLimit) throw new Error("project-size");
+      const content = await file.text();
+      if (!abort.signal.aborted) openNative(deserializeStructuralProject(content));
+    } catch (error) {
+      if (!abort.signal.aborted) projectError(error, "project-open");
+    } finally {
+      if (activeAbortRef.current === abort) activeAbortRef.current = null;
+    }
+  }
+
+  function saveProject() {
+    if (!structure.project) return;
+    try {
+      const filename = structure.project.name.replace(/\.ifc$/i, "").replace(/[^\p{L}\p{N} ._-]/gu, "_");
+      const blob = new Blob([serializeStructuralProject(structure.project)], { type: "application/json" });
+      downloadFile(blob, filename + ".aks.json");
+    } catch (error) {
+      projectError(error, "project-save");
+    }
+  }
 
   const openIfcBuffer = useCallback(
     async (name: string, bytes: ArrayBuffer) => {
@@ -248,7 +325,17 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
           scene.dispose();
           return;
         }
-        bindLoadedScene(scene, performance.now() - started);
+        try {
+          if (scene.ifc) {
+            const project = structuralProjectFromIfc(scene.ifc, { name, sha256: scene.data.source.sha256,
+              fallbackId: scene.data.scope.modelId, crs: scene.data.source.crs, hasPhysical: scene.ifc.rendered > 0 });
+            openStructure(project, scene.ifc.rendered > 0, scene.ifc.originMeters, project.sources[0].id);
+          }
+          bindLoadedScene(scene, performance.now() - started);
+        } catch (error) {
+          scene.dispose();
+          throw error;
+        }
       } catch (error) {
         if (!abort.signal.aborted) {
           setErrorMessage(error instanceof Error ? error.message : String(error));
@@ -260,7 +347,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
         }
       }
     },
-    [bindLoadedScene]
+    [bindLoadedScene, openStructure]
   );
 
   const handleFiles = useCallback(
@@ -268,6 +355,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
       const files = Array.from(fileList);
       if (!files.length) return;
       const target = files[0];
+      manuallyToggled.current = true;
       if (!modelFilePattern.test(target.name)) {
         setErrorMessage(ui.unsupportedFormat);
         return;
@@ -289,30 +377,43 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     [openIfcBuffer, ui.unsupportedFormat]
   );
 
-  const handleLoadSampleIfc = useCallback(async () => {
+  const handleLoadSampleIfc = useCallback(async (sample: keyof typeof IFC_SAMPLES = "frame") => {
+    activeAbortRef.current?.abort();
+    const abort = new AbortController();
+    activeAbortRef.current = abort;
+    const name = IFC_SAMPLES[sample];
     try {
       setErrorMessage(null);
-      setLoading({ name: "aks-structural-frame.ifc", progress: { phase: "validation", fraction: 0.05 } });
-      const res = await fetch("/samples/aks-structural-frame.ifc");
+      setLoading({ name, progress: { phase: "validation", fraction: 0.05 } });
+      const res = await fetch("/samples/" + name, { signal: abort.signal });
       if (!res.ok) throw new Error(`Falha ao carregar exemplo IFC (${res.status}).`);
       const bytes = await res.arrayBuffer();
-      await openIfcBuffer("aks-structural-frame.ifc", bytes);
+      if (!abort.signal.aborted) await openIfcBuffer(name, bytes);
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : String(error));
-      setLoading(null);
+      if (!abort.signal.aborted) {
+        setErrorMessage(error instanceof Error ? error.message : String(error));
+        setLoading(null);
+      }
+    } finally {
+      if (activeAbortRef.current === abort) activeAbortRef.current = null;
     }
   }, [openIfcBuffer]);
 
   useEffect(() => {
-    const querySample =
-      initialSample ??
-      (typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("sample") : null);
-    if (querySample !== "frame") return;
+    const params = new URLSearchParams(window.location.search);
+    const querySample = initialSample ?? params.get("sample");
+    const mode = params.get("project");
+    const example = params.get("example") as StructuralExample | null;
+    const key = JSON.stringify([querySample, mode, example]);
+    if (startedQuery.current === key || manuallyToggled.current) return;
     const timer = window.setTimeout(() => {
-      void handleLoadSampleIfc();
+      startedQuery.current = key;
+      if (mode === "new") createProject();
+      else if (example && exampleIds.includes(example)) openNative(structuralExample(example, c.examples[example]));
+      else if (querySample && Object.hasOwn(IFC_SAMPLES, querySample)) void handleLoadSampleIfc(querySample as keyof typeof IFC_SAMPLES);
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [initialSample, handleLoadSampleIfc]);
+  }, [initialSample, handleLoadSampleIfc, createProject, c.examples, openNative]);
 
   useEffect(() => {
     return () => {
@@ -335,11 +436,32 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
         return;
       }
       if (typing) return;
+      if (structuralViewType === "analytical" && (e.ctrlKey || e.metaKey)) {
+        const lower = e.key.toLowerCase();
+        if (lower === "z" && !e.shiftKey) {
+          e.preventDefault();
+          structure.undo();
+          return;
+        }
+        if (lower === "y" || (lower === "z" && e.shiftKey)) {
+          e.preventDefault();
+          structure.redo();
+          return;
+        }
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === "Escape") {
         setContextMenu(null);
         if (focusMode) setFocusMode(false);
-        else if (inspectionTool !== "selection") useInspection.getState().setTool("selection");
+        else if (structuralViewType === "analytical" && structure.interaction.tool !== "select") {
+          structure.cancelTool();
+        } else if (inspectionTool !== "selection") useInspection.getState().setTool("selection");
+        else if (structuralViewType === "analytical") setStructuralSelection(null);
         else useViewerStore.getState().clearSelection();
+      } else if (e.key === "Enter" && structuralViewType === "analytical" && structure.interaction.tool === "polyline") {
+        e.preventDefault();
+        const err = structure.finishPolyline(false);
+        setErrorMessage(err ? c.errors[err] : null);
       } else if (e.key === "[") {
         setLeftOpen((v) => !v);
       } else if (e.key === "]") {
@@ -349,9 +471,23 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
       } else if (e.key === ",") {
         setSettingsOpen((v) => !v);
       } else if (e.key.toLowerCase() === "f" && loaded) {
-        triggerCamera({ kind: "fit", targetIds: selectedIds.length ? selectedIds : undefined });
+        triggerCamera({ kind: "fit", targetIds: structuralViewType === "analytical"
+          ? structuralSelection ? [structuralSelection] : undefined : selectedIds.length ? selectedIds : undefined });
       } else if (e.key.toLowerCase() === "r" && loaded) {
         triggerCamera({ kind: "reset" });
+      } else if (structuralViewType === "analytical") {
+        const key = e.key.toLowerCase();
+        if (key === "v") structure.setTool("select");
+        else if (key === "n") structure.setTool("add-node");
+        else if (key === "b") structure.setTool("add-member");
+        else if (key === "p") structure.setTool("polyline");
+        else if (key === "g") structure.setTool("move");
+        else if (key === "c") structure.setTool("copy");
+        else if (key === "s") structure.setTool("split");
+        else if (key === "j") structure.setTool("merge");
+        else if (e.key === "Delete" || e.key === "Backspace") {
+          if (structure.selectionIds.length > 0) structure.setTool("delete");
+        }
       } else if (e.key.toLowerCase() === "h" && selectedIds.length) {
         useViewerStore.getState().hideIds(selectedIds);
       } else if (e.key.toLowerCase() === "i" && selectedIds.length) {
@@ -362,7 +498,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [focusMode, inspectionTool, loaded, selectedIds, triggerCamera]);
+  }, [c.errors, focusMode, inspectionTool, loaded, selectedIds, structure, triggerCamera, structuralViewType, structuralSelection, setStructuralSelection]);
 
   const handleDragOver = (e: DragEvent) => {
     e.preventDefault();
@@ -425,6 +561,119 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     return null;
   }, [handleFrameIds, loaded, workspace]);
 
+  const analytical = structure.view === "analytical";
+  const hasPhysical = Boolean(loaded?.ifc?.rendered);
+  const activePhysical = selectedIds.length === 1 ? loaded?.ifc?.componentToExpress.get(selectedIds[0]) : undefined;
+  const models = structure.project?.models;
+  const boundSourceId = structure.sourceId;
+  const physicalIndex = useMemo(() => {
+    const index = new Map<number, { analyticalId: string; modelId: string; label?: string; modelLabel: string }[]>();
+    if (!boundSourceId || !models) return index;
+    for (const model of models) {
+      const links = model.physicalAssociations.filter(({ physical }) => physical.sourceId === boundSourceId);
+      if (!links.length) continue;
+      const entities = new Map([...model.nodes, ...model.members, ...model.surfaces].map(({ id, label }) => [id, label]));
+      for (const { analyticalId, physical } of links) {
+        const list = index.get(physical.expressId) ?? [];
+        if (list.some((item) => item.analyticalId === analyticalId)) continue;
+        list.push({ analyticalId, modelId: model.id, label: entities.get(analyticalId), modelLabel: model.label });
+        index.set(physical.expressId, list);
+      }
+    }
+    return index;
+  }, [boundSourceId, models]);
+  const mapped = activePhysical === undefined ? [] : physicalIndex.get(activePhysical) ?? [];
+  const analyticalAuthoring =
+    analytical &&
+    structure.interaction.tool !== "select" &&
+    structure.interaction.tool !== "array" &&
+    structure.interaction.tool !== "split" &&
+    structure.interaction.tool !== "merge" &&
+    structure.interaction.tool !== "delete" &&
+    structure.interaction.tool !== "generator";
+  const analyticalView = analytical && structure.data ? {
+    data: structure.data,
+    options: structure.options,
+    selectedId: structure.selection,
+    selectedIds: structure.selectionIds,
+    hoveredId: structure.hovered,
+    diagnosticId: structure.diagnosticId,
+    cplane: structure.cplane,
+    grid: structure.grid,
+    preview: structure.preview,
+    authoringActive: analyticalAuthoring,
+    onPointerMove: structure.handleViewportPointerMove,
+    onPointerClick: (rawPoint: readonly [number, number, number], screen?: Parameters<typeof structure.handleViewportPointerClick>[1]) => {
+      const err = structure.handleViewportPointerClick(rawPoint, screen);
+      setErrorMessage(err ? c.errors[err] : null);
+    },
+  } : undefined;
+  function selectStructural(id: string | null, multi = false) {
+    if (multi && id) structure.selectEntities([id], "toggle");
+    else structure.setSelection(id);
+    structure.setDiagnosticId(null);
+  }
+  function selectMapped(link: typeof mapped[number]) {
+    if (link.modelId !== structure.model?.id) structure.chooseModel(link.modelId);
+    selectStructural(link.analyticalId);
+  }
+  function switchView(next: "analytical" | "physical") {
+    if (next === structure.view) return;
+    useInspection.getState().setTool("selection");
+    setMarkupBarOpen(false);
+    setContextMenu(null);
+    structure.setHovered(null);
+    structure.setView(next);
+    if (next === "analytical" && mapped.length === 1) selectMapped(mapped[0]);
+    if (next === "physical" && structure.selection) {
+      const links = structure.query?.getPhysicalAssociations(structure.selection);
+      const ids = links?.flatMap(({ physical }) => loaded?.ifc?.expressToComponent.get(physical.expressId) ?? []) ?? [];
+      if (ids.length) useViewerStore.getState().selectMany(ids);
+    }
+  }
+  function inspectIfc(ref: SourceReference, physical: boolean) {
+    if (ref.sourceId !== structure.sourceId || !loaded?.ifc) return;
+    const store = useViewerStore.getState();
+    const component = loaded.ifc.expressToComponent.get(ref.expressId);
+    switchView("physical");
+    if (physical && component) store.select(component, "replace");
+    useViewerStore.setState({ bimInspectedExpress: physical && component ? null : ref.expressId });
+    setInspectorTab("properties");
+    setRightOpen(true);
+    if (!isDesktop) setLeftOpen(false);
+  }
+  function applyCommand(command: StructuralCommand) {
+    const error = structure.command(command);
+    setErrorMessage(error ? c.errors[error] : null);
+    return !error;
+  }
+  const explorer = structure.project && structure.model && <ProjectExplorer key={structure.model.id}
+    project={structure.project} model={structure.model} diagnostics={structure.diagnostics}
+    selected={structure.selection} selectedIds={structure.selectionIds} selectionFilter={structure.selectionFilter}
+    select={(id) => selectStructural(id)} onSelectGroup={structure.selectGroupEntities}
+    onFilterChange={structure.setSelectionFilter} onCommand={applyCommand}
+    onDiagnostic={(item) => {
+      structure.setSelection(item.entityId ?? null);
+      structure.setDiagnosticId(item.entityId ?? null);
+    }} />;
+  const inspector = structure.project && structure.model && structure.query && <ProjectInspector
+    model={structure.model} query={structure.query} selection={structure.selection} selectedIds={structure.selectionIds}
+    diagnostics={structure.diagnostics} unit={structure.project.displayLength} select={(id) => selectStructural(id)}
+    onSelectComponent={structure.selectConnectedComponent} onSelectIncident={structure.selectIncidentMembers}
+    onInvertSelection={structure.invertSelection} onClearSelection={() => structure.setSelection(null)}
+    onCommand={applyCommand} onFit={(id) => handleFrameIds([id])}
+    onPhysical={(ref) => inspectIfc(ref, true)} onIfcRecord={(ref) => inspectIfc(ref, false)}
+    sourceAvailable={(ref) => ref.sourceId === structure.sourceId && Boolean(loaded?.ifc?.index.byId.has(ref.expressId))} />;
+  const analyticalLinks = mapped.length > 0 && <div className="aks-physical-links" aria-label={c.physicalRefs}>
+    {mapped.map((link) => <button className="gg-btn gg-btn--secondary" type="button" key={link.analyticalId}
+      onClick={() => { switchView("analytical"); selectMapped(link); }}>
+      {c.viewAnalytical} · {link.label}{(models?.length ?? 0) > 1 ? " · " + link.modelLabel : ""}
+    </button>)}
+  </div>;
+  const visibilityLabels: Record<keyof StructuralViewOptions, string> = {
+    nodes: c.categories.nodes, members: c.categories.members, labels: c.labels, axes: c.frame, references: c.references, diagnostics: c.diagnostics,
+  };
+  const manual = structure.model?.provenance.origin === "user";
   const formatLabel = loaded?.ifc?.schema ?? (loaded ? "IFC" : undefined);
   const experimentalImport = Boolean(loaded?.ifc?.schema.toUpperCase().startsWith("IFC4X3"));
   const modeBackground =
@@ -453,11 +702,17 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
             e.currentTarget.value = "";
           }}
         />
+        <input ref={projectInputRef} type="file" accept=".json,application/json" hidden aria-hidden="true" onChange={(event) => {
+          const file = event.currentTarget.files?.[0];
+          if (file) void openProjectFile(file);
+          event.currentTarget.value = "";
+        }} />
 
         {!focusMode && (
           <ViewerTopbar
             modelName={loaded?.sceneGraph.fileName}
-            formatLabel={formatLabel}
+            formatLabel={loaded?.ifc ? formatLabel : loaded ? "AKS" : undefined}
+            hasIfc={Boolean(loaded?.ifc && !analytical)}
             experimentalImport={experimentalImport}
             isBusy={Boolean(loading)}
             leftOpen={leftOpen}
@@ -470,9 +725,15 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
             onOpenSettings={() => setSettingsOpen(true)}
             onOpenCommand={() => setCommandOpen(true)}
             onEnterFocusMode={() => setFocusMode(true)}
+            onNewProject={createProject}
+            onOpenProject={() => projectInputRef.current?.click()}
+            onSaveProject={structure.project ? saveProject : undefined}
+            onLoadAnalyticalExample={() => void handleLoadSampleIfc("analytical")}
+            onLoadPhysicalExample={() => void handleLoadSampleIfc("physical")}
           />
         )}
 
+        <main className="gg-workspace aks-project-workspace">
         {errorMessage && (
           <div className="gg-banner gg-banner--error" role="alert">
             <AlertIcon size={15} aria-hidden="true" />
@@ -488,12 +749,38 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
           </div>
         )}
 
-        <main className="gg-workspace">
+          {structure.project && !focusMode && <div className="aks-view-strip">
+            <div className="aks-view-switch" role="group" aria-label={c.view}>
+              <button className="gg-btn gg-btn--ghost" type="button" aria-pressed={!analytical} onClick={() => switchView("physical")}>{c.physical}</button>
+              <button className="gg-btn gg-btn--ghost" type="button" aria-pressed={analytical} onClick={() => switchView("analytical")}>{c.analytical}</button>
+            </div>
+            {analytical && <>
+              {structure.project.models.length > 1 && <label className="aks-view-field">{c.models}
+                <select value={structure.model?.id ?? ""} onChange={(event) => structure.chooseModel(event.target.value)}>
+                  {structure.project.models.map((model) => <option key={model.id} value={model.id}>{model.label}</option>)}
+                </select>
+              </label>}
+              <details className="aks-view-visibility">
+                <summary>{c.visibility}</summary>
+                <div>{Object.entries(visibilityLabels).map(([raw, label]) => {
+                  const key = raw as keyof StructuralViewOptions;
+                  return <label key={key}><input type="checkbox" checked={structure.options[key]}
+                    onChange={(event) => structure.setOptions({ ...structure.options, [key]: event.target.checked })} />{label}</label>;
+                })}</div>
+              </details>
+              <label className="aks-view-field"><span className="visually-hidden">{c.length}</span>
+                <select value={structure.project.displayLength} onChange={(event) => structure.displayLength(event.target.value as StructuralProject["displayLength"])}>
+                  <option value="m">m</option><option value="cm">cm</option><option value="mm">mm</option>
+                </select>
+              </label>
+            </>}
+            <button className="gg-btn gg-btn--ghost aks-save-project" type="button" onClick={saveProject}>{c.save}</button>
+          </div>}
           <Group orientation="horizontal" className="gg-panel-group">
             {loaded && leftOpen && isDesktop && !focusMode && (
               <>
                 <Panel defaultSize="24%" minSize="18%" maxSize="42%" className="gg-resizable-panel">
-                  {leftWorkspaceBody ? (
+                  {analytical ? <aside className="gg-drawer gg-drawer--left" aria-label={c.explorer}>{explorer}</aside> : leftWorkspaceBody ? (
                     <aside className="gg-drawer gg-drawer--left" aria-label="Workspace Estrutural">
                       {leftWorkspaceBody}
                     </aside>
@@ -512,8 +799,8 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
             <Panel minSize="40%" className="gg-resizable-panel gg-resizable-panel--viewport">
               <div
                 className="gg-viewport"
-                data-mode-background={modeBackground}
-                data-background={display.background}
+                data-mode-background={analytical ? undefined : modeBackground}
+                data-background={analytical ? "default" : display.background}
               >
                 {loaded && (
                   <>
@@ -527,20 +814,24 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
                       isolatedIds={isolatedIds}
                       multiSelectMode={multiSelectMode}
                       onSelect={(id, opts) => {
-                        if (!id) useViewerStore.getState().clearSelection();
+                        if (analytical) selectStructural(id, opts.multi);
+                        else if (!id) useViewerStore.getState().clearSelection();
                         else useViewerStore.getState().select(id, opts.multi ? "toggle" : "replace");
                       }}
-                      onHover={(id) => useViewerStore.getState().setHoveredId(id)}
-                      onContextMenu={(id, x, y) => {
+                      onHover={analytical ? structure.setHovered : (id) => useViewerStore.getState().setHoveredId(id)}
+                      onContextMenu={analytical ? undefined : (id, x, y) => {
                         const targetIds = id ? [id] : selectedIds;
                         const label = id ? loaded.sceneGraph.components[id]?.name ?? id : loaded.sceneGraph.fileName;
                         setContextMenu({ targetIds, label, x, y });
                       }}
-                      onContextLost={() => setContextLost(true)}
+                      onContextLost={handleContextLost}
+                      analytical={analyticalView}
+                      initialStructuralBounds={structure.initialBounds}
+                      ariaLabel={c.canvas}
                       fallback={
                         <div className="gg-empty">
                           <AlertIcon size={24} />
-                          <p>Contexto WebGL indisponível neste dispositivo.</p>
+                          <p>{c.webgl}</p>
                         </div>
                       }
                     />
@@ -550,8 +841,28 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
                       loadTime={loadTimeMs}
                       onFit={handleFrameIds}
                       onReset={() => triggerCamera({ kind: "reset" })}
+                      analytical={analytical || !hasPhysical}
                     />
 
+                    {structure.project && analytical && !focusMode && (
+                      <div className="aks-modeler-strip">
+                        <ModelerToolbar structure={structure} onError={setErrorMessage} />
+                        <ModelerCommandBar structure={structure} onError={setErrorMessage} />
+                        <ModelerContextPanel structure={structure} onCommand={applyCommand} onError={setErrorMessage} />
+                      </div>
+                    )}
+
+                    {(analytical && !structure.data?.points.length || !analytical && !hasPhysical) && (
+                      <p className="aks-viewport-note" role="status">
+                        {!analytical ? manual ? c.noManualPhysical : c.noPhysical : hasPhysical ? c.noAnalysis : manual ? c.empty : c.unsupported}
+                      </p>
+                    )}
+                    {analytical ? (
+                      <ModelerStatusBar
+                        structure={structure}
+                        onFit={() => handleFrameIds(structure.selection ? [structure.selection] : undefined)}
+                      />
+                    ) : hasPhysical && (
                     <ViewerToolbar
                       mode={navMode}
                       activeTool={inspectionTool}
@@ -632,6 +943,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
                       }}
                       onCommand={(cmd) => triggerCamera(cmd)}
                     />
+                    )}
                   </>
                 )}
 
@@ -657,6 +969,8 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
                         >
                           <span>{ui.sampleIfc}</span>
                         </button>
+                        <button type="button" className="gg-btn gg-btn--secondary" onClick={createProject}>{c.create}</button>
+                        <button type="button" className="gg-btn gg-btn--secondary" onClick={() => projectInputRef.current?.click()}>{c.open}</button>
                       </div>
                       <p className="aks-empty-formats gg-mono">
                         IFC2x3 · IFC4 · IFC4.3 (experimental)
@@ -709,11 +1023,14 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
               <>
                 <Separator className="gg-resize-handle" />
                 <Panel defaultSize="24%" minSize="18%" maxSize="42%" className="gg-resizable-panel">
+                  {analytical ? <aside className="gg-drawer gg-drawer--right" aria-label={c.inspector}>{inspector}</aside> : <>
+                  {analyticalLinks}
                   <RightPropertiesPanel
                     onFrameIds={handleFrameIds}
                     onClose={() => setRightOpen(false)}
                     inspector={rightContext}
                   />
+                  </>}
                 </Panel>
               </>
             )}
@@ -733,6 +1050,9 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
                 setRightOpen(false);
               }}
               inspector={rightContext}
+              structureContent={analytical ? explorer : undefined}
+              propertiesContent={analytical ? inspector : undefined}
+              propertiesActions={!analytical ? analyticalLinks : undefined}
             />
           )}
         </main>

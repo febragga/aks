@@ -66,14 +66,14 @@ const COPY = {
     withoutGeom: "Sem geometria",
     missingCats: "Categorias ausentes",
     unsupportedTitle: "Entidades não suportadas",
-    limitationsTitle: "Limitações da V0.1.0",
+    limitationsTitle: "Limitações da interpretação",
     limitationLabels: {
-      "analytical-topological-derivation-deferred-v0.2":
-        "Interpretação geométrica e derivação topológica do modelo analítico previstas para a V0.2.",
+      "analytical-topology-supported-subset":
+        "A vista Nós e barras interpreta referências pontuais e lineares suportadas. O inventário inclui entidades que podem não ter geometria interpretável.",
       "analytical-wireframe-overlay-not-generated-from-physical-meshes":
         "O AKS não fabrica barras ou nós analíticos automaticamente a partir de malhas físicas.",
       "presence-of-analytical-entities-does-not-validate-solver-readiness":
-        "Nenhum solver estrutural é executado na V0.1.0; resultados e esforços não são simulados.",
+        "A análise estrutural e os resultados estão previstos no roadmap.",
       "ifc4x3-experimental-support": "Schema IFC4.3 carregado em modo experimental.",
     } as Record<string, string>,
     diagTitle: "Diagnóstico Geométrico",
@@ -87,7 +87,7 @@ const COPY = {
     diagBounds: "Envoltória (m)",
     diagGuids: "GlobalIds dup. / inv.",
     diagRels: "Relações incompletas",
-    diagBvhNote: "Núcleo BVH e consultas de proximidade preservados para validação topológica futura (V0.2); proximidade geométrica não comprova conectividade estrutural.",
+    diagBvhNote: "A conectividade estrutural requer referência topológica ou vínculo declarado no IFC.",
   },
   en: {
     structuralTitle: "Structural Information",
@@ -142,14 +142,14 @@ const COPY = {
     withoutGeom: "Without geometry",
     missingCats: "Missing categories",
     unsupportedTitle: "Unsupported entities",
-    limitationsTitle: "V0.1.0 Limitations",
+    limitationsTitle: "Interpretation limits",
     limitationLabels: {
-      "analytical-topological-derivation-deferred-v0.2":
-        "Geometric interpretation and analytical model topology derivation are planned for V0.2.",
+      "analytical-topology-supported-subset":
+        "Nodes & lines interprets supported point and straight-line references. The inventory also includes entities whose geometry may be unavailable.",
       "analytical-wireframe-overlay-not-generated-from-physical-meshes":
         "AKS does not automatically synthesize analytical bars or nodes from physical meshes.",
       "presence-of-analytical-entities-does-not-validate-solver-readiness":
-        "No structural solver runs in V0.1.0; reactions, forces, and displacements are never fabricated.",
+        "Structural analysis and results are planned on the roadmap.",
       "ifc4x3-experimental-support": "IFC4.3 schema loaded with experimental support.",
     } as Record<string, string>,
     diagTitle: "Geometry Diagnostics",
@@ -163,7 +163,7 @@ const COPY = {
     diagBounds: "Bounds (m)",
     diagGuids: "Dup. / Invalid GlobalIds",
     diagRels: "Incomplete relations",
-    diagBvhNote: "BVH and proximity math core preserved for future V0.2 validation; geometric proximity alone is never sufficient proof of structural connectivity.",
+    diagBvhNote: "Structural connectivity requires a topological reference or a declared IFC relationship.",
   },
   fr: {
     structuralTitle: "Informations Structurelles",
@@ -218,14 +218,14 @@ const COPY = {
     withoutGeom: "Sans géométrie",
     missingCats: "Catégories absentes",
     unsupportedTitle: "Entités non prises en charge",
-    limitationsTitle: "Limites V0.1.0",
+    limitationsTitle: "Limites de l’interprétation",
     limitationLabels: {
-      "analytical-topological-derivation-deferred-v0.2":
-        "L'interprétation géométrique et la dérivation topologique analytique sont prévues en V0.2.",
+      "analytical-topology-supported-subset":
+        "La vue Nœuds et barres interprète les références ponctuelles et linéaires prises en charge. L’inventaire inclut aussi des entités dont la géométrie peut être indisponible.",
       "analytical-wireframe-overlay-not-generated-from-physical-meshes":
         "AKS ne génère pas automatiquement de modèle analytique à partir des maillages physiques.",
       "presence-of-analytical-entities-does-not-validate-solver-readiness":
-        "Aucun solveur structurel n'est exécuté en V0.1.0 ; aucun résultat n'est simulé.",
+        "L’analyse structurelle et les résultats figurent dans la feuille de route.",
       "ifc4x3-experimental-support": "Schéma IFC4.3 chargé en mode expérimental.",
     } as Record<string, string>,
     diagTitle: "Diagnostic Géométrique",
@@ -239,7 +239,7 @@ const COPY = {
     diagBounds: "Enveloppe (m)",
     diagGuids: "GlobalIds dup. / inv.",
     diagRels: "Relations incomplètes",
-    diagBvhNote: "Noyau BVH et requêtes de proximité conservés pour la validation V0.2 ; la proximité géométrique seule ne prouve pas la connectivité structurelle.",
+    diagBvhNote: "La connectivité structurelle exige une référence topologique ou une relation IFC déclarée.",
   },
 } as const;
 

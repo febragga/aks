@@ -26,8 +26,9 @@ export interface CameraRigStore {
   subscribe: (listener: (state: CameraRigState, previous: CameraRigState) => void) => () => void;
 }
 export interface CameraRigOptions {
-  scene: Scene;
-  store: CameraRigStore;
+  scene?: Scene;
+  store?: CameraRigStore;
+  analytical?: () => boolean;
 }
 
 interface Slot {
@@ -155,6 +156,7 @@ function createRig(
   onContextLost: () => void, beforeDraw: (slot: number, selection?: boolean) => void,
   inspector: RefObject<InspectionScene | null>, motion: () => { moving: boolean; pose: string },
   viewStore: CameraRigStore = usePresentation,
+  isAnalytical?: () => boolean,
 ) {
   const canvas = gl.domElement;
   const displayPipeline = viewStore === usePresentation ? createDisplayPipeline(gl, scene) : null;
@@ -484,7 +486,8 @@ function createRig(
       gl.info.autoReset = false;
       try {
         gl.setScissorTest(true);
-        const runtime = inspector.current;
+        const analytical = isAnalytical?.();
+        const runtime = analytical ? null : inspector.current;
         runtime?.beginFrame();
         const { moving, pose } = motion();
         for (const region of regions) {
@@ -494,7 +497,7 @@ function createRig(
           beforeDraw(region.slot);
           const camera = slots[region.slot].controls.object;
           const render = () => {
-            if (!displayPipeline) return gl.render(scene, camera);
+            if (!displayPipeline || analytical) return gl.render(scene, camera);
             displayPipeline.draw(camera, usePresentation.getState().display, {
               width: region.width, height: region.height, regions: regions.length, compact: width < 640,
               clipping: activeClipping(region.slot).length > 0,
@@ -549,7 +552,8 @@ export function useViewportCameras(sphere: Sphere, onContextLost: () => void, on
   const rig = useRef<Rig | null>(null);
   const first = useRef(true);
   useEffect(() => {
-    const next = createRig(gl, options?.scene ?? scene, sphere, invalidate, onContextLost, onDraw, inspector, motion, options?.store);
+    const next = createRig(gl, options?.scene ?? scene, sphere, invalidate, onContextLost, onDraw, inspector, motion,
+      options?.store, options?.analytical);
     rig.current = next;
     first.current = true;
     return () => { next.dispose(); rig.current = null; };

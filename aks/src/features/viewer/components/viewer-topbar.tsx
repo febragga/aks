@@ -13,6 +13,7 @@ import { GEOGEN_VERSION_LABEL } from "../../../lib/geogen/version";
 import { copy } from "../copy";
 import { allowsWorkspace, useViewerStore, type Workspace } from "../state/viewer-store";
 import { v05, workspaces } from "../v05-copy";
+import { structuralCopy } from "../structural-copy";
 import {
   BrandMarkIcon,
   CommandIcon,
@@ -44,6 +45,12 @@ interface ViewerTopbarProps {
   onOpenSettings?: () => void;
   onOpenCommand: () => void;
   onEnterFocusMode: () => void;
+  hasIfc?: boolean;
+  onNewProject?: () => void;
+  onOpenProject?: () => void;
+  onSaveProject?: () => void;
+  onLoadPhysicalExample?: () => void;
+  onLoadAnalyticalExample?: () => void;
 }
 
 const WORKSPACE_FAMILIES: {
@@ -94,9 +101,16 @@ export function ViewerTopbar({
   onOpenSettings,
   onOpenCommand,
   onEnterFocusMode,
+  hasIfc,
+  onNewProject,
+  onOpenProject,
+  onSaveProject,
+  onLoadPhysicalExample,
+  onLoadAnalyticalExample,
 }: ViewerTopbarProps) {
   const { locale, setLocale, messages, t } = useI18n();
   const labels = FAMILY_LABELS[locale];
+  const project = structuralCopy[locale];
   const workspace = useViewerStore((state) => state.workspace);
   const setWorkspace = useViewerStore((state) => state.setWorkspace);
   const sceneGraph = useViewerStore((state) => state.sceneGraph);
@@ -133,7 +147,7 @@ export function ViewerTopbar({
         </div>
       </div>
 
-      {modelName && (
+      {modelName && hasIfc && (
         <div className="akg-workspace-control">
           <label className="gg-workspace-picker">
             <span className="gg-workspace-picker__label" aria-hidden="true">
@@ -215,6 +229,7 @@ export function ViewerTopbar({
           className="gg-btn gg-btn--primary"
           disabled={isBusy}
           onClick={onOpenFile}
+          aria-label={labels.openIfc}
         >
           <FolderOpenIcon size={15} strokeWidth={1.75} aria-hidden="true" />
           <span className="gg-hide-xs">{labels.openIfc}</span>
@@ -231,6 +246,13 @@ export function ViewerTopbar({
             <Menu.Positioner side="bottom" align="end" sideOffset={6} className="gg-menu-positioner">
               <Menu.Popup className="gg-menu">
                 <Menu.Group>
+                  <Menu.GroupLabel className="gg-menu__label">{project.project}</Menu.GroupLabel>
+                  {onNewProject && <Menu.Item className="gg-menu__item" onClick={onNewProject}>{project.create}</Menu.Item>}
+                  {onOpenProject && <Menu.Item className="gg-menu__item" onClick={onOpenProject}>{project.open}</Menu.Item>}
+                  {onSaveProject && <Menu.Item className="gg-menu__item" onClick={onSaveProject}>{project.save}</Menu.Item>}
+                </Menu.Group>
+                <Menu.Separator className="gg-menu__sep" />
+                <Menu.Group>
                   <Menu.GroupLabel className="gg-menu__label">IFC</Menu.GroupLabel>
                   <Menu.Item className="gg-menu__item" disabled={isBusy} onClick={onOpenFile}>
                     <FolderOpenIcon size={14} strokeWidth={1.75} />
@@ -240,6 +262,8 @@ export function ViewerTopbar({
                     <CommandIcon size={14} strokeWidth={1.75} />
                     <span>{labels.sampleIfc}</span>
                   </Menu.Item>
+                  {onLoadAnalyticalExample && <Menu.Item className="gg-menu__item" disabled={isBusy} onClick={onLoadAnalyticalExample}>{project.analyticalExample}</Menu.Item>}
+                  {onLoadPhysicalExample && <Menu.Item className="gg-menu__item" disabled={isBusy} onClick={onLoadPhysicalExample}>{project.physicalExample}</Menu.Item>}
                 </Menu.Group>
 
                 <Menu.Separator className="gg-menu__sep" />
