@@ -1,0 +1,14 @@
+{
+  "runs": [
+    "Manual project, two nodes, member, edit, dependency rejection, fit, canvas picking, save and native load",
+    "IFC worker, explicit member inspection, local axes and bidirectional physical mapping on the same canvas",
+    "Physical IFC empty analytical view and source diagnostics",
+    "Tablet touch emulation, dark French workspace, English workspace, Portuguese desktop"
+  ],
+  "axe": {
+    "manualDesktop": [],
+    "ifcAnalyticalDesktop": [],
+    "tabletFrenchDark": []
+  },
+  "errors": []
+}

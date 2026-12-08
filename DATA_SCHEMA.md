@@ -1,4 +1,10 @@
-# AKG — contrato de dados e interoperabilidade GeoGen
+# Contrato estrutural AKS V0.3.0
+
+O contrato ativo de projeto estrutural é `aks/src/lib/aks/structural/model.ts`. O projeto nativo mantém `schemaVersion: 1` (retrocompatível com a V0.2.0), SI e coordenadas globais Z-up. A importação IFC, os comandos interativos do Modeler e os geradores paramétricos produzem a mesma estrutura computacional. Na V0.3.0, o contrato recebe campos opcionais validados por `serialization.ts`: `model.groups` (grupos estruturais), `model.modifications` (rastreio de edições sobre entidades derivadas de IFC) e `project.modeling` (CPlane ativo, grid estrutural e incremento polar).
+
+[Modelo de dados estrutural](docs/STRUCTURAL_DATA_MODEL.md) · [Formato de projeto](docs/STRUCTURAL_PROJECT_FORMAT.md) · [IFC Analytical Adapter](docs/IFC_ANALYTICAL_ADAPTER.md) · [Structural Modeler](docs/STRUCTURAL_MODELER.md)
+
+## Referência histórica GeoGen e AKG
 
 ## Sidecar editável da V0.15.1
 

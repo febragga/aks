@@ -1,6 +1,7 @@
 # AKS — Arquitetura Futura da Engine Estrutural e Estratégias de Solver
 
-- **Versão de referência:** `AKS V0.1.0` (contrato arquitetural; **sem execução de solver nesta versão**)
+- **Versão de referência:** `AKS V0.2.0`
+- **Integração planejada:** V0.5.0 para solver e V0.6.0 para resultados, conforme o [roadmap](../ROADMAP.md).
 - **Responsável técnico:** Fernando Braga
 
 ---
@@ -10,25 +11,25 @@
 A camada estrutural do AKS (`aks/src/lib/aks/`) é estritamente independente de componentes React, do renderer WebGL e do estado da câmera. O pipeline completo previsto para a evolução do software organiza-se em dez estágios desacoplados:
 
 ```text
-1. IFC Source (IFC2x3 / IFC4 / IFC4.3 experimental · web-ifc Worker)
+1. Fontes (IFC, comandos manuais e futuras integrações)
         ↓
-2. Physical Model (V0.1.0 ativo · elementos físicos, materiais, perfis, Qto, malhas)
+2. Adaptadores (incluindo Physical Model IFC como representação independente)
         ↓
-3. Analytical Model (V0.1.0 inventário · V0.2 interpretação geométrica e topológica)
+3. StructuralProject (V0.2 · geometria analítica, identidade, topologia e proveniência)
         ↓
-4. Structural Properties (V0.2 · seções efetivas, módulos elásticos, rigidezes com proveniência)
+4. Structural Properties (V0.3.1–0.3.3 · seções efetivas, módulos elásticos, rigidezes com proveniência)
         ↓
-5. Boundary Conditions & Loads (V0.2 · apoios, liberações, casos e combinações de carga)
+5. Boundary Conditions & Loads (V0.3.4 · apoios, liberações, casos e combinações de carga)
         ↓
-6. Validation (V0.2 · conectividade, estabilidade cinemática, graus de liberdade, tolerâncias)
+6. Validation (V0.4 · conectividade, estabilidade cinemática, graus de liberdade, tolerâncias)
         ↓
-7. Solver Input (V0.3 · contrato JSON/binário versionado e determinístico, independente de solver)
+7. Solver Input (V0.5 · contrato versionado e determinístico, independente de solver)
         ↓
-8. Solver (V0.3 · motor de cálculo desacoplado)
+8. Solver (V0.5 · motor de cálculo desacoplado)
         ↓
-9. Solver Output (V0.3 · reações, deslocamentos, esforços internos N/V/M/T, tensões)
+9. Solver Output (V0.5–0.6 · reações, deslocamentos, esforços internos N/V/M/T)
         ↓
-10. Results Visualization (V0.3 · deformada, diagramas e envelopes no viewport 3D)
+10. Results Visualization (V0.6 · deformada e diagramas no viewport 3D)
 ```
 
 ### Regras de integridade obrigatórias
@@ -41,12 +42,12 @@ A camada estrutural do AKS (`aks/src/lib/aks/`) é estritamente independente de 
 ## 2. Três Representações Fundamentais
 
 1. **Physical Model (`V0.1.0` ativo):** geometria sólida e semântica original do IFC (`IfcColumn`, `IfcBeam`, `IfcSlab`, `IfcWall`, `IfcFooting`, `IfcPile`, etc.).
-2. **Analytical Model (`V0.1.0` inventário / `V0.2` construção e validação):** nós, barras, superfícies analíticas, conexões, eixos locais, apoios, liberações e graus de liberdade.
-3. **Results Model (`V0.1.0` contrato reservado em `RESULTS_MODEL_PLACEHOLDER` / `V0.3` execução):** reações de apoio, deslocamentos nodais, deformada, esforços normais ($N$), cortantes ($V$), momentos fletores ($M$), torção ($T$) e tensões.
+2. **Analytical Model (`V0.2`):** nós, barras, superfícies analíticas, conexões e eixos locais. O contrato preserva apoios, liberações e graus de liberdade.
+3. **Results Model (`V0.6`):** reações de apoio, deslocamentos nodais, deformada, esforços normais ($N$), cortantes ($V$), momentos fletores ($M$) e torção ($T$).
 
 ---
 
-## 3. Avaliação de Candidatos e Arquiteturas de Solver (`V0.3+`)
+## 3. Avaliação de Candidatos e Arquiteturas de Solver (`V0.5`)
 
 O **PyNite** (Python 3D structural finite element library para pórticos, treliças e placas) é o **candidato inicial** mais alinhado ao escopo didático e de engenharia estrutural do AKS. Sua adoção **não está definitivamente fechada** e deve ser comparada a alternativas conforme os requisitos de placas/cascas, não-linearidade e escala.
 
@@ -60,7 +61,7 @@ O **PyNite** (Python 3D structural finite element library para pórticos, treli�
 | **4. WebAssembly no navegador** (Pyodide + PyNite ou solver Rust/C++ compilado para WASM) | Moderado a alto (single-thread / SharedArrayBuffer) | Limitada pelo tab do navegador (`~1–2 GB` prático) | Infinita (executa no dispositivo do usuário) | **Zero custo de servidor** | Preserva 100% do modelo *local-first*; Pyodide tem download inicial pesado (~15–30 MB), enquanto um solver linear leve em Rust/WASM carrega em <1 MB mas exige desenvolvimento próprio. |
 | **5. Processamento local híbrido** (WASM/desktop local para pórticos simples + API Python opcional para modelos maiores) | Ótimo no caso comum; robusto em casos pesados | Adaptativa ao porte do modelo | Alta | Baixo (maioria dos modelos roda localmente) | **Estratégia híbrida mais promissora a longo prazo:** pórticos 2D/3D leves e validação rodam 100% locais; modelos com muitas placas/combinações delegam opcionalmente à API Python com autorização explícita do usuário. |
 
-### Critérios de decisão para a `V0.3`
+### Critérios de decisão para a `V0.5`
 1. Definir o contrato imutável `SolverInput v1` / `SolverOutput v1` antes de acoplar qualquer solver.
 2. Benchmark real com pórticos de 50, 500 e 5.000 nós comparando Pyodide/PyNite vs API Python/PyNite vs solver Rust/WASM.
 3. Preservar transparência absoluta: exibir sempre premissas do solver, matriz de rigidez/linearidade, unidades SI e avisos de instabilidade numérica.

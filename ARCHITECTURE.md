@@ -1,21 +1,39 @@
-# AKS — Arquitetura (`V0.1.0`)
+# AKS — Arquitetura
 
 - **Produto:** `AKS — Architecture, Knowledge & Structures`
-- **Versão:** `0.1.0` (Foundation & Structural Workspace)
+- **Versão:** `0.3.0` (Structural Modeler)
 - **Origem da extração seletiva:** cópia independente de `AKG` (`V0.15.1` · base local IFC Knowledge Engine + Clash Detection Engine 2.0 sobre o commit `d349805`), localizada exclusivamente em `C:/Site-AKS` e desacoplada do repositório original, de `.vercel`, de links simbólicos e de formatos não-IFC.
 
 ---
 
 ## 1. Princípios Arquiteturais
 
-1. **Independência total do AKG:** pacote próprio (`aks@0.1.0`), dependências próprias (sem `rhino3dm`, `openskp`, `earcut`, `ajv`), identidade visual própria em espaço negativo complementar, repositório Git independente (`https://github.com/febragga/aks.git`).
-2. **Entrada exclusivamente IFC:** `IFC2x3`, `IFC4` e `IFC4.3` (experimental) processados 100% localmente via Web Worker + `web-ifc 0.0.81` WASM. Formatos `.glb`, `.gltf`, `.3dm` e `.skp` são rejeitados explicitamente com mensagem localizada.
+1. **Independência do AKG:** pacote `aks@0.2.0`, dependências e repositório próprios. A marca utiliza o símbolo complementar em espaço negativo.
+2. **Processamento local:** IFC externo usa Web Worker e `web-ifc 0.0.81` WASM. Projetos autorais iniciam no workspace e usam o formato JSON nativo. IFC2x3, IFC4 e IFC4.3 experimental seguem o pipeline existente.
 3. **Separação estrita de camadas:**
    - `aks/src/lib/geogen/importers/ifc/`: extração STEP/WASM, propriedades, unidades, perfis (`IfcProfileDef`), entidades `IfcStructural*` e montagem da cena 3D.
    - `aks/src/lib/akg/`: núcleo semântico (`ifc-knowledge.ts`, `ifc-query.ts`, `model.ts`), núcleo matemático geométrico preservado (`clash/contracts.ts`, `clash/engine.ts`, `clash/mesh.ts`, `clash/narrow.ts`, `geometry-distance.ts`, `geometry-metrics.ts`, `interaction/spatial-query.ts`, `interaction/precision.ts`) e i18n compartilhado (`pt-BR`, `en`, `fr`).
-   - `aks/src/lib/aks/`: domínio estrutural puro, independente de React e de câmera (`contracts.ts`, `structural-explorer.ts`, `analytical-inventory.ts`, `geometry-diagnostics.ts`).
+   - `aks/src/lib/aks/`: inspeção e inventário IFC. `structural/` contém modelo computacional, comandos, geometria, consultas, formato de projeto e adaptador IFC.
    - `aks/src/features/`: interface WebGL/R3F e **Structural Workspace** (`viewer.tsx`, `structural-workspace.tsx`, `ifc-panels.tsx`, `ifc-knowledge-workspace.tsx`, `home-launchpad.tsx`).
-4. **Honestidade estrutural:** nenhum solver é executado na `V0.1.0`; nenhum resultado, rigidez ou propriedade mecânica é inventado; proximidade geométrica (BVH) nunca é tratada como prova suficiente de conectividade estrutural.
+4. **Honestidade estrutural:** conectividade decorre de IDs e evidência topológica. Geometria física, verificação de integridade, propriedades e prontidão de cálculo têm contratos separados.
+
+## Decisões da V0.2
+
+O adaptador lê os registros IFC e o índice existentes. A extração retém os recursos topológicos referenciados; o domínio converte apenas o subconjunto suportado. A alternativa de obter nós e barras da tesselação ou de bounding boxes foi descartada por perder identidade e produzir conectividade sem declaração.
+
+Projetos manuais e analíticos IFC usam o mesmo contrato. A cena analítica deriva do projeto e compartilha canvas e câmeras com a cena física. Um renderer separado duplicaria estado de câmera, interação e recursos. O JSON guarda dados e proveniência, com a geometria física permanecendo na fonte IFC.
+
+[ADR](ADR.md) · [Núcleo estrutural](docs/STRUCTURAL_CORE.md) · [Adaptador IFC](docs/IFC_ANALYTICAL_ADAPTER.md) · [Structural Modeler V0.3.0](docs/STRUCTURAL_MODELER.md)
+
+## Decisões da V0.3.0
+
+A V0.3.0 adiciona uma camada interativa completa de autoria estrutural sobre o contrato `StructuralProject`, mantendo o domínio puro (`aks/src/lib/aks/structural/`) livre de React e Three.js:
+
+- **Comandos transacionais e Undo/Redo por `StructuralChangeSet`:** evita clonar o projeto inteiro em movimentos de cursor e garante rollback atômico em operações compostas (como polilinhas).
+- **Índice espacial incremental (`IncrementalStructuralIndex`):** atualiza apenas nós afetados, barras incidentes, frames locais e células espaciais em $O(k)$ (~608× mais rápido que rebuild completo em 10.000 elementos).
+- **Precisão unificada:** CPlane ortonormal dextrógiro, guarda de paralelismo em interseção raio–CPlane, OSNAP estrutural com rejeição de cruzamento 2D aparente entre barras reversas e política explícita de conectividade (snapping nunca equivale a conectividade automática).
+- **Controles flutuantes na viewport analítica:** mantém as dimensões do canvas e a pose da câmera invariantes durante a alternância entre `Modelo físico` e `Nós e barras`.
+- **Edição controlada de entidades derivadas de IFC:** preserva o arquivo IFC imutável, registra snapshot original em `model.modifications`, impede cópia de `GlobalId` para entidades duplicadas e permite restauração segura.
 
 ---
 

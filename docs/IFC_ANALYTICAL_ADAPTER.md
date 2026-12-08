@@ -1,0 +1,21 @@
+# Adaptador analítico IFC
+
+O worker que já extrai semântica e geometria física retém um grafo limitado de recursos alcançáveis das entidades analíticas. O payload inclui referências STEP, atributos, tipos e contexto de representações. Cada visita consome o orçamento semântico. Há limites de até 100 mil recursos, profundidade de 64 na retenção e limites próprios para interpretar placements, contextos e arestas orientadas.
+
+`structuralProjectFromIfc` recebe `indexIfc`, unidades e recursos. Ele mantém um `StructuralModel` por `IfcStructuralAnalysisModel`, segue `IfcRelAssignsToGroup` e registra itens não atribuídos. O mesmo item de origem pode constar em vários escopos. Casos e grupos seguem as relações declaradas. GlobalId e Express ID de origem são preservados. A transformação gráfica já utilizada pelo modelo físico permanece no viewer.
+
+| Registros | Cobertura V0.2 |
+|---|---|
+| `IfcStructuralPointConnection` | Um `IfcVertexPoint` ou ponto cartesiano na representação de referência. A colocação por si só não estabelece a coordenada do nó. |
+| `IfcStructuralCurveMember` | `IfcEdge`, `IfcOrientedEdge`, `IfcEdgeCurve` comprovadamente retilínea, ou polilinha de dois pontos. Eixo IFC4/4.3 em z local. IFC2x3 fornece o quadro derivado quando não há direção equivalente interpretada. |
+| `IfcStructuralSurfaceMember*` | Entidade, atributos, quadro reconhecido e contornos compatíveis de `IfcFace` ou `IfcFaceSurface` com `IfcPolyLoop`. Mantém referência de superfícies e contornos fora desse subconjunto. |
+| `IfcRelConnectsStructuralMember` | Conexão quando o nó está explicitamente associado ao extremo. Condição e sistema local quando interpretáveis. Relações incompletas ou sem encaixe inequívoco geram diagnóstico. |
+| `IfcRelConnectsWithEccentricity`, conexões em curva ou superfície | Retenção de origem e diagnóstico. Excentricidade e posições intermediárias ficam disponíveis como evidência. |
+| `IfcBoundaryNodeCondition` | Booleanos e rigidezes com unidade conhecida. IFC2x3 interpreta -1 como fixo e zero como livre. Componentes ausentes, de unidade desconhecida ou tipo indisponível permanecem desconhecidos. |
+| `IfcRelAssignsToProduct`, `IfcRelConnectsStructuralElement` | Mapeamento físico–analítico explícito. A primeira relação aplica-se à rota IFC4; a segunda preserva a rota IFC2x3. |
+| Perfis, materiais e `IfcRelAssociatesProfileProperties` | Atribuições com evidência, dimensões conhecidas, propriedades de origem e conversão tipada de propriedades identificáveis. Múltiplas alternativas geram diagnóstico. |
+| `IfcStructuralLoadCase` e `IfcStructuralPointAction` | Casos declarados e subconjunto de cargas pontuais globais com alvo declarado e unidades verificadas. Componentes não interpretados, outros tipos de carga e grupos de resultados ficam retidos. |
+
+O adaptador mantém curvas complexas, superfícies, registros de resultados, orientações não reconhecidas e recursos não interpretados acessíveis como dados de origem. Limites do parser e entidades ausentes podem impedir a recuperação de parte do grafo. A renderização física não fornece evidência de nós, eixos ou conectividade. MapConversion/CRS ficam disponíveis como referências da fonte, sem federação ou transformação geodésica aplicada.
+
+As tabelas seguem o significado de representação de referência, eixo, placement compartilhado, vínculo analítico e condições de contorno das especificações buildingSMART. [IfcStructuralCurveMember IFC4](https://standards.buildingsmart.org/IFC/RELEASE/IFC4/ADD2_TC1/HTML/schema/ifcstructuralanalysisdomain/lexical/ifcstructuralcurvemember.htm) · [IfcStructuralCurveMember IFC2x3](https://standards.buildingsmart.org/IFC/RELEASE/IFC2x3/FINAL/HTML/ifcstructuralanalysisdomain/lexical/ifcstructuralcurvemember.htm) · [IfcStructuralAnalysisModel IFC4.3](https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcStructuralAnalysisModel.htm) · [IfcBoundaryNodeCondition IFC4.3](https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcBoundaryNodeCondition.htm) · [IfcRelConnectsStructuralElement IFC2x3](https://standards.buildingsmart.org/IFC/RELEASE/IFC2x3/TC1/HTML/ifcstructuralanalysisdomain/lexical/ifcrelconnectsstructuralelement.htm)

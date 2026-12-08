@@ -1,12 +1,12 @@
 # AKS — Roadmap (`Architecture, Knowledge & Structures`)
 
-- **Versão atual:** `V0.1.0` — Foundation & Structural Workspace
+- **Etapa atual:** `V0.3.0` — Structural Modeler
 - **Responsável:** Fernando Braga
 - **Repositório independente:** `https://github.com/febragga/aks`
 
 ---
 
-## V0.1.0 — Foundation, Selective Extraction & Complementary Brand Identity (Atual)
+## V0.1.0 — Foundation & Structural Workspace (implementada)
 
 **Objetivo:** estabelecer a base independente do AKS derivada seletivamente do AKG, consolidar a identidade visual complementar em espaço negativo e entregar o Structural Workspace para modelos IFC.
 
@@ -22,25 +22,69 @@
 
 ---
 
-## V0.2.0 — Analytical Model Interpretation & Topology Validation (Planejada)
+## V0.2.0 — Unified Structural Analytical Core
 
-- Interpretação geométrica e topológica de entidades `IfcStructural*` (visualização 3D de nós, eixos de barras, superfícies médias, eixos locais e apoios).
-- Detecção assistida de nós próximos, membros desconectados, barras duplicadas e desalinhamentos usando o núcleo matemático BVH/proximidade preservado (sem converter colisões físicas em conexões automaticamente).
-- Edição controlada de propriedades estruturais (materiais mecânicos $E, \nu, \rho$, seções transversais, apoios e liberações) com rastreamento explícito de proveniência (`IFC` vs `Autoral AKS`).
-- Relatório de validação pré-cálculo (conectividade, mecanismos cinemáticos, unidades).
+- Modelo interno independente com identidade, SI, nós, barras, topologia explícita, referenciais locais e proveniência.
+- Interpretação IFC pontual e linear com retenção de dados parciais, modelos analíticos distintos e vínculos físico–analíticos declarados.
+- Contratos de seções, materiais, superfícies, apoios, liberações e cargas.
+- Criação, edição e exclusão mínimas, diagnósticos de integridade e JSON versionado.
+- Vistas **Nós e barras** e **Modelo físico**, com Explorer, Inspector e idioma PT-BR, EN e FR.
+- Demonstrações sintéticas, regressão IFC, casos matemáticos e benchmarks descritos no [relatório da etapa](docs/v02/TECHNICAL_REPORT.md).
 
----
+## V0.3.0 — Structural Modeler (implementada)
 
-## V0.3.0 — Solver Contract, Integration & Results Model (Planejada)
+- Arquitetura central de comandos tipados, transações atômicas com rollback e Undo/Redo reversível por `StructuralChangeSet`.
+- Planos de Construção (CPlane) predefinidos e customizados, grid estrutural alinhado, Structural OSNAP (com rejeição de interseções 2D aparentes), política explícita de conectividade, restrições (`Ortho`, `Axis Lock`, `Plane Lock`, `Direction Lock`, `Polar Tracking`) e parser numérico sem `eval()`.
+- Criação interativa (`Node`, `Member`, `Polyline`), seleção avançada (filtros, Window vs Crossing, componente conexo, incidentes), engine compartilhada de transformações (`Move`, `Copy`, `Rotate`, `Mirror` dextrógiro, `Array` Linear/Retangular/Espacial/Polar), `Split Member`, `Merge Nodes` e `Delete` com guarda de dependências.
+- Edição de entidades derivadas de IFC com rastreio `modified-from-ifc` e restauração segura, grupos estruturais, renumeração sem mutação de IDs internos, geradores paramétricos complementares e Command Bar + Status Bar em PT-BR, EN e FR.
+- 87 testes automatizados, benchmarks em 100/1.000/10.000 entidades (índice espacial incremental ~608× mais rápido) e verificação Playwright + Axe WCAG 2.2 AA em builds normal e estático descritos no [relatório técnico V0.3.0](docs/v03/TECHNICAL_REPORT.md).
 
-- Contrato versionado `SolverInput` / `SolverOutput` independente de engine.
-- Prototipação e benchmark do candidato inicial **PyNite** (comparando API Python isolada vs Pyodide/WASM vs estratégia híbrida, conforme [docs/AKS_SOLVER_ARCHITECTURE.md](docs/AKS_SOLVER_ARCHITECTURE.md)).
-- Visualização da representação **Results Model**: reações de apoio, deslocamentos, deformada escalada e diagramas de esforços ($N, V_y, V_z, M_y, M_z, T$).
+## V0.3.1 — Section Engine
 
----
+Perfis paramétricos e catálogos comerciais. Propriedades geométricas, eixos principais, seções abertas e fechadas, extrusão e representação derivada.
 
-## V0.4.0 — Load Combinations, Revision Diff & Engineering Reports (Planejada)
+## V0.3.2 — Custom Sections
 
-- Casos e combinações de carregamento (ELU / ELS).
-- Comparação estrutural entre revisões IFC (reaproveitando correspondência por `GlobalId` e tolerâncias geométricas).
-- Exportação de memoriais técnicos reproduzíveis (JSON / CSV / pranchas técnicas).
+Importação DXF com reconstrução de linhas e polilinhas em contornos externos, internos e vazios. Validação, propriedades e biblioteca pessoal.
+
+## V0.3.3 — Material Engine
+
+Bibliotecas, constituição, propriedades elásticas, resistências, densidade, materiais personalizados e atribuição.
+
+## V0.3.4 — Loads & Supports
+
+Apoios, graus de liberdade, liberações, cargas pontuais e distribuídas, momentos, casos e combinações.
+
+## V0.3.5 — Dual View System
+
+Integração completa de vistas, geometria de seções, estilos, seleção sincronizada, visualização simultânea e inspeção.
+
+## V0.4.0 — Structural Validation Engine
+
+Conectividade, componentes isolados, duplicatas, integridade de propriedades, investigação de estabilidade e mecanismos.
+
+## V0.5.0 — Structural Solver
+
+Avaliar engines, validar o contrato e integrar análise elástica linear 3D inicial de reticulados. [Estratégias de integração](docs/AKS_SOLVER_ARCHITECTURE.md).
+
+## V0.6.0 — Structural Results
+
+Reações, deslocamentos, esforços normais, cortantes, momentos fletores, torção, deformada e diagramas interativos.
+
+## V0.7.0 — Surface & FEM Analysis
+
+Discretização e modelagem de placas, cascas e outros elementos de superfície.
+
+## V0.8.0 — Structural Interoperability
+
+Exportações, relatórios, intercâmbio analítico e integrações externas.
+
+## V0.9.0 — Validation & Benchmarking
+
+Homologação ampliada com soluções analíticas, bibliografia, casos reproduzíveis e solvers independentes.
+
+## V1.0.0 — Structural Analysis
+
+Primeira versão estável, com escopo computacional validado, resultados reproduzíveis e limitações documentadas.
+
+A validação matemática acompanha cada etapa que introduz cálculo. A V0.9.0 amplia a cobertura e a homologação.

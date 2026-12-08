@@ -1,0 +1,212 @@
+{
+  "platform": "win32",
+  "cpu": "Intel(R) Core(TM) 7 240H",
+  "node": "v22.14.0",
+  "wasmInitMs": 17.105600000000322,
+  "scenario": "Synthetic models, Node CPU, no GPU. Heap deltas include temporary JS allocations.",
+  "core": [
+    {
+      "nodes": 100,
+      "members": 100,
+      "samples": 20,
+      "milliseconds": {
+        "buildModel": {
+          "p50": 0.052,
+          "p95": 0.144
+        },
+        "topologyAndFrames": {
+          "p50": 0.188,
+          "p95": 0.377
+        },
+        "resolveReferences": {
+          "p50": 0.01,
+          "p95": 0.013
+        },
+        "incidentQueries": {
+          "p50": 0.004,
+          "p95": 0.017
+        },
+        "lengthQueries": {
+          "p50": 0.005,
+          "p95": 0.011
+        },
+        "freshLocalFrames": {
+          "p50": 0.071,
+          "p95": 0.158
+        },
+        "connectedComponents": {
+          "p50": 0.031,
+          "p95": 0.058
+        },
+        "diagnostics": {
+          "p50": 0.152,
+          "p95": 0.329
+        },
+        "editNodeAndReindex": {
+          "p50": 0.137,
+          "p95": 0.243
+        },
+        "deriveViewData": {
+          "p50": 0.103,
+          "p95": 0.188
+        }
+      },
+      "heapDeltaBytes": {
+        "p50": 1103128,
+        "p95": 1430184
+      }
+    },
+    {
+      "nodes": 1000,
+      "members": 1000,
+      "samples": 20,
+      "milliseconds": {
+        "buildModel": {
+          "p50": 0.298,
+          "p95": 0.47
+        },
+        "topologyAndFrames": {
+          "p50": 0.986,
+          "p95": 1.448
+        },
+        "resolveReferences": {
+          "p50": 0.075,
+          "p95": 0.169
+        },
+        "incidentQueries": {
+          "p50": 0.043,
+          "p95": 0.053
+        },
+        "lengthQueries": {
+          "p50": 0.061,
+          "p95": 0.094
+        },
+        "freshLocalFrames": {
+          "p50": 0.228,
+          "p95": 0.374
+        },
+        "connectedComponents": {
+          "p50": 0.138,
+          "p95": 0.229
+        },
+        "diagnostics": {
+          "p50": 0.876,
+          "p95": 1.676
+        },
+        "editNodeAndReindex": {
+          "p50": 0.655,
+          "p95": 0.859
+        },
+        "deriveViewData": {
+          "p50": 0.709,
+          "p95": 1.02
+        }
+      },
+      "heapDeltaBytes": {
+        "p50": 8914784,
+        "p95": 9209632
+      }
+    },
+    {
+      "nodes": 10000,
+      "members": 10000,
+      "samples": 20,
+      "milliseconds": {
+        "buildModel": {
+          "p50": 2.264,
+          "p95": 2.719
+        },
+        "topologyAndFrames": {
+          "p50": 15.782,
+          "p95": 16.537
+        },
+        "resolveReferences": {
+          "p50": 0.756,
+          "p95": 1.043
+        },
+        "incidentQueries": {
+          "p50": 0.337,
+          "p95": 0.47
+        },
+        "lengthQueries": {
+          "p50": 0.43,
+          "p95": 0.617
+        },
+        "freshLocalFrames": {
+          "p50": 5.283,
+          "p95": 5.96
+        },
+        "connectedComponents": {
+          "p50": 1.625,
+          "p95": 1.874
+        },
+        "diagnostics": {
+          "p50": 8.322,
+          "p95": 8.95
+        },
+        "editNodeAndReindex": {
+          "p50": 9.766,
+          "p95": 10.343
+        },
+        "deriveViewData": {
+          "p50": 7.528,
+          "p95": 8.616
+        }
+      },
+      "heapDeltaBytes": {
+        "p50": 32372720,
+        "p95": 32546408
+      }
+    }
+  ],
+  "ifc": [
+    {
+      "sample": "physical",
+      "sourceBytes": 8012,
+      "retained": 0,
+      "samples": 20,
+      "milliseconds": {
+        "extract": {
+          "p50": 2.116,
+          "p95": 6.303
+        },
+        "normalize": {
+          "p50": 0.697,
+          "p95": 0.991
+        },
+        "convertAnalytical": {
+          "p50": 0.057,
+          "p95": 0.153
+        },
+        "total": {
+          "p50": 2.998,
+          "p95": 7.506
+        }
+      }
+    },
+    {
+      "sample": "analytical",
+      "sourceBytes": 10322,
+      "retained": 32,
+      "samples": 20,
+      "milliseconds": {
+        "extract": {
+          "p50": 2.371,
+          "p95": 2.87
+        },
+        "normalize": {
+          "p50": 0.619,
+          "p95": 1.064
+        },
+        "convertAnalytical": {
+          "p50": 0.302,
+          "p95": 0.467
+        },
+        "total": {
+          "p50": 3.456,
+          "p95": 3.874
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,345 @@
+{
+  "node": "v22.14.0",
+  "coldWasmMs": 50.04210000000012,
+  "experiment": "WASM in Node with input in RAM, shared parser baseline, no GPU",
+  "rows": [
+    {
+      "label": "1-wall-occurrences",
+      "samples": 25,
+      "bytes": {
+        "source": 2711,
+        "transfer": 960,
+        "semanticsEstimate": 22072
+      },
+      "complexity": {
+        "objects": 1,
+        "entities": 24,
+        "geometries": 1,
+        "instances": 0,
+        "vertices": 34,
+        "triangles": 12,
+        "curves": 0,
+        "materials": 1,
+        "textures": 0,
+        "texturePixels": 0,
+        "depth": 2,
+        "estimatedDrawCalls": 1,
+        "estimatedGeometryBytes": 960,
+        "estimatedTextureGpuBytes": 0
+      },
+      "memory": {
+        "before": {
+          "rss": 165429248,
+          "heapTotal": 90599424,
+          "heapUsed": 69040888,
+          "external": 149152036,
+          "arrayBuffers": 1004090
+        },
+        "active": {
+          "rss": 167571456,
+          "heapTotal": 91123712,
+          "heapUsed": 55964552,
+          "external": 177125348,
+          "arrayBuffers": 993530
+        },
+        "after": {
+          "rss": 167575552,
+          "heapTotal": 91123712,
+          "heapUsed": 56211800,
+          "external": 177125348,
+          "arrayBuffers": 993530
+        },
+        "wasmCapacityBytes": null
+      },
+      "milliseconds": {
+        "parsing": {
+          "p50": 0.11,
+          "p95": 0.91
+        },
+        "semantics": {
+          "p50": 2.55,
+          "p95": 4.34
+        },
+        "geometry": {
+          "p50": 0.22,
+          "p95": 0.52
+        },
+        "normalization": {
+          "p50": 0.68,
+          "p95": 1.95
+        },
+        "total": {
+          "p50": 4.06,
+          "p95": 6.55
+        },
+        "properties": {
+          "p50": 0.01,
+          "p95": 0.02
+        },
+        "quantify": {
+          "p50": 0.03,
+          "p95": 0.05
+        }
+      }
+    },
+    {
+      "label": "100-wall-occurrences",
+      "samples": 15,
+      "bytes": {
+        "source": 10820,
+        "transfer": 960,
+        "semanticsEstimate": 132322
+      },
+      "complexity": {
+        "objects": 100,
+        "entities": 123,
+        "geometries": 1,
+        "instances": 99,
+        "vertices": 3400,
+        "triangles": 1200,
+        "curves": 0,
+        "materials": 1,
+        "textures": 0,
+        "texturePixels": 0,
+        "depth": 2,
+        "estimatedDrawCalls": 100,
+        "estimatedGeometryBytes": 960,
+        "estimatedTextureGpuBytes": 0
+      },
+      "memory": {
+        "before": {
+          "rss": 145481728,
+          "heapTotal": 91648000,
+          "heapUsed": 59290784,
+          "external": 177130148,
+          "arrayBuffers": 994490
+        },
+        "active": {
+          "rss": 145797120,
+          "heapTotal": 91648000,
+          "heapUsed": 64159488,
+          "external": 177127268,
+          "arrayBuffers": 995450
+        },
+        "after": {
+          "rss": 145797120,
+          "heapTotal": 91648000,
+          "heapUsed": 64558072,
+          "external": 177127268,
+          "arrayBuffers": 995450
+        },
+        "wasmCapacityBytes": null
+      },
+      "milliseconds": {
+        "parsing": {
+          "p50": 0.19,
+          "p95": 0.42
+        },
+        "semantics": {
+          "p50": 5.7,
+          "p95": 6.81
+        },
+        "geometry": {
+          "p50": 5.06,
+          "p95": 8.63
+        },
+        "normalization": {
+          "p50": 5.95,
+          "p95": 7.18
+        },
+        "total": {
+          "p50": 16.74,
+          "p95": 21.88
+        },
+        "properties": {
+          "p50": 0,
+          "p95": 0.01
+        },
+        "quantify": {
+          "p50": 0.08,
+          "p95": 0.13
+        }
+      }
+    },
+    {
+      "label": "1000-wall-occurrences",
+      "samples": 15,
+      "bytes": {
+        "source": 85720,
+        "transfer": 960,
+        "semanticsEstimate": 1139122
+      },
+      "complexity": {
+        "objects": 1000,
+        "entities": 1023,
+        "geometries": 1,
+        "instances": 999,
+        "vertices": 34000,
+        "triangles": 12000,
+        "curves": 0,
+        "materials": 1,
+        "textures": 0,
+        "texturePixels": 0,
+        "depth": 2,
+        "estimatedDrawCalls": 1000,
+        "estimatedGeometryBytes": 960,
+        "estimatedTextureGpuBytes": 0
+      },
+      "memory": {
+        "before": {
+          "rss": 256991232,
+          "heapTotal": 194408448,
+          "heapUsed": 169105864,
+          "external": 177140708,
+          "arrayBuffers": 1008890
+        },
+        "active": {
+          "rss": 262967296,
+          "heapTotal": 200175616,
+          "heapUsed": 173668904,
+          "external": 177141668,
+          "arrayBuffers": 1009850
+        },
+        "after": {
+          "rss": 262967296,
+          "heapTotal": 200175616,
+          "heapUsed": 175565040,
+          "external": 177141668,
+          "arrayBuffers": 1009850
+        },
+        "wasmCapacityBytes": null
+      },
+      "milliseconds": {
+        "parsing": {
+          "p50": 0.77,
+          "p95": 1.88
+        },
+        "semantics": {
+          "p50": 26.57,
+          "p95": 42.15
+        },
+        "geometry": {
+          "p50": 25.87,
+          "p95": 32.72
+        },
+        "normalization": {
+          "p50": 31.64,
+          "p95": 42.81
+        },
+        "total": {
+          "p50": 88.95,
+          "p95": 111.31
+        },
+        "properties": {
+          "p50": 0,
+          "p95": 0.01
+        },
+        "quantify": {
+          "p50": 0.42,
+          "p95": 5.61
+        }
+      }
+    },
+    {
+      "label": "10000-wall-occurrences",
+      "samples": 10,
+      "bytes": {
+        "source": 859920,
+        "transfer": 960,
+        "semanticsEstimate": 11291722
+      },
+      "complexity": {
+        "objects": 10000,
+        "entities": 10023,
+        "geometries": 1,
+        "instances": 9999,
+        "vertices": 340000,
+        "triangles": 120000,
+        "curves": 0,
+        "materials": 1,
+        "textures": 0,
+        "texturePixels": 0,
+        "depth": 2,
+        "estimatedDrawCalls": 10000,
+        "estimatedGeometryBytes": 960,
+        "estimatedTextureGpuBytes": 0
+      },
+      "memory": {
+        "before": {
+          "rss": 672686080,
+          "heapTotal": 237568000,
+          "heapUsed": 195984464,
+          "external": 210676380,
+          "arrayBuffers": 991610
+        },
+        "active": {
+          "rss": 688992256,
+          "heapTotal": 323649536,
+          "heapUsed": 296112632,
+          "external": 210677340,
+          "arrayBuffers": 992570
+        },
+        "after": {
+          "rss": 689328128,
+          "heapTotal": 333946880,
+          "heapUsed": 295090640,
+          "external": 210677340,
+          "arrayBuffers": 992570
+        },
+        "wasmCapacityBytes": null
+      },
+      "milliseconds": {
+        "parsing": {
+          "p50": 6.79,
+          "p95": 10.24
+        },
+        "semantics": {
+          "p50": 238.24,
+          "p95": 271.86
+        },
+        "geometry": {
+          "p50": 276.16,
+          "p95": 378.91
+        },
+        "normalization": {
+          "p50": 378.93,
+          "p95": 482.85
+        },
+        "total": {
+          "p50": 940.23,
+          "p95": 1047.9
+        },
+        "properties": {
+          "p50": 0.01,
+          "p95": 0.01
+        },
+        "quantify": {
+          "p50": 11.59,
+          "p95": 23.73
+        }
+      }
+    }
+  ],
+  "residentSessionProbe": {
+    "inputBytes": 859920,
+    "nativePsetLookupMs": {
+      "p50": 0.11,
+      "p95": 0.24
+    },
+    "liveMemory": {
+      "rss": 667713536,
+      "heapTotal": 202817536,
+      "heapUsed": 103385672,
+      "external": 354623689,
+      "arrayBuffers": 1852558
+    },
+    "wasmCapacityBytes": null,
+    "afterDispose": {
+      "rss": 667787264,
+      "heapTotal": 202817536,
+      "heapUsed": 103387288,
+      "external": 354623689,
+      "arrayBuffers": 1852558
+    }
+  }
+}

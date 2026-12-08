@@ -1,5 +1,7 @@
 # IFC Knowledge Engine
 
+No AKS V0.2.0, o adaptador consome o índice semântico e os recursos analíticos retidos pelo worker. O domínio computacional, os comandos manuais e a interpretação do subconjunto IFC estão em [IFC Analytical Adapter](IFC_ANALYTICAL_ADAPTER.md) e [Structural Core](STRUCTURAL_CORE.md). Este documento registra a fundação semântica herdada.
+
 Base de trabalho `d349805`, AKG 0.15.1 com localização PT-BR, EN e FR. A branch `feat/ifc-knowledge-engine` parte dessa revisão para usar os dicionários já integrados. Versão sugerida para publicação após homologação `0.15.2`, conforme o marco de Knowledge no roadmap.
 
 ## Auditoria da base

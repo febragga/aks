@@ -1,0 +1,17 @@
+{
+  "version": "0.3.0",
+  "staticExport": true,
+  "runs": [
+    "Command bar polyline (mm/m/@relative), split midpoint, undo/redo, structural groups, Axe AA pass",
+    "Parametric spatial frame preview + commit + *.aks.json persistence verified",
+    "IFC-derived analytical node edit, modified provenance badge, and safe restore verified",
+    "Tablet emulation dark FR (zero horizontal overflow) + Desktop dark EN verified with zero Axe violations"
+  ],
+  "axe": {
+    "modelerDesktopLight": [],
+    "ifcModifiedDesktop": [],
+    "modelerTabletFrenchDark": [],
+    "modelerEnglishDark": []
+  },
+  "errors": []
+}
