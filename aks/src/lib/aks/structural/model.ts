@@ -1,0 +1,303 @@
+export type Vector = readonly [number, number, number];
+export type Point2 = readonly [number, number];
+
+export interface Frame {
+  readonly origin: Vector;
+  readonly x: Vector;
+  readonly y: Vector;
+  readonly z: Vector;
+  readonly basis: "declared" | "derived";
+}
+
+export interface SourceReference {
+  readonly sourceId: string;
+  readonly className: string;
+  readonly expressId: number;
+  readonly globalId?: string;
+}
+
+export interface Provenance {
+  readonly origin: "ifc-declared" | "ifc-derived" | "user" | "parametric" | "catalog" | "cad" | "computed" | "assumed" | "unknown";
+  readonly confidence?: "verified-data" | "partial" | "unknown";
+  readonly method?: string;
+  readonly references?: readonly SourceReference[];
+}
+
+export interface SourceUnit {
+  readonly unit: string;
+  readonly siFactor: number | null;
+  readonly siOffset?: number;
+}
+
+export interface StructuralSource {
+  readonly id: string;
+  readonly revisionId: string;
+  readonly format: "ifc" | "manual" | "parametric" | "cad";
+  readonly name: string;
+  readonly schema?: string;
+  readonly sha256?: string;
+  readonly units?: Readonly<Record<string, SourceUnit>>;
+  readonly crs?: string;
+}
+
+export interface Entity {
+  readonly id: string;
+  readonly label: string;
+  readonly provenance: Provenance;
+}
+
+export interface StructuralNode extends Entity {
+  readonly position: Vector;
+}
+
+export type MemberType = "generic" | "beam" | "column" | "frame" | "truss" | "cable" | "rigid-link" | "spring";
+export interface StructuralMember extends Entity {
+  readonly startNodeId: string;
+  readonly endNodeId: string;
+  readonly type: MemberType;
+  readonly declaredType?: string;
+  readonly referenceZ?: Vector;
+  readonly rollRad?: number;
+  readonly sectionId?: string;
+  readonly materialId?: string;
+  readonly endOffsetsM?: Readonly<{ start?: Vector; end?: Vector }>;
+}
+
+export type SourceAttributes = Readonly<Record<string, string | number | boolean | null | readonly (string | number | boolean | null)[]>>;
+export interface StructuralSurface extends Entity {
+  readonly type: "surface" | "plate" | "shell" | "membrane";
+  readonly contoursM?: readonly (readonly Vector[])[];
+  readonly placement?: Frame;
+  readonly attributes?: SourceAttributes;
+}
+
+export interface SectionGeometry {
+  readonly outer: readonly (readonly Point2[])[];
+  readonly holes: readonly (readonly Point2[])[];
+  readonly toleranceM: number;
+}
+
+export interface SectionProperties {
+  readonly areaM2?: number;
+  readonly centroidM?: Point2;
+  readonly iyM4?: number;
+  readonly izM4?: number;
+  readonly iyzM4?: number;
+  readonly principalRotationRad?: number;
+  readonly torsionM4?: number;
+  readonly elasticModulusYM3?: number;
+  readonly elasticModulusZM3?: number;
+  readonly shearAreaYM2?: number;
+  readonly shearAreaZM2?: number;
+  readonly warpingM6?: number;
+}
+
+export interface StructuralSection extends Entity {
+  readonly category: "ifc" | "parametric" | "catalog" | "custom";
+  readonly profileType?: string;
+  readonly dimensionsM?: Readonly<Record<string, number>>;
+  readonly geometry?: SectionGeometry;
+  readonly properties?: SectionProperties;
+  readonly attributes?: SourceAttributes;
+}
+
+export interface DeclaredValue {
+  readonly value: number;
+  readonly unit: string;
+  readonly siValue?: number;
+  readonly reference?: SourceReference;
+}
+
+export interface StructuralMaterial extends Entity {
+  readonly category?: string;
+  readonly constitutiveModel?: string;
+  readonly elastic?: Readonly<{ ePa?: number; gPa?: number; poisson?: number }>;
+  readonly strength?: Readonly<{ compressionPa?: number; tensionPa?: number; yieldPa?: number }>;
+  readonly densityKgM3?: number;
+  readonly thermalExpansionPerK?: number;
+  readonly declared?: Readonly<Record<string, DeclaredValue>>;
+}
+
+export type DegreeOfFreedom = "tx" | "ty" | "tz" | "rx" | "ry" | "rz";
+export type DofCondition = { readonly type: "free" | "fixed" | "unknown" }
+  | { readonly type: "spring"; readonly stiffness: number };
+export type DofConditions = Readonly<Partial<Record<DegreeOfFreedom, DofCondition>>>;
+
+export interface StructuralConnection extends Entity {
+  readonly memberId: string;
+  readonly nodeId: string;
+  readonly end?: "start" | "end";
+  readonly status: "declared" | "proposed";
+  readonly conditions?: DofConditions;
+  readonly frame?: Frame;
+  readonly eccentricityM?: Vector;
+}
+export interface StructuralSupport extends Entity {
+  readonly target: { readonly kind: "node" | "member" | "surface"; readonly id: string };
+  readonly conditions: DofConditions;
+  readonly frame?: Frame;
+}
+export interface MemberRelease extends Entity {
+  readonly memberId: string;
+  readonly end: "start" | "end";
+  readonly conditions: DofConditions;
+}
+
+export interface LoadCase extends Entity {
+  readonly category?: string;
+}
+export interface StructuralLoad extends Entity {
+  readonly caseId?: string;
+  readonly target: { readonly kind: "node" | "member" | "surface"; readonly id: string };
+  readonly frame: "global" | "local" | Frame;
+  readonly action:
+    | { readonly type: "point"; readonly forceN?: Vector; readonly momentNm?: Vector; readonly positionM?: number }
+    | { readonly type: "line"; readonly forceNPerM: Vector; readonly endForceNPerM?: Vector }
+    | { readonly type: "surface"; readonly pressurePa: Vector; readonly regionM?: readonly Vector[] }
+    | { readonly type: "temperature"; readonly changeK: number }
+    | { readonly type: "displacement"; readonly translationM?: Vector; readonly rotationRad?: Vector }
+    | { readonly type: "self-weight"; readonly accelerationMS2: Vector };
+}
+export interface LoadCombination extends Entity {
+  readonly factors: readonly { readonly caseId: string; readonly factor: number }[];
+}
+
+export interface PhysicalAssociation {
+  readonly analyticalId: string;
+  readonly physical: SourceReference;
+  readonly relation: SourceReference;
+  readonly method: "ifc-explicit";
+}
+
+export interface RetainedRecord extends Entity {
+  readonly attributes: SourceAttributes;
+  readonly representationIds: readonly number[];
+}
+
+export type DiagnosticCode =
+  | "invalid-position" | "invalid-reference" | "short-member" | "isolated-node" | "coincident-nodes"
+  | "duplicate-member" | "invalid-frame" | "missing-section" | "missing-material" | "missing-section-properties"
+  | "missing-material-properties" | "unknown-length-unit" | "unsupported-representation" | "unsupported-record"
+  | "unresolved-connection" | "unassigned-items" | "ambiguous-assignment" | "ambiguous-property"
+  | "physical-only" | "partial-conditions"
+  | "modified-from-ifc" | "non-transferable-property" | "conflicting-boundary-condition"
+  | "affected-adjacent-members" | "apparent-crossing-rejected";
+
+export interface StructuralDiagnostic {
+  readonly code: DiagnosticCode;
+  readonly category: "integrity" | "geometry" | "import" | "readiness" | "authoring";
+  readonly severity: "error" | "warning" | "info";
+  readonly entityId?: string;
+  readonly evidence?: readonly (string | number)[];
+  readonly provenance: Provenance;
+}
+
+export interface StructuralGroup extends Entity {
+  readonly entityIds: readonly string[];
+  readonly visible?: boolean;
+  readonly color?: string;
+}
+
+export interface EntitySnapshot {
+  readonly label: string;
+  readonly position?: Vector;
+  readonly startNodeId?: string;
+  readonly endNodeId?: string;
+  readonly type?: MemberType;
+  readonly referenceZ?: Vector;
+  readonly rollRad?: number;
+}
+
+export interface EntityModification {
+  readonly entityId: string;
+  readonly kind: "node" | "member";
+  readonly original: EntitySnapshot;
+  readonly modifiedAt: string;
+  readonly reason?: string;
+}
+
+export type CPlanePreset =
+  | "world-xy" | "world-xz" | "world-yz"
+  | "top" | "bottom" | "front" | "back" | "left" | "right"
+  | "custom";
+
+export interface ConstructionPlaneData {
+  readonly id: string;
+  readonly label: string;
+  readonly preset: CPlanePreset;
+  readonly origin: Vector;
+  readonly u: Vector;
+  readonly v: Vector;
+  readonly normal: Vector;
+}
+
+export interface StructuralGridSettings {
+  readonly visible: boolean;
+  readonly snapEnabled: boolean;
+  readonly majorSpacingM: number;
+  readonly minorSpacingM: number;
+  readonly subdivisions: number;
+  readonly extentM: number;
+}
+
+export interface ModelingSettings {
+  readonly cplane?: ConstructionPlaneData;
+  readonly grid?: StructuralGridSettings;
+  readonly polarIncrementDeg?: number;
+}
+
+export interface StructuralModel extends Entity {
+  readonly nodes: readonly StructuralNode[];
+  readonly members: readonly StructuralMember[];
+  readonly surfaces: readonly StructuralSurface[];
+  readonly sections: readonly StructuralSection[];
+  readonly materials: readonly StructuralMaterial[];
+  readonly connections: readonly StructuralConnection[];
+  readonly supports: readonly StructuralSupport[];
+  readonly releases: readonly MemberRelease[];
+  readonly loadCases: readonly LoadCase[];
+  readonly loads: readonly StructuralLoad[];
+  readonly combinations: readonly LoadCombination[];
+  readonly physicalAssociations: readonly PhysicalAssociation[];
+  readonly retained: readonly RetainedRecord[];
+  readonly importDiagnostics: readonly StructuralDiagnostic[];
+  readonly groups?: readonly StructuralGroup[];
+  readonly modifications?: readonly EntityModification[];
+}
+
+export interface StructuralProject {
+  readonly id: string;
+  readonly revisionId: string;
+  readonly schemaVersion: 1;
+  readonly name: string;
+  readonly units: "SI";
+  readonly displayLength: "m" | "mm" | "cm";
+  readonly coordinateSystem: "right-handed-z-up";
+  readonly toleranceM: number;
+  readonly sources: readonly StructuralSource[];
+  readonly models: readonly StructuralModel[];
+  readonly modeling?: ModelingSettings;
+}
+
+export const geometryToleranceM = 1e-8;
+export const userProvenance: Provenance = { origin: "user" };
+
+export function emptyStructuralModel(id: string, label: string, provenance: Provenance): StructuralModel {
+  return {
+    id, label, provenance, nodes: [], members: [], surfaces: [], sections: [], materials: [], connections: [],
+    supports: [], releases: [], loadCases: [], loads: [], combinations: [], physicalAssociations: [], retained: [],
+    importDiagnostics: [],
+  };
+}
+
+export function newStructuralProject(name: string, id = crypto.randomUUID() as string): StructuralProject {
+  return {
+    id, revisionId: id + "/1", schemaVersion: 1, name, units: "SI", displayLength: "m",
+    coordinateSystem: "right-handed-z-up", toleranceM: geometryToleranceM,
+    sources: [], models: [emptyStructuralModel(id + "/manual", name, userProvenance)],
+  };
+}
+
+export function importedId(scopeId: string, className: string, globalId: string | null, expressId: number) {
+  return [scopeId, className, globalId ?? "#" + expressId].map(encodeURIComponent).join("/");
+}

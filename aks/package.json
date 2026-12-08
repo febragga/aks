@@ -1,8 +1,8 @@
 {
     "name": "aks",
-    "version": "0.1.0",
+    "version": "0.3.0",
     "private": true,
-    "description": "AKS — Architecture, Knowledge & Structures · Structural IFC inspection and analytical preparation.",
+    "description": "AKS — Architecture, Knowledge & Structures · Structural modeling and OpenBIM inspection.",
     "scripts": {
         "predev": "node scripts/prepare-ifc-runtime.mjs && node scripts/prepare-clash-runtime.mjs",
         "dev": "next dev",
@@ -14,6 +14,10 @@
         "test": "node --experimental-strip-types --test tests/*.test.mjs",
         "test:ifc-reference": "node --experimental-strip-types scripts/check-ifc-reference.mjs",
         "test:aks": "node scripts/verify-aks.mjs",
+        "test:structural:browser": "node scripts/verify-structural.mjs",
+        "test:modeler:browser": "node scripts/verify-modeler.mjs",
+        "benchmark:structural": "node --expose-gc --experimental-strip-types scripts/benchmark-structural.mjs",
+        "benchmark:modeler": "node --expose-gc --experimental-strip-types scripts/benchmark-modeler.mjs",
         "brand:svg": "node scripts/build-brand-svgs.mjs",
         "brand:assets": "node scripts/build-brand-svgs.mjs && node scripts/generate-brand-assets.mjs"
     },

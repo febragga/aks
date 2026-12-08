@@ -1,0 +1,294 @@
+import type {
+  EntityModification,
+  MemberRelease,
+  PhysicalAssociation,
+  StructuralConnection,
+  StructuralGroup,
+  StructuralLoad,
+  StructuralMember,
+  StructuralModel,
+  StructuralNode,
+  StructuralProject,
+  StructuralSupport,
+} from "./model.ts";
+
+export interface EntityUpdate<T> {
+  readonly before: T;
+  readonly after: T;
+}
+
+export interface StructuralChangeSet {
+  readonly modelId: string;
+  readonly nodesAdded?: readonly StructuralNode[];
+  readonly nodesRemoved?: readonly StructuralNode[];
+  readonly nodesUpdated?: readonly EntityUpdate<StructuralNode>[];
+  readonly membersAdded?: readonly StructuralMember[];
+  readonly membersRemoved?: readonly StructuralMember[];
+  readonly membersUpdated?: readonly EntityUpdate<StructuralMember>[];
+  readonly groupsAdded?: readonly StructuralGroup[];
+  readonly groupsRemoved?: readonly StructuralGroup[];
+  readonly groupsUpdated?: readonly EntityUpdate<StructuralGroup>[];
+  readonly modificationsAdded?: readonly EntityModification[];
+  readonly modificationsRemoved?: readonly EntityModification[];
+  readonly modificationsUpdated?: readonly EntityUpdate<EntityModification>[];
+  readonly supportsUpdated?: readonly EntityUpdate<StructuralSupport>[];
+  readonly loadsUpdated?: readonly EntityUpdate<StructuralLoad>[];
+  readonly releasesUpdated?: readonly EntityUpdate<MemberRelease>[];
+  readonly connectionsUpdated?: readonly EntityUpdate<StructuralConnection>[];
+  readonly physicalAssociationsUpdated?: readonly EntityUpdate<PhysicalAssociation>[];
+}
+
+export function isEmptyChangeSet(change: StructuralChangeSet): boolean {
+  return !(
+    change.nodesAdded?.length ||
+    change.nodesRemoved?.length ||
+    change.nodesUpdated?.length ||
+    change.membersAdded?.length ||
+    change.membersRemoved?.length ||
+    change.membersUpdated?.length ||
+    change.groupsAdded?.length ||
+    change.groupsRemoved?.length ||
+    change.groupsUpdated?.length ||
+    change.modificationsAdded?.length ||
+    change.modificationsRemoved?.length ||
+    change.modificationsUpdated?.length ||
+    change.supportsUpdated?.length ||
+    change.loadsUpdated?.length ||
+    change.releasesUpdated?.length ||
+    change.connectionsUpdated?.length ||
+    change.physicalAssociationsUpdated?.length
+  );
+}
+
+export function invertChangeSet(change: StructuralChangeSet): StructuralChangeSet {
+  const invertUpdates = <T,>(items?: readonly EntityUpdate<T>[]) =>
+    items?.length ? items.map(({ before, after }) => ({ before: after, after: before })).reverse() : undefined;
+
+  return {
+    modelId: change.modelId,
+    nodesAdded: change.nodesRemoved?.length ? [...change.nodesRemoved] : undefined,
+    nodesRemoved: change.nodesAdded?.length ? [...change.nodesAdded] : undefined,
+    nodesUpdated: invertUpdates(change.nodesUpdated),
+    membersAdded: change.membersRemoved?.length ? [...change.membersRemoved] : undefined,
+    membersRemoved: change.membersAdded?.length ? [...change.membersAdded] : undefined,
+    membersUpdated: invertUpdates(change.membersUpdated),
+    groupsAdded: change.groupsRemoved?.length ? [...change.groupsRemoved] : undefined,
+    groupsRemoved: change.groupsAdded?.length ? [...change.groupsAdded] : undefined,
+    groupsUpdated: invertUpdates(change.groupsUpdated),
+    modificationsAdded: change.modificationsRemoved?.length ? [...change.modificationsRemoved] : undefined,
+    modificationsRemoved: change.modificationsAdded?.length ? [...change.modificationsAdded] : undefined,
+    modificationsUpdated: invertUpdates(change.modificationsUpdated),
+    supportsUpdated: invertUpdates(change.supportsUpdated),
+    loadsUpdated: invertUpdates(change.loadsUpdated),
+    releasesUpdated: invertUpdates(change.releasesUpdated),
+    connectionsUpdated: invertUpdates(change.connectionsUpdated),
+    physicalAssociationsUpdated: invertUpdates(change.physicalAssociationsUpdated),
+  };
+}
+
+function patchCollection<T extends { id: string }>(
+  current: readonly T[],
+  added?: readonly T[],
+  removed?: readonly T[],
+  updated?: readonly EntityUpdate<T>[]
+): readonly T[] {
+  if (!added?.length && !removed?.length && !updated?.length) return current;
+  const removedIds = removed?.length ? new Set(removed.map((item) => item.id)) : null;
+  const updatedById = updated?.length ? new Map(updated.map((item) => [item.before.id, item.after])) : null;
+  const next: T[] = [];
+  for (const item of current) {
+    if (removedIds?.has(item.id)) continue;
+    const replacement = updatedById?.get(item.id);
+    next.push(replacement ?? item);
+  }
+  if (added?.length) {
+    const existing = new Set(next.map((item) => item.id));
+    for (const item of added) {
+      if (!existing.has(item.id)) {
+        next.push(item);
+        existing.add(item.id);
+      }
+    }
+  }
+  return next;
+}
+
+function patchModifications(
+  current: readonly EntityModification[] | undefined,
+  added?: readonly EntityModification[],
+  removed?: readonly EntityModification[],
+  updated?: readonly EntityUpdate<EntityModification>[]
+): readonly EntityModification[] | undefined {
+  if (!added?.length && !removed?.length && !updated?.length) return current;
+  const base = current ?? [];
+  const removedIds = removed?.length ? new Set(removed.map((item) => item.entityId)) : null;
+  const updatedById = updated?.length ? new Map(updated.map((item) => [item.before.entityId, item.after])) : null;
+  const next: EntityModification[] = [];
+  for (const item of base) {
+    if (removedIds?.has(item.entityId)) continue;
+    const replacement = updatedById?.get(item.entityId);
+    next.push(replacement ?? item);
+  }
+  if (added?.length) {
+    const existing = new Set(next.map((item) => item.entityId));
+    for (const item of added) {
+      if (!existing.has(item.entityId)) {
+        next.push(item);
+        existing.add(item.entityId);
+      }
+    }
+  }
+  return next.length > 0 ? next : undefined;
+}
+
+function patchAssociations(
+  current: readonly PhysicalAssociation[],
+  updated?: readonly EntityUpdate<PhysicalAssociation>[]
+): readonly PhysicalAssociation[] {
+  if (!updated?.length) return current;
+  const keyOf = (a: PhysicalAssociation) =>
+    `${a.analyticalId}|${a.physical.sourceId}|${a.physical.expressId}|${a.relation.expressId}`;
+  const updatedMap = new Map(updated.map((u) => [keyOf(u.before), u.after]));
+  return current.map((item) => updatedMap.get(keyOf(item)) ?? item);
+}
+
+export function applyModelChangeSet(model: StructuralModel, change: StructuralChangeSet): StructuralModel {
+  const nextNodes = patchCollection(model.nodes, change.nodesAdded, change.nodesRemoved, change.nodesUpdated);
+  const nextMembers = patchCollection(model.members, change.membersAdded, change.membersRemoved, change.membersUpdated);
+  const nextGroups =
+    change.groupsAdded?.length || change.groupsRemoved?.length || change.groupsUpdated?.length
+      ? patchCollection(model.groups ?? [], change.groupsAdded, change.groupsRemoved, change.groupsUpdated)
+      : model.groups;
+  const nextMods = patchModifications(
+    model.modifications,
+    change.modificationsAdded,
+    change.modificationsRemoved,
+    change.modificationsUpdated
+  );
+  const nextSupports = patchCollection(model.supports, undefined, undefined, change.supportsUpdated);
+  const nextLoads = patchCollection(model.loads, undefined, undefined, change.loadsUpdated);
+  const nextReleases = patchCollection(model.releases, undefined, undefined, change.releasesUpdated);
+  const nextConnections = patchCollection(model.connections, undefined, undefined, change.connectionsUpdated);
+  const nextPhysical = patchAssociations(model.physicalAssociations, change.physicalAssociationsUpdated);
+
+  const result: StructuralModel = {
+    ...model,
+    nodes: nextNodes,
+    members: nextMembers,
+    supports: nextSupports,
+    loads: nextLoads,
+    releases: nextReleases,
+    connections: nextConnections,
+    physicalAssociations: nextPhysical,
+  };
+  if (nextGroups && nextGroups.length > 0) {
+    (result as { groups?: readonly StructuralGroup[] }).groups = nextGroups;
+  } else {
+    delete (result as { groups?: readonly StructuralGroup[] }).groups;
+  }
+  if (nextMods && nextMods.length > 0) {
+    (result as { modifications?: readonly EntityModification[] }).modifications = nextMods;
+  } else {
+    delete (result as { modifications?: readonly EntityModification[] }).modifications;
+  }
+  return result;
+}
+
+export function applyProjectChangeSet(
+  project: StructuralProject,
+  change: StructuralChangeSet,
+  direction: "forward" | "inverse" = "forward"
+): StructuralProject {
+  const effective = direction === "forward" ? change : invertChangeSet(change);
+  return {
+    ...project,
+    models: project.models.map((model) =>
+      model.id === effective.modelId ? applyModelChangeSet(model, effective) : model
+    ),
+  };
+}
+
+export function computeModelChangeSet(before: StructuralModel, after: StructuralModel): StructuralChangeSet {
+  const diffById = <T extends { id: string }>(prev: readonly T[], next: readonly T[]) => {
+    const prevMap = new Map(prev.map((item) => [item.id, item]));
+    const nextMap = new Map(next.map((item) => [item.id, item]));
+    const added: T[] = [];
+    const removed: T[] = [];
+    const updated: EntityUpdate<T>[] = [];
+    for (const item of prev) {
+      const nextItem = nextMap.get(item.id);
+      if (!nextItem) removed.push(item);
+      else if (nextItem !== item) updated.push({ before: item, after: nextItem });
+    }
+    for (const item of next) {
+      if (!prevMap.has(item.id)) added.push(item);
+    }
+    return {
+      added: added.length ? added : undefined,
+      removed: removed.length ? removed : undefined,
+      updated: updated.length ? updated : undefined,
+    };
+  };
+
+  const nodes = diffById(before.nodes, after.nodes);
+  const members = diffById(before.members, after.members);
+  const groups = diffById(before.groups ?? [], after.groups ?? []);
+  const supports = diffById(before.supports, after.supports);
+  const loads = diffById(before.loads, after.loads);
+  const releases = diffById(before.releases, after.releases);
+  const connections = diffById(before.connections, after.connections);
+
+  const prevMods = new Map((before.modifications ?? []).map((m) => [m.entityId, m]));
+  const nextMods = new Map((after.modifications ?? []).map((m) => [m.entityId, m]));
+  const modsAdded: EntityModification[] = [];
+  const modsRemoved: EntityModification[] = [];
+  const modsUpdated: EntityUpdate<EntityModification>[] = [];
+  for (const [id, m] of prevMods) {
+    const nm = nextMods.get(id);
+    if (!nm) modsRemoved.push(m);
+    else if (nm !== m) modsUpdated.push({ before: m, after: nm });
+  }
+  for (const [id, m] of nextMods) {
+    if (!prevMods.has(id)) modsAdded.push(m);
+  }
+
+  const physUpdated: EntityUpdate<PhysicalAssociation>[] = [];
+  if (before.physicalAssociations !== after.physicalAssociations) {
+    const len = Math.min(before.physicalAssociations.length, after.physicalAssociations.length);
+    for (let i = 0; i < len; i++) {
+      if (before.physicalAssociations[i] !== after.physicalAssociations[i]) {
+        physUpdated.push({ before: before.physicalAssociations[i], after: after.physicalAssociations[i] });
+      }
+    }
+  }
+
+  return {
+    modelId: after.id,
+    nodesAdded: nodes.added,
+    nodesRemoved: nodes.removed,
+    nodesUpdated: nodes.updated,
+    membersAdded: members.added,
+    membersRemoved: members.removed,
+    membersUpdated: members.updated,
+    groupsAdded: groups.added,
+    groupsRemoved: groups.removed,
+    groupsUpdated: groups.updated,
+    modificationsAdded: modsAdded.length ? modsAdded : undefined,
+    modificationsRemoved: modsRemoved.length ? modsRemoved : undefined,
+    modificationsUpdated: modsUpdated.length ? modsUpdated : undefined,
+    supportsUpdated: supports.updated,
+    loadsUpdated: loads.updated,
+    releasesUpdated: releases.updated,
+    connectionsUpdated: connections.updated,
+    physicalAssociationsUpdated: physUpdated.length ? physUpdated : undefined,
+  };
+}
+
+export interface TransactionRecord {
+  readonly id: string;
+  readonly commandType: string;
+  readonly summaryKey: string;
+  readonly summaryParams?: Readonly<Record<string, string | number>>;
+  readonly changeSet: StructuralChangeSet;
+  readonly timestamp: number;
+}

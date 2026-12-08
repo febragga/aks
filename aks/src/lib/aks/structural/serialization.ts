@@ -1,0 +1,207 @@
+import type { StructuralProject } from "./model.ts";
+import { entityCollections } from "./query.ts";
+
+type Check = (value: unknown) => boolean;
+const string: Check = (v) => typeof v === "string";
+const id: Check = (v) => typeof v === "string" && v.trim().length > 0;
+const numeric: Check = (v) => typeof v === "number" && Number.isFinite(v);
+const positive: Check = (v) => numeric(v) && (v as number) > 0;
+const express: Check = (v) => Number.isSafeInteger(v) && positive(v);
+const choices = (...options: readonly unknown[]): Check => (v) => options.includes(v);
+const either = (...checks: Check[]): Check => (v) => checks.some((check) => check(v));
+const optional = (check: Check): Check => (v) => v === undefined || check(v);
+const list = (check: Check): Check => (v) => Array.isArray(v) && v.every(check);
+const object = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const record = (check: Check): Check => (v) => object(v) && Object.values(v).every(check);
+const shape = (fields: Record<string, Check>): Check => (v) => object(v)
+  && Object.entries(fields).every(([key, check]) => check(Object.hasOwn(v, key) ? v[key] : undefined))
+  && Object.keys(v).every((key) => Object.hasOwn(fields, key));
+const finiteTuple = (size: number): Check => (v) => Array.isArray(v) && v.length === size && v.every(numeric);
+const vector = finiteTuple(3), point = finiteTuple(2);
+const scalar = either(string, numeric, choices(true, false, null));
+const attributes = record(either(scalar, list(scalar)));
+const reference = shape({ sourceId: id, className: id, expressId: express, globalId: optional(id) });
+const provenance = shape({
+  origin: choices("ifc-declared", "ifc-derived", "user", "parametric", "catalog", "cad", "computed", "assumed", "unknown"),
+  confidence: optional(choices("verified-data", "partial", "unknown")), method: optional(string),
+  references: optional(list(reference)),
+});
+const entity = { id, label: id, provenance };
+const frame = shape({ origin: vector, x: vector, y: vector, z: vector, basis: choices("declared", "derived") });
+const sectionProps = shape({
+  areaM2: optional(numeric), centroidM: optional(point), iyM4: optional(numeric), izM4: optional(numeric),
+  iyzM4: optional(numeric), principalRotationRad: optional(numeric), torsionM4: optional(numeric),
+  elasticModulusYM3: optional(numeric), elasticModulusZM3: optional(numeric), shearAreaYM2: optional(numeric),
+  shearAreaZM2: optional(numeric), warpingM6: optional(numeric),
+});
+const declared = shape({ value: numeric, unit: string, siValue: optional(numeric), reference: optional(reference) });
+const condition = either(shape({ type: choices("free", "fixed", "unknown") }), shape({ type: choices("spring"), stiffness: positive }));
+const conditions = shape({ tx: optional(condition), ty: optional(condition), tz: optional(condition),
+  rx: optional(condition), ry: optional(condition), rz: optional(condition) });
+const end = choices("start", "end");
+const target = shape({ kind: choices("node", "member", "surface"), id });
+const action = either(
+  shape({ type: choices("point"), forceN: optional(vector), momentNm: optional(vector), positionM: optional(numeric) }),
+  shape({ type: choices("line"), forceNPerM: vector, endForceNPerM: optional(vector) }),
+  shape({ type: choices("surface"), pressurePa: vector, regionM: optional(list(vector)) }),
+  shape({ type: choices("temperature"), changeK: numeric }),
+  shape({ type: choices("displacement"), translationM: optional(vector), rotationRad: optional(vector) }),
+  shape({ type: choices("self-weight"), accelerationMS2: vector }),
+);
+const diagnostic = shape({
+  code: choices("invalid-position", "invalid-reference", "short-member", "isolated-node", "coincident-nodes", "duplicate-member",
+    "invalid-frame", "missing-section", "missing-material", "missing-section-properties", "missing-material-properties",
+    "unknown-length-unit", "unsupported-representation", "unsupported-record", "unresolved-connection", "unassigned-items",
+    "ambiguous-assignment", "ambiguous-property", "physical-only", "partial-conditions",
+    "modified-from-ifc", "non-transferable-property", "conflicting-boundary-condition",
+    "affected-adjacent-members", "apparent-crossing-rejected"),
+  category: choices("integrity", "geometry", "import", "readiness", "authoring"), severity: choices("error", "warning", "info"),
+  entityId: optional(id), evidence: optional(list(either(string, numeric))), provenance,
+});
+const memberType = choices("generic", "beam", "column", "frame", "truss", "cable", "rigid-link", "spring");
+const groupSchema = shape({
+  ...entity,
+  entityIds: list(id),
+  visible: optional(choices(true, false)),
+  color: optional(string),
+});
+const snapshotSchema = shape({
+  label: id,
+  position: optional(vector),
+  startNodeId: optional(id),
+  endNodeId: optional(id),
+  type: optional(memberType),
+  referenceZ: optional(vector),
+  rollRad: optional(numeric),
+});
+const modificationSchema = shape({
+  entityId: id,
+  kind: choices("node", "member"),
+  original: snapshotSchema,
+  modifiedAt: string,
+  reason: optional(string),
+});
+const cplaneSchema = shape({
+  id,
+  label: id,
+  preset: choices("world-xy", "world-xz", "world-yz", "top", "bottom", "front", "back", "left", "right", "custom"),
+  origin: vector,
+  u: vector,
+  v: vector,
+  normal: vector,
+});
+const gridSchema = shape({
+  visible: choices(true, false),
+  snapEnabled: choices(true, false),
+  majorSpacingM: positive,
+  minorSpacingM: positive,
+  subdivisions: express,
+  extentM: positive,
+});
+const modelingSchema = shape({
+  cplane: optional(cplaneSchema),
+  grid: optional(gridSchema),
+  polarIncrementDeg: optional(positive),
+});
+const model = shape({
+  ...entity,
+  nodes: list(shape({ ...entity, position: vector })),
+  members: list(shape({ ...entity, startNodeId: id, endNodeId: id, type: memberType, declaredType: optional(string),
+    referenceZ: optional(vector), rollRad: optional(numeric), sectionId: optional(id), materialId: optional(id),
+    endOffsetsM: optional(shape({ start: optional(vector), end: optional(vector) })) })),
+  surfaces: list(shape({ ...entity, type: choices("surface", "plate", "shell", "membrane"), contoursM: optional(list(list(vector))),
+    placement: optional(frame), attributes: optional(attributes) })),
+  sections: list(shape({ ...entity, category: choices("ifc", "parametric", "catalog", "custom"), profileType: optional(string),
+    dimensionsM: optional(record(numeric)), geometry: optional(shape({ outer: list(list(point)), holes: list(list(point)), toleranceM: positive })),
+    properties: optional(sectionProps), attributes: optional(attributes) })),
+  materials: list(shape({ ...entity, category: optional(string), constitutiveModel: optional(string),
+    elastic: optional(shape({ ePa: optional(numeric), gPa: optional(numeric), poisson: optional(numeric) })),
+    strength: optional(shape({ compressionPa: optional(numeric), tensionPa: optional(numeric), yieldPa: optional(numeric) })),
+    densityKgM3: optional(numeric), thermalExpansionPerK: optional(numeric), declared: optional(record(declared)) })),
+  connections: list(shape({ ...entity, memberId: id, nodeId: id, end: optional(end), status: choices("declared", "proposed"),
+    conditions: optional(conditions), frame: optional(frame), eccentricityM: optional(vector) })),
+  supports: list(shape({ ...entity, target, conditions, frame: optional(frame) })),
+  releases: list(shape({ ...entity, memberId: id, end, conditions })),
+  loadCases: list(shape({ ...entity, category: optional(string) })),
+  loads: list(shape({ ...entity, target, caseId: optional(id), frame: either(choices("global", "local"), frame), action })),
+  combinations: list(shape({ ...entity, factors: list(shape({ caseId: id, factor: numeric })) })),
+  physicalAssociations: list(shape({ analyticalId: id, physical: reference, relation: reference, method: choices("ifc-explicit") })),
+  retained: list(shape({ ...entity, attributes, representationIds: list(express) })),
+  importDiagnostics: list(diagnostic),
+  groups: optional(list(groupSchema)),
+  modifications: optional(list(modificationSchema)),
+});
+const source = shape({ id, revisionId: id, format: choices("ifc", "manual", "parametric", "cad"), name: id,
+  schema: optional(string), sha256: optional(id), crs: optional(string),
+  units: optional(record(shape({ unit: string, siFactor: either(positive, choices(null)), siOffset: optional(numeric) }))) });
+const projectSchema = shape({ id, revisionId: id, schemaVersion: choices(1), name: id, units: choices("SI"),
+  displayLength: choices("m", "mm", "cm"), coordinateSystem: choices("right-handed-z-up"), toleranceM: positive,
+  sources: list(source), models: list(model), modeling: optional(modelingSchema) });
+
+export type ProjectFileError = "project-json" | "project-version" | "project-schema" | "project-references" | "project-size";
+export const structuralFileLimit = 64 * 1024 * 1024;
+
+function referencesAreValid(project: StructuralProject) {
+  const sources = new Set(project.sources.map(({ id }) => id));
+  const ids = new Set([project.id, project.revisionId, ...sources]);
+  if (ids.size !== project.sources.length + 2) return false;
+  const validProvenance = (provenance: StructuralProject["models"][number]["provenance"]) =>
+    (provenance.references ?? []).every(({ sourceId }) => sources.has(sourceId));
+  for (const model of project.models) {
+    if (ids.has(model.id) || !validProvenance(model.provenance)) return false;
+    ids.add(model.id);
+    const local = new Map<string, typeof entityCollections[number]>();
+    for (const collection of entityCollections) for (const entity of model[collection]) {
+      if (ids.has(entity.id) || !validProvenance(entity.provenance)) return false;
+      ids.add(entity.id);
+      local.set(entity.id, collection);
+    }
+    const validTarget = (target: { kind: "node" | "member" | "surface"; id: string }) => local.get(target.id) === target.kind + "s";
+    const members = new Map(model.members.map((item) => [item.id, item]));
+    if (model.members.some((m) => local.get(m.startNodeId) !== "nodes" || local.get(m.endNodeId) !== "nodes" ||
+      (m.sectionId && local.get(m.sectionId) !== "sections") || (m.materialId && local.get(m.materialId) !== "materials"))) return false;
+    if (model.connections.some((c) => {
+      const member = members.get(c.memberId);
+      return !member || local.get(c.nodeId) !== "nodes" || (c.end === "start" && member.startNodeId !== c.nodeId) ||
+        (c.end === "end" && member.endNodeId !== c.nodeId);
+    })) return false;
+    if (model.supports.some(({ target }) => !validTarget(target)) || model.releases.some(({ memberId }) => !members.has(memberId))) return false;
+    if (model.loads.some(({ target, caseId }) => !validTarget(target) || (caseId && local.get(caseId) !== "loadCases")) ||
+      model.combinations.some(({ factors }) => factors.some(({ caseId }) => local.get(caseId) !== "loadCases"))) return false;
+    if (model.physicalAssociations.some(({ analyticalId, physical, relation }) => !local.has(analyticalId) ||
+      !sources.has(physical.sourceId) || physical.sourceId !== relation.sourceId)) return false;
+    if (model.materials.some(({ declared }) => Object.values(declared ?? {}).some(({ reference }) => reference && !sources.has(reference.sourceId)))) return false;
+    if (model.importDiagnostics.some((item) => !validProvenance(item.provenance) || (item.entityId && !local.has(item.entityId)))) return false;
+    for (const group of model.groups ?? []) {
+      if (ids.has(group.id) || !validProvenance(group.provenance)) return false;
+      ids.add(group.id);
+      if (group.entityIds.some((eid) => !local.has(eid))) return false;
+    }
+    for (const mod of model.modifications ?? []) {
+      if (!local.has(mod.entityId)) return false;
+    }
+  }
+  return true;
+}
+
+function parseDocument(value: unknown): StructuralProject {
+  if (!object(value) || value.schemaVersion !== 1) throw new Error("project-version" satisfies ProjectFileError);
+  if (!projectSchema(value)) throw new Error("project-schema" satisfies ProjectFileError);
+  const project = value as unknown as StructuralProject;
+  if (!referencesAreValid(project)) throw new Error("project-references" satisfies ProjectFileError);
+  return project;
+}
+
+export function serializeStructuralProject(project: StructuralProject) {
+  parseDocument(project);
+  const content = JSON.stringify(project, null, 2) + "\n";
+  if (new TextEncoder().encode(content).byteLength > structuralFileLimit) throw new Error("project-size" satisfies ProjectFileError);
+  return content;
+}
+
+export function deserializeStructuralProject(content: string) {
+  if (content.length > structuralFileLimit) throw new Error("project-size" satisfies ProjectFileError);
+  let value: unknown;
+  try { value = JSON.parse(content); } catch { throw new Error("project-json" satisfies ProjectFileError); }
+  return parseDocument(value);
+}

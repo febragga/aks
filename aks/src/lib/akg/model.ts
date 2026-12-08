@@ -31,7 +31,7 @@ export type Matrix4 = readonly [
 ];
 
 export interface SourceAsset {
-  readonly format: ModelFormat;
+  readonly format: ModelFormat | "structural";
   readonly name: string;
   readonly byteLength: number;
   readonly sha256: string | null;

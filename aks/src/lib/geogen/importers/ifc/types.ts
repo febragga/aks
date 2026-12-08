@@ -26,7 +26,7 @@ export interface IfcEntity {
   kind: "product" | "spatial" | "type" | "relation" | "property-set" | "material" | "classification" | "system" | "group" | "other";
   representation: number | null;
   placement: number | null;
-  representations?: { expressId: number; identifier: string; type: string; itemIds: number[] }[];
+  representations?: { expressId: number; identifier: string; type: string; itemIds: number[]; contextId?: number | null }[];
 }
 export interface IfcEdge {
   from: number; to: number; expressId: number; className: string; kind: SemanticRelationship["kind"];
@@ -66,6 +66,7 @@ export interface IfcDocument {
   units: Record<string, IfcUnit>;
   geo: IfcEntity[];
   originMeters: Vec3;
+  structuralResources?: IfcEntity[];
   resources: IfcResource[];
   parts: [number, IfcPart[]][];
   warnings: string[];

@@ -271,7 +271,7 @@ export function buildAnalyticalDataInventory({
   }
 
   const importerLimitations: string[] = [
-    "analytical-topological-derivation-deferred-v0.2",
+    "analytical-topology-supported-subset",
     "analytical-wireframe-overlay-not-generated-from-physical-meshes",
     "presence-of-analytical-entities-does-not-validate-solver-readiness",
   ];

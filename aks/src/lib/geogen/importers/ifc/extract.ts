@@ -30,6 +30,8 @@ const edgeTypes: Record<string, [string, string, IfcEdge["kind"]]> = {
   IfcRelConnectsStructuralMember: ["RelatingStructuralMember", "RelatedStructuralConnection", "connects"],
   IfcRelConnectsWithEccentricity: ["RelatingStructuralMember", "RelatedStructuralConnection", "connects"],
   IfcRelConnectsStructuralActivity: ["RelatingElement", "RelatedStructuralActivity", "connects"],
+  IfcRelConnectsStructuralElement: ["RelatingElement", "RelatedStructuralMember", "connects"],
+  IfcRelAssociatesProfileProperties: ["RelatedObjects", "RelatingProfileProperties", "reference"],
   IfcRelAssignsToProduct: ["RelatingProduct", "RelatedObjects", "group"],
   IfcRelAssignsToControl: ["RelatingControl", "RelatedObjects", "group"],
 };
@@ -38,7 +40,7 @@ const extraTypes = [
   "IFCMATERIALLAYERSETUSAGE", "IFCMATERIALCONSTITUENT", "IFCMATERIALPROFILE", "IFCMATERIALCONSTITUENTSET",
   "IFCMATERIALPROFILESET", "IFCMATERIALPROFILESETUSAGE", "IFCPROFILEDEF", "IFCCLASSIFICATION", "IFCCLASSIFICATIONREFERENCE",
   "IFCDOCUMENTINFORMATION", "IFCDOCUMENTREFERENCE", "IFCEXTERNALREFERENCE", "IFCMATERIALPROPERTIES",
-  "IFCSTRUCTURALLOAD", "IFCBOUNDARYCONDITION", "IFCOWNERHISTORY", "IFCAPPLICATION",
+  "IFCSTRUCTURALLOAD", "IFCBOUNDARYCONDITION", "IFCPROFILEPROPERTIES", "IFCOWNERHISTORY", "IFCAPPLICATION",
   "IFCPERSONANDORGANIZATION", "IFCPERSON", "IFCORGANIZATION",
   "IFCPROJECTEDCRS", "IFCCOORDINATEOPERATION", "IFCMAPCONVERSION", "IFCGEOMETRICREPRESENTATIONCONTEXT",
 ];
@@ -134,7 +136,7 @@ export function extractIfc(api: WebIfc.IfcAPI, runtime: typeof WebIfc, bytes: Ar
           entries = refs(read(representation)?.Representations).slice(0, 128).flatMap((expressId) => {
             const item = read(expressId);
             return item ? [{ expressId, identifier: label(item.RepresentationIdentifier), type: label(item.RepresentationType),
-              itemIds: refs(item.Items).slice(0, 4096) }] : [];
+              itemIds: refs(item.Items).slice(0, 4096), contextId: ref(item.ContextOfItems) }] : [];
           });
           representationsById.set(representation, entries);
         }
@@ -213,6 +215,35 @@ export function extractIfc(api: WebIfc.IfcAPI, runtime: typeof WebIfc, bytes: Ar
       const direction = trueNorth === null ? [] : attributes(read(trueNorth) ?? { expressID: trueNorth, type: 0 }).DirectionRatios;
       if (Array.isArray(direction) && direction.length) entity.attributes.TrueNorthDirection = direction;
     }
+    const structuralResources = new Map<number, IfcEntity>();
+    const structuralFields = ["Axis", "SharedPlacement", "OrientationOf2DPlane", "ConditionCoordinateSystem",
+      "ConnectionConstraint", "PlacementRelTo", "RelativePlacement", "Location", "RefDirection", "ParentContext",
+      "WorldCoordinateSystem", "VertexGeometry", "EdgeStart", "EdgeEnd", "EdgeElement", "EdgeGeometry", "Points", "Orientation",
+      "Pnt", "Dir", "Bounds", "Bound", "Polygon", "EdgeList", "FaceSurface", "Position", "BasisSurface",
+      "BasisCurve", "Trim1", "Trim2", "FirstOperand", "SecondOperand", "Segments", "ParentCurve",
+      "ConnectionGeometry", "PointOnRelatingElement", "PointOnRelatedElement"];
+    function retainStructuralResource(id: number, depth: number) {
+      if (depth > 64 || structuralResources.has(id) || structuralResources.size >= 100_000) return;
+      const row = read(id);
+      if (!row) return;
+      const className = row.constructor.name === "Object" ? api.GetNameFromTypeCode(row.type) : row.constructor.name;
+      const record: IfcEntity = { expressId: id, className, globalId: null, name: label(row.Name) || className,
+        kind: "other", representation: null, placement: null, attributes: attributes(row) };
+      debit(record);
+      structuralResources.set(id, record);
+      for (const field of structuralFields) for (const target of refs(row[field])) retainStructuralResource(target, depth + 1);
+    }
+    for (const entity of entityById.values()) {
+      if (!/^Ifc(?:Structural|RelConnectsStructural|RelConnectsWithEccentricity)/i.test(entity.className)) continue;
+      const row = read(entity.expressId);
+      for (const field of ["ObjectPlacement", ...structuralFields]) {
+        for (const target of refs(row?.[field])) retainStructuralResource(target, 0);
+      }
+      for (const { itemIds, contextId } of entity.representations ?? []) {
+        for (const id of itemIds) retainStructuralResource(id, 0);
+        if (contextId) retainStructuralResource(contextId, 0);
+      }
+    }
     const semantics = performance.now() - semanticsStart;
     const geometryStart = performance.now();
     const resources = new Map<number, IfcResource>();
@@ -289,7 +320,7 @@ export function extractIfc(api: WebIfc.IfcAPI, runtime: typeof WebIfc, bytes: Ar
 
     function collectMesh(mesh: WebIfc.FlatMesh) {
       const entity = entityById.get(mesh.expressID);
-      if (!entity || entity.className.startsWith("IfcOpening") || parts.has(mesh.expressID)) return;
+      if (!entity || /^Ifc(?:Opening|Structural)/i.test(entity.className) || parts.has(mesh.expressID)) return;
       const count = mesh.geometries.size();
       if (occurrences + count > 180_000) exceeds("ocorrências geométricas");
       occurrences += count;
@@ -337,7 +368,7 @@ export function extractIfc(api: WebIfc.IfcAPI, runtime: typeof WebIfc, bytes: Ar
       api.StreamAllMeshesWithTypes(model, [runtime.IFCSPACE], collectMesh, true);
     }
     for (const entity of entityById.values()) {
-      if (!entity.representation || parts.has(entity.expressId) || entity.className.startsWith("IfcOpening")) continue;
+      if (!entity.representation || parts.has(entity.expressId) || /^Ifc(?:Opening|Structural)/i.test(entity.className)) continue;
       if (entity.kind === "product" || entity.kind === "spatial") invalid.add(entity.expressId);
     }
     if (invalid.size) warnings.add("Algumas entidades com representação IFC não produziram geometria completa.");
@@ -345,6 +376,7 @@ export function extractIfc(api: WebIfc.IfcAPI, runtime: typeof WebIfc, bytes: Ar
       schema, sourceSchema, application, title, views, byteLength: bytes.byteLength, sourceEntities,
       entities: [...entityById.values()], edges, sets, relationshipIssues, units, geo, originMeters, resources: [...resources.values()],
       parts: [...parts], warnings: [...warnings], failedProducts: [...invalid], transferBytes, semanticBytes,
+      ...(structuralResources.size ? { structuralResources: [...structuralResources.values()] } : {}),
     };
     return { document, timings: { parsing, semantics, geometry: performance.now() - geometryStart } };
   } finally { api.CloseModel(model); }

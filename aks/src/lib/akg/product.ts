@@ -1,11 +1,11 @@
 export const product = {
   publicName: "AKS",
   fullName: "AKS — Architecture, Knowledge & Structures",
-  positioning: "Structural OpenBIM inspection and analytical preparation for IFC.",
+  positioning: "Structural modeling and OpenBIM inspection.",
   motto: "Physical precision. Analytical clarity.",
   canonicalUrl: "https://aks.fernandobragaportfolio.com.br/",
   repositoryUrl: "https://github.com/febragga/aks",
-  version: "0.1.0",
-  releaseChannel: "foundation",
+  version: "0.3.0",
+  releaseChannel: "structural-modeler",
   platform: "web",
 } as const;
