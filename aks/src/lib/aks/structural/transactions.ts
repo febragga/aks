@@ -9,6 +9,7 @@ import type {
   StructuralModel,
   StructuralNode,
   StructuralProject,
+  StructuralSection,
   StructuralSupport,
 } from "./model.ts";
 
@@ -25,6 +26,9 @@ export interface StructuralChangeSet {
   readonly membersAdded?: readonly StructuralMember[];
   readonly membersRemoved?: readonly StructuralMember[];
   readonly membersUpdated?: readonly EntityUpdate<StructuralMember>[];
+  readonly sectionsAdded?: readonly StructuralSection[];
+  readonly sectionsRemoved?: readonly StructuralSection[];
+  readonly sectionsUpdated?: readonly EntityUpdate<StructuralSection>[];
   readonly groupsAdded?: readonly StructuralGroup[];
   readonly groupsRemoved?: readonly StructuralGroup[];
   readonly groupsUpdated?: readonly EntityUpdate<StructuralGroup>[];
@@ -46,6 +50,9 @@ export function isEmptyChangeSet(change: StructuralChangeSet): boolean {
     change.membersAdded?.length ||
     change.membersRemoved?.length ||
     change.membersUpdated?.length ||
+    change.sectionsAdded?.length ||
+    change.sectionsRemoved?.length ||
+    change.sectionsUpdated?.length ||
     change.groupsAdded?.length ||
     change.groupsRemoved?.length ||
     change.groupsUpdated?.length ||
@@ -72,6 +79,9 @@ export function invertChangeSet(change: StructuralChangeSet): StructuralChangeSe
     membersAdded: change.membersRemoved?.length ? [...change.membersRemoved] : undefined,
     membersRemoved: change.membersAdded?.length ? [...change.membersAdded] : undefined,
     membersUpdated: invertUpdates(change.membersUpdated),
+    sectionsAdded: change.sectionsRemoved,
+    sectionsRemoved: change.sectionsAdded,
+    sectionsUpdated: invertUpdates(change.sectionsUpdated),
     groupsAdded: change.groupsRemoved?.length ? [...change.groupsRemoved] : undefined,
     groupsRemoved: change.groupsAdded?.length ? [...change.groupsAdded] : undefined,
     groupsUpdated: invertUpdates(change.groupsUpdated),
@@ -175,6 +185,7 @@ export function applyModelChangeSet(model: StructuralModel, change: StructuralCh
     ...model,
     nodes: nextNodes,
     members: nextMembers,
+    sections: patchCollection(model.sections, change.sectionsAdded, change.sectionsRemoved, change.sectionsUpdated),
     supports: nextSupports,
     loads: nextLoads,
     releases: nextReleases,
@@ -232,6 +243,7 @@ export function computeModelChangeSet(before: StructuralModel, after: Structural
 
   const nodes = diffById(before.nodes, after.nodes);
   const members = diffById(before.members, after.members);
+  const sections = diffById(before.sections, after.sections);
   const groups = diffById(before.groups ?? [], after.groups ?? []);
   const supports = diffById(before.supports, after.supports);
   const loads = diffById(before.loads, after.loads);
@@ -270,6 +282,9 @@ export function computeModelChangeSet(before: StructuralModel, after: Structural
     membersAdded: members.added,
     membersRemoved: members.removed,
     membersUpdated: members.updated,
+    sectionsAdded: sections.added,
+    sectionsRemoved: sections.removed,
+    sectionsUpdated: sections.updated,
     groupsAdded: groups.added,
     groupsRemoved: groups.removed,
     groupsUpdated: groups.updated,

@@ -5,7 +5,6 @@ import {
   dot,
   finiteVector,
   lerp,
-  memberGeometry,
   normalized,
   projectPointOnSegment,
   reflectPointAcrossPlane,
@@ -22,15 +21,18 @@ import {
   type EntityModification,
   type MemberType,
   type Provenance,
+  type SectionDefinition,
   type StructuralDiagnostic,
   type StructuralGroup,
   type StructuralMember,
   type StructuralModel,
   type StructuralNode,
   type StructuralProject,
+  type StructuralSection,
   type Vector,
 } from "./model.ts";
 import { structuralQuery } from "./query.ts";
+import { evaluateSection, hasSectionGeometry } from "./sections/engine.ts";
 import {
   computeModelChangeSet,
   type StructuralChangeSet,
@@ -93,6 +95,14 @@ export interface PolylinePointInput {
 }
 
 export type StructuralCommand =
+  | { readonly type: "create-section"; readonly section: StructuralSection }
+  | { readonly type: "update-section"; readonly id: string; readonly label: string; readonly definition?: SectionDefinition;
+      readonly customGeometry?: Pick<StructuralSection, "customImport" | "insertionM"> & { readonly geometry: NonNullable<StructuralSection["geometry"]> };
+      readonly expectedRevision: number }
+  | { readonly type: "duplicate-section"; readonly id: string; readonly newId: string; readonly label: string }
+  | { readonly type: "delete-section"; readonly id: string; readonly replacementId?: string }
+  | { readonly type: "assign-section"; readonly memberIds: readonly string[]; readonly sectionId?: string }
+  | { readonly type: "rotate-section"; readonly memberIds: readonly string[]; readonly radians: number }
   | { readonly type: "create-node"; readonly id: string; readonly position: Vector; readonly label: string }
   | { readonly type: "update-node"; readonly id: string; readonly position: Vector }
   | {
@@ -102,12 +112,14 @@ export type StructuralCommand =
       readonly endNodeId: string;
       readonly label: string;
       readonly memberType?: MemberType;
+      readonly sectionId?: string;
     }
   | {
       readonly type: "create-polyline";
       readonly points: readonly PolylinePointInput[];
       readonly closed?: boolean;
       readonly memberType?: MemberType;
+      readonly sectionId?: string;
     }
   | { readonly type: "delete-node" | "delete-member"; readonly id: string }
   | {
@@ -206,6 +218,7 @@ export type StructuralCommand =
   | {
       readonly type: "generate-structure";
       readonly spec: GeneratorSpec;
+      readonly sectionId?: string;
     };
 
 export type CommandError =
@@ -224,7 +237,8 @@ export type CommandError =
   | "non-transferable-property"
   | "conflicting-boundary-condition"
   | "merge-creates-degenerate-member"
-  | "not-modified";
+  | "not-modified"
+  | "stale-section";
 
 export type CommandResult =
   | { readonly project: StructuralProject; readonly error?: never }
@@ -309,7 +323,18 @@ function recordIfcMemberModification(
   originalMember: StructuralMember,
   reason: string
 ) {
-  if (!isIfcProvenance(originalMember.provenance) || modifications.has(originalMember.id)) return;
+  if (!isIfcProvenance(originalMember.provenance)) return;
+  const earlier = modifications.get(originalMember.id);
+  if (earlier?.original.sectionAssignment) return;
+  const sectionAssignment = {
+    ...(originalMember.sectionId !== undefined && { sectionId: originalMember.sectionId }),
+    ...(originalMember.sectionRotationRad !== undefined && { rotationRad: originalMember.sectionRotationRad }),
+    ...(originalMember.sectionReflected !== undefined && { reflected: originalMember.sectionReflected }),
+  };
+  if (earlier) {
+    modifications.set(originalMember.id, { ...earlier, original: { ...earlier.original, sectionAssignment } });
+    return;
+  }
   modifications.set(originalMember.id, {
     entityId: originalMember.id,
     kind: "member",
@@ -320,6 +345,7 @@ function recordIfcMemberModification(
       type: originalMember.type,
       referenceZ: originalMember.referenceZ ? [...originalMember.referenceZ] : undefined,
       rollRad: originalMember.rollRad,
+      sectionAssignment,
     },
     modifiedAt: new Date().toISOString(),
     reason,
@@ -450,6 +476,11 @@ export function executeStructuralCommand(
     (model.modifications ?? []).map((mod) => [mod.entityId, mod])
   );
   const diagnostics: StructuralDiagnostic[] = [];
+  if ((command.type === "create-member" || command.type === "create-polyline" || command.type === "generate-structure")
+    && command.sectionId) {
+    const section = query.getSection(command.sectionId);
+    if (!section || !hasSectionGeometry(evaluateSection(section))) return { ok: false, error: "invalid-parameters", diagnostics };
+  }
 
   const withModifications = (base: StructuralModel): StructuralModel => {
     const mods = [...modifications.values()];
@@ -462,6 +493,77 @@ export function executeStructuralCommand(
   };
 
   switch (command.type) {
+    case "create-section":
+    case "update-section":
+    case "duplicate-section": {
+      const existing = command.type !== "create-section" ? query.getSection(command.id) : undefined;
+      if (command.type !== "create-section" && !existing) return { ok: false, error: "missing-entity", diagnostics };
+      let section: StructuralSection;
+      if (command.type === "create-section") {
+        section = { ...command.section, label: command.section.label.trim(), revision: 1 };
+      } else if (command.type === "duplicate-section") {
+        section = { ...existing!, id: command.newId, label: command.label.trim(), revision: 1 };
+        if (existing!.category === "ifc") {
+          section = { ...section, category: "custom", useSourceOrigin: true,
+            provenance: { ...section.provenance, method: "copy-from-ifc-profile" } };
+        }
+      } else {
+        if ((existing!.revision ?? 0) !== command.expectedRevision) return { ok: false, error: "stale-section", diagnostics };
+        if (!Number.isSafeInteger(command.expectedRevision + 1)) return { ok: false, error: "invalid-parameters", diagnostics };
+        if (command.definition && existing!.category !== "parametric") return { ok: false, error: "read-only", diagnostics };
+        if (command.customGeometry && existing!.category !== "custom") return { ok: false, error: "read-only", diagnostics };
+        section = { ...existing!, label: command.label.trim(), revision: command.expectedRevision + 1,
+          ...(command.definition ? { definition: command.definition, profileType: command.definition.family } : {}) };
+        if (command.customGeometry) {
+          section = { ...section, ...command.customGeometry, definition: undefined, dimensionsM: undefined, attributes: undefined,
+            placement: undefined, useSourceOrigin: undefined, properties: undefined, catalog: undefined,
+            profileType: command.customGeometry.customImport ? "DXF" : undefined,
+            provenance: command.customGeometry.customImport ? { origin: "cad", method: "dxf-ascii-planar" } : userProvenance };
+        }
+      }
+      const adding = command.type !== "update-section";
+      if (adding && (!section.id.trim() || usedIds.has(section.id))) return { ok: false, error: "duplicate-id", diagnostics };
+      if (!section.label || ((command.type === "create-section" || command.type === "update-section" && (command.definition || command.customGeometry))
+        && !hasSectionGeometry(evaluateSection(section)))) return { ok: false, error: "invalid-parameters", diagnostics };
+      const sections = adding ? [...model.sections, section] : model.sections.map((entry) => entry.id === section.id ? section : entry);
+      return finalizeModel(project, model, { ...model, sections }, command.type, command.type, { label: section.label },
+        adding ? [section.id] : [], [section.id, ...query.getSectionMembers(section.id).map(({ id }) => id)], diagnostics);
+    }
+    case "delete-section":
+    case "assign-section":
+    case "rotate-section": {
+      const deleting = command.type === "delete-section";
+      const section = deleting ? query.getSection(command.id) : undefined;
+      if (deleting && !section) return { ok: false, error: "missing-entity", diagnostics };
+      const replacementId = deleting ? command.replacementId : command.type === "assign-section" ? command.sectionId : undefined;
+      if (replacementId !== undefined && (!query.getSection(replacementId) || replacementId === section?.id)) {
+        return { ok: false, error: "invalid-parameters", diagnostics };
+      }
+      const targetIds = new Set(deleting ? query.getSectionMembers(command.id).map(({ id }) => id) : command.memberIds);
+      if (deleting && (!replacementId && targetIds.size || model.modifications?.some((mod) => mod.original.sectionAssignment?.sectionId === section?.id)
+        || replacementId && [...targetIds].some((id) => isIfcProvenance(query.getMember(id)!.provenance)))) {
+        return { ok: false, error: "has-dependencies", diagnostics };
+      }
+      if (!deleting && !targetIds.size) return { ok: false, error: "empty-selection", diagnostics };
+      if ([...targetIds].some((id) => !query.getMember(id))) return { ok: false, error: "missing-entity", diagnostics };
+      if (command.type === "rotate-section" && (!Number.isFinite(command.radians)
+        || [...targetIds].some((id) => !query.getMemberSection(id)))) return { ok: false, error: "invalid-parameters", diagnostics };
+      if (replacementId && !hasSectionGeometry(evaluateSection(query.getSection(replacementId)!))) {
+        return { ok: false, error: "invalid-parameters", diagnostics };
+      }
+      const members = targetIds.size ? model.members.map((member) => {
+        if (!targetIds.has(member.id)) return member;
+        const rotation = command.type === "rotate-section" ? command.radians % (2 * Math.PI) : undefined;
+        if (rotation === undefined ? member.sectionId === replacementId : (member.sectionRotationRad ?? 0) === rotation) return member;
+        recordIfcMemberModification(modifications, member, command.type);
+        return rotation === undefined
+          ? { ...member, sectionId: replacementId }
+          : { ...member, sectionRotationRad: rotation };
+      }) : model.members;
+      const sections = deleting ? model.sections.filter((entry) => entry.id !== command.id) : model.sections;
+      return finalizeModel(project, model, withModifications({ ...model, sections, members }), command.type, command.type, undefined,
+        [], deleting ? [command.id, ...targetIds] : [...targetIds], diagnostics);
+    }
     case "create-node": {
       if (!finiteVector(command.position)) return { ok: false, error: "invalid-position", diagnostics: [] };
       if (!command.id.trim() || !command.label.trim() || usedIds.has(command.id)) {
@@ -557,6 +659,7 @@ export function executeStructuralCommand(
         startNodeId: start.id,
         endNodeId: end.id,
         type: command.memberType ?? "generic",
+        ...(command.sectionId && { sectionId: command.sectionId }),
         provenance: userProvenance,
       };
       const after: StructuralModel = { ...model, members: [...model.members, newMember] };
@@ -609,6 +712,7 @@ export function executeStructuralCommand(
           startNodeId: sId,
           endNodeId: eId,
           type: command.memberType ?? "generic",
+          ...(command.sectionId && { sectionId: command.sectionId }),
           provenance: userProvenance,
         });
       }
@@ -818,11 +922,13 @@ export function executeStructuralCommand(
         const fullyRotated =
           selectedMemberIds.has(member.id) ||
           (nodeIds.has(member.startNodeId) && nodeIds.has(member.endNodeId));
-        if (!fullyRotated || !member.referenceZ) return member;
+        const reference = member.referenceZ ?? (member.sectionId ? query.getMemberFrame(member.id)?.z : undefined);
+        if (!fullyRotated || !reference) return member;
         recordIfcMemberModification(modifications, member, "rotate");
         return {
           ...member,
-          referenceZ: rotateVectorAroundAxis(member.referenceZ, axisUnit, command.angleRad),
+          referenceZ: rotateVectorAroundAxis(reference, axisUnit, command.angleRad),
+          rollRad: member.referenceZ ? member.rollRad : undefined,
         };
       });
 
@@ -874,23 +980,14 @@ export function executeStructuralCommand(
         }
       }
 
-      const reflectMemberOrientation = (
-        member: StructuralMember,
-        newStartPos: Vector,
-        newEndPos: Vector
-      ): Pick<StructuralMember, "referenceZ" | "rollRad"> => {
-        // Mirroring is an improper orthogonal reflection (det = -1).
-        // To guarantee a valid right-handed orthonormal local frame (x, y, z) on the mirrored member:
-        // reflect referenceZ if present, invert rollRad to preserve mirrored cross-section orientation,
-        // and verify memberGeometry produces a valid right-handed basis.
-        const reflectedRef = member.referenceZ
-          ? reflectVectorAcrossPlane(member.referenceZ, normalUnit)
-          : undefined;
-        const mirroredRoll = member.rollRad !== undefined ? -member.rollRad : undefined;
-        const geom = memberGeometry(newStartPos, newEndPos, reflectedRef, mirroredRoll ?? 0, tol);
+      const reflectMemberOrientation = (member: StructuralMember) => {
+        // Reflect the already-rolled z axis. Rebuilding a right-handed basis reverses the reflected y axis.
+        const originalZ = query.getMemberFrame(member.id)?.z;
         return {
-          referenceZ: geom.frame ? geom.frame.z : reflectedRef,
-          rollRad: mirroredRoll,
+          referenceZ: originalZ && reflectVectorAcrossPlane(originalZ, normalUnit),
+          rollRad: undefined,
+          sectionRotationRad: member.sectionRotationRad === undefined ? undefined : -member.sectionRotationRad,
+          sectionReflected: member.sectionId ? !member.sectionReflected : undefined,
         };
       };
 
@@ -923,15 +1020,13 @@ export function executeStructuralCommand(
           const ePos = posById.get(eId)!;
           const len = distance(sPos, ePos);
           if (!Number.isFinite(len) || len <= tol) return { ok: false, error: "short-member", diagnostics };
-          const orient = reflectMemberOrientation(member, sPos, ePos);
           addedMembers.push({
             ...member,
             id: makeUniqueId(usedIds),
             label: nextSequentialLabel("M", usedMemberLabels, model.members.length + addedMembers.length + 1),
             startNodeId: sId,
             endNodeId: eId,
-            referenceZ: orient.referenceZ,
-            rollRad: orient.rollRad,
+            ...reflectMemberOrientation(member),
             provenance: copyProvenance(member.provenance),
           });
         }
@@ -952,14 +1047,10 @@ export function executeStructuralCommand(
           recordIfcNodeModification(modifications, node, "mirror");
           return { ...node, position: reflectPointAcrossPlane(node.position, command.planeOrigin, normalUnit) };
         });
-        const posById = new Map(nextNodes.map((n) => [n.id, n.position]));
         const nextMembers = model.members.map((member) => {
           if (!nodeIds.has(member.startNodeId) || !nodeIds.has(member.endNodeId)) return member;
           recordIfcMemberModification(modifications, member, "mirror");
-          const sPos = posById.get(member.startNodeId)!;
-          const ePos = posById.get(member.endNodeId)!;
-          const orient = reflectMemberOrientation(member, sPos, ePos);
-          return { ...member, referenceZ: orient.referenceZ, rollRad: orient.rollRad };
+          return { ...member, ...reflectMemberOrientation(member) };
         });
 
         if (!validateModelLengths(nextNodes, nextMembers, tol)) {
@@ -1091,13 +1182,15 @@ export function executeStructuralCommand(
         }
         for (const member of sourceMembers) {
           const newId = makeUniqueId(usedIds);
+          const reference = member.referenceZ ?? (member.sectionId && tf.mapVec ? query.getMemberFrame(member.id)?.z : undefined);
           addedMembers.push({
             ...member,
             id: newId,
             label: nextSequentialLabel("M", usedMemberLabels, model.members.length + addedMembers.length + 1),
             startNodeId: nodeMap.get(member.startNodeId)!,
             endNodeId: nodeMap.get(member.endNodeId)!,
-            referenceZ: member.referenceZ && tf.mapVec ? tf.mapVec(member.referenceZ) : member.referenceZ,
+            referenceZ: reference && tf.mapVec ? tf.mapVec(reference) : reference,
+            rollRad: reference && !member.referenceZ ? undefined : member.rollRad,
             provenance: copyProvenance(member.provenance),
           });
         }
@@ -1199,6 +1292,8 @@ export function executeStructuralCommand(
           referenceZ: member.referenceZ,
           rollRad: member.rollRad,
           sectionId: member.sectionId,
+          sectionRotationRad: member.sectionRotationRad,
+          sectionReflected: member.sectionReflected,
           materialId: member.materialId,
           provenance: isIfcProvenance(member.provenance)
             ? { origin: "user", method: "split-from-ifc-derived", references: member.provenance.references }
@@ -1594,6 +1689,11 @@ export function executeStructuralCommand(
                 type: mod.original.type ?? m.type,
                 referenceZ: mod.original.referenceZ,
                 rollRad: mod.original.rollRad,
+                ...(mod.original.sectionAssignment ? {
+                  sectionId: mod.original.sectionAssignment.sectionId,
+                  sectionRotationRad: mod.original.sectionAssignment.rotationRad,
+                  sectionReflected: mod.original.sectionAssignment.reflected,
+                } : {}),
               }
             : m
         );
@@ -1628,7 +1728,7 @@ export function executeStructuralCommand(
       const after: StructuralModel = {
         ...model,
         nodes: [...model.nodes, ...generated.nodes],
-        members: [...model.members, ...generated.members],
+        members: [...model.members, ...(command.sectionId ? generated.members.map((member) => ({ ...member, sectionId: command.sectionId })) : generated.members)],
       };
       const createdIds = [...generated.nodes.map((n) => n.id), ...generated.members.map((m) => m.id)];
       return finalizeModel(

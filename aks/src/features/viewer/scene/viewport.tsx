@@ -49,6 +49,7 @@ import {
   structuralHighlightMany,
 } from "./structural-layer";
 import { modelDirection, modelPosition, viewPosition, type StructuralScene, type StructuralViewOptions } from "./structural-scene";
+import { buildPhysicalSectionsLayer } from "./physical-sections-layer";
 import { intersectRayWithCPlane, type ConstructionPlane } from "../../../lib/aks/structural/cplane";
 import type { PreviewOverlayData } from "../../../lib/aks/structural/interaction";
 import type { StructuralGridSettings, Vector } from "../../../lib/aks/structural/model";
@@ -61,6 +62,8 @@ interface AnalyticalView {
   selectedIds?: readonly string[];
   hoveredId: string | null;
   diagnosticId: string | null;
+  physical?: boolean;
+  overlay?: boolean;
   cplane?: ConstructionPlane;
   grid?: StructuralGridSettings;
   preview?: PreviewOverlayData | null;
@@ -177,6 +180,7 @@ function SceneController({
   acceptCommand,
   analytical,
   analyticalLayer,
+  physicalLayer,
 }: {
   scenePackage: LoadedScenePackage;
   restBounds: Box3;
@@ -194,6 +198,7 @@ function SceneController({
   acceptCommand: (command: CameraCommand) => boolean;
   analytical?: AnalyticalView;
   analyticalLayer?: ReturnType<typeof buildStructuralLayer>;
+  physicalLayer?: ReturnType<typeof buildPhysicalSectionsLayer>;
 }) {
   const { gl, scene: rootScene, invalidate } = useThree();
   const sphere = useMemo(() => restBounds.getBoundingSphere(new Sphere()), [restBounds]);
@@ -202,8 +207,8 @@ function SceneController({
   const inspector = useRef<InspectionScene | null>(null);
   const sceneDisplayRef = useRef<SceneDisplay | null>(null);
   const motion = useCallback(() => ({ moving: false, pose: "rest" }), []);
-  const analyticalRef = useRef({ analytical, analyticalLayer });
-  const cameraOptions = useMemo(() => ({ analytical: () => Boolean(analyticalRef.current.analytical) }), []);
+  const analyticalRef = useRef({ analytical, analyticalLayer, physicalLayer });
+  const cameraOptions = useMemo(() => ({ analytical: () => Boolean(analyticalRef.current.analytical && !analyticalRef.current.analytical.physical) }), []);
   const cameras = useViewportCameras(sphere, onContextLost, onDraw, inspector, motion, cameraOptions);
   const workspace = useViewerStore((state) => state.workspace);
   const bimColors = useViewerStore((state) => state.bimColors);
@@ -215,9 +220,9 @@ function SceneController({
   const visibilityRef = useRef({ hiddenIds, isolatedIds });
 
   useLayoutEffect(() => {
-    analyticalRef.current = { analytical, analyticalLayer };
+    analyticalRef.current = { analytical, analyticalLayer, physicalLayer };
     invalidate();
-  }, [analytical, analyticalLayer, invalidate]);
+  }, [analytical, analyticalLayer, physicalLayer, invalidate]);
 
   useEffect(() => {
     callbacksRef.current = { onSelect, onHover, onContextMenu, multiSelectMode };
@@ -435,7 +440,8 @@ function SceneController({
           return null;
         }
         const height = usePresentation.getState().access?.pose(hitRegion.slot)?.height ?? 1;
-        return analyticalRef.current.analyticalLayer?.pick(raycaster, hitRegion.width, hitRegion.height, height / hitRegion.height) ?? null;
+        return analyticalRef.current.physicalLayer?.pick(raycaster)
+          ?? analyticalRef.current.analyticalLayer?.pick(raycaster, hitRegion.width, hitRegion.height, height / hitRegion.height) ?? null;
       }
       const started = performance.now();
       const tool = useInspection.getState().tool;
@@ -830,14 +836,15 @@ export default function Viewport({
     };
   }, [settings.mode, settings.background]);
 
+  const nodesAndLines = Boolean(analytical && !analytical.physical);
   const effectiveAxesTheme: SpatialTheme =
-    !analytical && settings.mode === "blueprint"
+    !nodesAndLines && settings.mode === "blueprint"
       ? "blueprint"
-      : !analytical && settings.mode === "mono"
+      : !nodesAndLines && settings.mode === "mono"
         ? "light"
-        : !analytical && settings.background === "dark"
+        : !nodesAndLines && settings.background === "dark"
           ? "dark"
-          : !analytical && settings.background === "white"
+          : !nodesAndLines && settings.background === "white"
             ? "light"
             : spatialTheme;
   const data = analytical?.data, options = analytical?.options;
@@ -848,7 +855,17 @@ export default function Viewport({
   const analyticalPreview = analytical?.preview;
   const showReferences = options?.references;
   const dark = effectiveAxesTheme !== "light";
-  const analyticalLayer = useMemo(() => data && options ? buildStructuralLayer(data, options, dark) : undefined, [data, options, dark]);
+  const physical = analytical?.physical;
+  const overlay = analytical?.overlay;
+  const surface = profile.surface;
+  const physicalColor = profile.material?.color ?? (dark ? "#c3aeb1" : "#85686d");
+  const physicalLayer = useMemo(() => physical && data && options ? buildPhysicalSectionsLayer(data, options, {
+    color: physicalColor, dark, wireframe: surface === "wireframe", unlit: surface === "mono",
+    opacity: surface === "xray" ? .32 : overlay ? .58 : 1,
+  }) : undefined, [physical, data, options, physicalColor, dark, surface, overlay]);
+  useEffect(() => () => physicalLayer?.dispose(), [physicalLayer]);
+  const analyticalLayer = useMemo(() => data && options ? buildStructuralLayer(data, options, dark, physicalLayer?.missing) : undefined,
+    [data, options, dark, physicalLayer]);
   useEffect(() => () => analyticalLayer?.dispose(), [analyticalLayer]);
   const selectedIdsAnalytical = useMemo(
     () => analyticalSelectedIds ?? (analyticalSelectedId ? [analyticalSelectedId] : []),
@@ -893,7 +910,7 @@ export default function Viewport({
     [sphere, gridPrimary, gridSecondary]
   );
   useEffect(() => () => grid.dispose(), [grid]);
-  const showGrid = analytical ? Boolean(options?.references) : settings.grid || Boolean(settings.mode === "blueprint" && profile.grid?.defaultVisible);
+  const showGrid = nodesAndLines ? Boolean(options?.references) : settings.grid || Boolean(settings.mode === "blueprint" && profile.grid?.defaultVisible);
   const span = Math.max(sphere.radius * 5, 0.00001);
   const lightTarget = useMemo(() => {
     const target = new Object3D();
@@ -912,11 +929,12 @@ export default function Viewport({
         aria-label={ariaLabel}
       >
         <ObservePerformance key={scenePackage.model.scene.uuid} />
-        {!analytical && <ViewportLighting target={lightTarget} sphere={sphere} span={span} />}
+        {!nodesAndLines && <ViewportLighting target={lightTarget} sphere={sphere} span={span} />}
         <primitive object={lightTarget} />
-        <primitive object={scenePackage.model.scene} visible={!analytical} />
+        <primitive object={scenePackage.model.scene} visible={!analytical || analytical.overlay} />
         {cplaneGridLayer && <primitive object={cplaneGridLayer.group} />}
         {analyticalLayer && <primitive object={analyticalLayer.group} />}
+        {physicalLayer && <primitive object={physicalLayer.group} />}
         {diagnosticMarker && <primitive object={diagnosticMarker.object} />}
         {hover && <primitive object={hover.object} />}
         {highlight && <primitive object={highlight.object} />}
@@ -960,6 +978,7 @@ export default function Viewport({
           onContextLost={onContextLost}
           analytical={analytical}
           analyticalLayer={analyticalLayer}
+          physicalLayer={physicalLayer}
         />
       </Canvas>
     </RenderBoundary>

@@ -1,4 +1,5 @@
 import { distance, finiteVector, memberGeometry } from "./geometry.ts";
+import { evaluateSection, hasSectionGeometry } from "./sections/engine.ts";
 import { geometryToleranceM, type Entity, type PhysicalAssociation, type StructuralDiagnostic, type StructuralMember, type StructuralModel, type Vector } from "./model.ts";
 
 export const entityCollections = ["nodes", "members", "surfaces", "sections", "materials", "connections", "supports",
@@ -16,6 +17,7 @@ export function structuralQuery(model: StructuralModel, toleranceM = geometryTol
   const entities = new Map<string, Entity>();
   for (const kind of entityCollections) for (const entity of model[kind]) entities.set(entity.id, entity);
   const adjacency = new Map(model.nodes.map((node) => [node.id, [] as StructuralMember[]]));
+  const sectionMembers = new Map<string, StructuralMember[]>();
   const geometry = new Map<string, ReturnType<typeof memberGeometry>>();
   const physical = new Map<string, PhysicalAssociation[]>();
   const analytical = new Map<string, PhysicalAssociation[]>();
@@ -24,6 +26,7 @@ export function structuralQuery(model: StructuralModel, toleranceM = geometryTol
     append(analytical, JSON.stringify([association.physical.sourceId, association.physical.expressId]), association);
   }
   for (const member of model.members) {
+    if (member.sectionId) append(sectionMembers, member.sectionId, member);
     adjacency.get(member.startNodeId)?.push(member);
     if (member.endNodeId !== member.startNodeId) adjacency.get(member.endNodeId)?.push(member);
     const start = nodes.get(member.startNodeId), end = nodes.get(member.endNodeId);
@@ -108,9 +111,24 @@ export function structuralQuery(model: StructuralModel, toleranceM = geometryTol
       const section = member.sectionId && sections.get(member.sectionId);
       const material = member.materialId && materials.get(member.materialId);
       if (!section) report(member.sectionId ? "invalid-reference" : "missing-section", member.sectionId ? "integrity" : "readiness", member.sectionId ? "error" : "info", member);
-      else if (!section.properties?.areaM2) report("missing-section-properties", "readiness", "info", member, [section.id]);
+      else if (!section.properties?.areaM2 && !hasSectionGeometry(evaluateSection(section))) {
+        report("missing-section-properties", "readiness", "info", member, [section.id]);
+      }
+      if (member.sectionRotationRad !== undefined && !Number.isFinite(member.sectionRotationRad)) {
+        report("invalid-section-orientation", "integrity", "error", member);
+      }
       if (!material) report(member.materialId ? "invalid-reference" : "missing-material", member.materialId ? "integrity" : "readiness", member.materialId ? "error" : "info", member);
       else if (!material.elastic?.ePa) report("missing-material-properties", "readiness", "info", member, [material.id]);
+    }
+    for (const section of model.sections) {
+      const evaluation = evaluateSection(section);
+      if (evaluation.status === "unsupported" || evaluation.status === "incomplete") {
+        report("unsupported-section-geometry", "geometry", "info", section, [evaluation.issue]);
+      } else if (evaluation.status === "invalid") {
+        report("invalid-section-geometry", "geometry", "error", section, [evaluation.issue]);
+      } else if (evaluation.status === "partial" && evaluation.declared.torsion.value === null) {
+        report("missing-section-torsion", "readiness", "info", section);
+      }
     }
     for (const mod of model.modifications ?? []) {
       const entity = entities.get(mod.entityId);
@@ -133,6 +151,8 @@ export function structuralQuery(model: StructuralModel, toleranceM = geometryTol
     getMemberLength: (id: string) => geometry.get(id)?.lengthM,
     getMemberFrame: (id: string) => geometry.get(id)?.frame,
     getMemberSection: (id: string) => sections.get(members.get(id)?.sectionId ?? ""),
+    getSection: (id: string) => sections.get(id),
+    getSectionMembers: (id: string): readonly StructuralMember[] => sectionMembers.get(id) ?? [],
     getMemberMaterial: (id: string) => materials.get(members.get(id)?.materialId ?? ""),
     getSourceReferences: (id: string) => entities.get(id)?.provenance.references ?? [],
     getPhysicalAssociations: (id: string): readonly PhysicalAssociation[] => physical.get(id) ?? [],

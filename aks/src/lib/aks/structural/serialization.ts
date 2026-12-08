@@ -1,11 +1,14 @@
-import type { StructuralProject } from "./model.ts";
+import type { StructuralProject, StructuralSection } from "./model.ts";
 import { entityCollections } from "./query.ts";
+import { sectionFamilies } from "./sections/geometry.ts";
 
 type Check = (value: unknown) => boolean;
 const string: Check = (v) => typeof v === "string";
 const id: Check = (v) => typeof v === "string" && v.trim().length > 0;
 const numeric: Check = (v) => typeof v === "number" && Number.isFinite(v);
 const positive: Check = (v) => numeric(v) && (v as number) > 0;
+const nonnegative: Check = (v) => numeric(v) && (v as number) >= 0;
+const count: Check = (v) => Number.isSafeInteger(v) && nonnegative(v);
 const express: Check = (v) => Number.isSafeInteger(v) && positive(v);
 const choices = (...options: readonly unknown[]): Check => (v) => options.includes(v);
 const either = (...checks: Check[]): Check => (v) => checks.some((check) => check(v));
@@ -54,6 +57,7 @@ const diagnostic = shape({
     "unknown-length-unit", "unsupported-representation", "unsupported-record", "unresolved-connection", "unassigned-items",
     "ambiguous-assignment", "ambiguous-property", "physical-only", "partial-conditions",
     "modified-from-ifc", "non-transferable-property", "conflicting-boundary-condition",
+    "invalid-section-geometry", "unsupported-section-geometry", "missing-section-torsion", "invalid-section-orientation",
     "affected-adjacent-members", "apparent-crossing-rejected"),
   category: choices("integrity", "geometry", "import", "readiness", "authoring"), severity: choices("error", "warning", "info"),
   entityId: optional(id), evidence: optional(list(either(string, numeric))), provenance,
@@ -73,6 +77,7 @@ const snapshotSchema = shape({
   type: optional(memberType),
   referenceZ: optional(vector),
   rollRad: optional(numeric),
+  sectionAssignment: optional(shape({ sectionId: optional(id), rotationRad: optional(numeric), reflected: optional(choices(true, false)) })),
 });
 const modificationSchema = shape({
   entityId: id,
@@ -103,17 +108,43 @@ const modelingSchema = shape({
   grid: optional(gridSchema),
   polarIncrementDeg: optional(positive),
 });
+const dxfMetadata = shape({
+  format: choices("dxf"), fileName: (v) => typeof v === "string" && /^[^/\\\u0000-\u001f]{1,255}$/.test(v),
+  sha256: optional((v) => typeof v === "string" && /^[0-9a-f]{64}$/.test(v)),
+  version: optional(string), declaredUnitCode: optional(Number.isSafeInteger),
+  confirmedUnit: choices("mm", "cm", "m", "in", "ft"), metersPerUnit: positive,
+  originWcsM: vector, yAxisWcs: vector, zAxisWcs: vector, planarDeviationM: nonnegative,
+  planarityToleranceM: positive, coincidenceToleranceM: positive, sourceEntityCount: count, unsupportedEntityCount: count,
+  selectedLayers: list(string), selectedEntityIds: list(id), regionIndex: optional(count),
+  duplicateSegmentsRemoved: count, degenerateSegmentsRemoved: count, maxCoincidenceShiftM: nonnegative,
+  advancedProperties: choices("unavailable"),
+  repairs: list(shape({ ends: (v) => Array.isArray(v) && v.length === 2 && v.every(point), midpoint: point, distanceM: positive })),
+  curves: list(shape({ entityId: id, kind: choices("ARC", "CIRCLE", "bulge"), centerM: vector, radiusM: positive, normal: vector,
+    startDirection: vector, sweepRad: numeric, chordDeviationM: nonnegative })),
+});
+const sectionSchema = shape({ ...entity, category: choices("ifc", "parametric", "catalog", "custom"), profileType: optional(string),
+  dimensionsM: optional(record(numeric)), geometry: optional(shape({ outer: list(list(point)), holes: list(list(point)),
+    toleranceM: positive, referenceOriginM: optional(point), approximated: optional(choices(true, false)), maxChordDeviationM: optional(nonnegative) })),
+  properties: optional(sectionProps), attributes: optional(attributes),
+  definition: optional(shape({ family: choices(...sectionFamilies), dimensionsM: record(numeric) })),
+  placement: optional(shape({ originM: point, rotationRad: numeric })), revision: optional(express),
+  useSourceOrigin: optional(choices(true, false)), insertionM: optional(point), customImport: optional(dxfMetadata),
+  catalog: optional(shape({ id, source: id, edition: id, url: id, region: id, originalUnits: id, license: id })) });
+
+export function isSectionDocument(value: unknown): value is StructuralSection {
+  return sectionSchema(value);
+}
+
 const model = shape({
   ...entity,
   nodes: list(shape({ ...entity, position: vector })),
   members: list(shape({ ...entity, startNodeId: id, endNodeId: id, type: memberType, declaredType: optional(string),
     referenceZ: optional(vector), rollRad: optional(numeric), sectionId: optional(id), materialId: optional(id),
+    sectionRotationRad: optional(numeric), sectionReflected: optional(choices(true, false)),
     endOffsetsM: optional(shape({ start: optional(vector), end: optional(vector) })) })),
   surfaces: list(shape({ ...entity, type: choices("surface", "plate", "shell", "membrane"), contoursM: optional(list(list(vector))),
     placement: optional(frame), attributes: optional(attributes) })),
-  sections: list(shape({ ...entity, category: choices("ifc", "parametric", "catalog", "custom"), profileType: optional(string),
-    dimensionsM: optional(record(numeric)), geometry: optional(shape({ outer: list(list(point)), holes: list(list(point)), toleranceM: positive })),
-    properties: optional(sectionProps), attributes: optional(attributes) })),
+  sections: list(sectionSchema),
   materials: list(shape({ ...entity, category: optional(string), constitutiveModel: optional(string),
     elastic: optional(shape({ ePa: optional(numeric), gPa: optional(numeric), poisson: optional(numeric) })),
     strength: optional(shape({ compressionPa: optional(numeric), tensionPa: optional(numeric), yieldPa: optional(numeric) })),
@@ -178,7 +209,8 @@ function referencesAreValid(project: StructuralProject) {
       if (group.entityIds.some((eid) => !local.has(eid))) return false;
     }
     for (const mod of model.modifications ?? []) {
-      if (!local.has(mod.entityId)) return false;
+      const sectionId = mod.original.sectionAssignment?.sectionId;
+      if (!local.has(mod.entityId) || (sectionId && local.get(sectionId) !== "sections")) return false;
     }
   }
   return true;

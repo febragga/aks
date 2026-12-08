@@ -2,6 +2,7 @@ import type { IfcSceneInfo } from "../../geogen/importers/ifc/scene.ts";
 import type { IfcEntity, IfcUnit } from "../../geogen/importers/ifc/types.ts";
 import { distance, memberGeometry, transformDirection } from "./geometry.ts";
 import { ifcClass, ifcGeometry, stepId, stepIds } from "./ifc-geometry.ts";
+import { interpretIfcProfile } from "./sections/ifc-profile.ts";
 import {
   emptyStructuralModel, geometryToleranceM, importedId, type DofCondition, type DofConditions, type Entity,
   type DeclaredValue, type Provenance, type SourceReference, type StructuralDiagnostic, type StructuralLoad, type StructuralMaterial,
@@ -51,7 +52,7 @@ export function structuralProjectFromIfc(ifc: IfcInput, options: {
     units: Object.fromEntries(Object.entries(units).map(([key, value]) => [key, { unit: value.label, siFactor: value.siFactor, siOffset: value.siOffset }])),
   };
   const records = new Map(index.byId);
-  for (const resource of ifc.structuralResources ?? []) records.set(resource.expressId, resource);
+  for (const resource of ifc.structuralResources ?? []) if (!records.has(resource.expressId)) records.set(resource.expressId, resource);
   const get = (id: number | undefined) => id === undefined ? undefined : records.get(id);
   const from = (item: IfcEntity, field: string) => get(stepId(item.attributes[field]));
   const reference = (item: IfcEntity): SourceReference => ({
@@ -147,18 +148,24 @@ export function structuralProjectFromIfc(ifc: IfcInput, options: {
         retain(properties);
         return from(properties, "ProfileDefinition") ?? [];
       });
-      const profiles = [...new Set([...details.filter(({ className }) => /ProfileDef$/i.test(className)), ...additionalProfiles])];
+      const sweptProfiles = (item.representations ?? []).flatMap(({ itemIds }) => itemIds.flatMap((id) => {
+        const solid = get(id);
+        if (ifcClass(solid) !== "IFCEXTRUDEDAREASOLID") return [];
+        const profile = from(solid!, "SweptArea");
+        return profile ? [profile] : [];
+      }));
+      const profiles = [...new Set([...details.filter(({ className }) => /ProfileDef$/i.test(className)), ...additionalProfiles, ...sweptProfiles])];
       const materialRecords = details.filter((entry) => named(entry, "IfcMaterial"));
       if (profiles.length > 1 || materialRecords.length > 1) addDiagnostic("ambiguous-property", base(modelScope, item));
       const profile = profiles.length === 1 ? profiles[0] : undefined;
       const material = materialRecords.length === 1 ? materialRecords[0] : undefined;
       if (profile && !sections.has(profile.expressId)) {
         const dimensionsM: Record<string, number> = {};
-        const fields = /^(XDim|YDim|Radius|OverallWidth|OverallDepth|WebThickness|FlangeThickness|WallThickness|FilletRadius|Width|Depth)$/i;
+        const fields = /(?:Dim|Radius|Width|Depth|Thickness|SemiAxis\d)$/i;
         for (const [key, value] of Object.entries(profile.attributes)) {
           if (!fields.test(key) || typeof value !== "number") continue;
           const si = convert(value, units.LENGTHUNIT);
-          if (si !== undefined && si > 0) dimensionsM[key] = si;
+          if (si !== undefined) dimensionsM[key] = si;
         }
         const properties: { areaM2?: number; iyM4?: number; izM4?: number } = {};
         const declaredProfileProperties = profileRelations.map(({ to }) => get(to)).filter((entry) => entry && from(entry, "ProfileDefinition") === profile);
@@ -170,7 +177,8 @@ export function structuralProjectFromIfc(ifc: IfcInput, options: {
         }
         sections.set(profile.expressId, { ...base(modelScope, profile, undefined, declaredProfileProperties.filter((entry): entry is IfcEntity => entry !== undefined)),
           label: text(profile.attributes.ProfileName) || profile.name,
-          category: "ifc", profileType: profile.className, attributes: profile.attributes, dimensionsM, properties });
+          category: "ifc", profileType: profile.className, attributes: profile.attributes, dimensionsM, properties,
+          ...interpretIfcProfile(profile, get, lengthFactor, legacy) });
       }
       if (material && !materials.has(material.expressId)) {
         const declared: Record<string, DeclaredValue> = {};

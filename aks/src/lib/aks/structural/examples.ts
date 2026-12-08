@@ -1,4 +1,5 @@
-import { newStructuralProject, userProvenance, type MemberType, type StructuralProject, type Vector } from "./model.ts";
+import { newStructuralProject, userProvenance, type MemberType, type SectionFamily, type StructuralProject, type StructuralSection, type Vector } from "./model.ts";
+import { profiles } from "./sections/geometry.ts";
 
 export const exampleIds = ["beam", "portal", "truss", "spatial", "disconnected"] as const;
 export type StructuralExample = typeof exampleIds[number];
@@ -13,7 +14,12 @@ const definitions: Record<StructuralExample, { points: Vector[]; edges: [number,
     edges: [[0, 1, "generic"], [2, 3, "generic"]] },
 };
 
-export function structuralExample(example: StructuralExample, name: string): StructuralProject {
+const exampleSections: Record<StructuralExample, readonly SectionFamily[]> = {
+  beam: ["rectangle"], portal: ["i", "i", "i"], truss: ["chs", "shs", "rhs"],
+  spatial: ["i", "rhs", "i", "chs"], disconnected: ["angle", "channel"],
+};
+
+export function structuralExample(example: StructuralExample, name: string, withSections = false): StructuralProject {
   const project = newStructuralProject(name, "aks-example-" + example);
   const model = project.models[0];
   const { points, edges } = definitions[example];
@@ -21,8 +27,25 @@ export function structuralExample(example: StructuralExample, name: string): Str
   const nodes = points.map((position, i) => ({
     id: model.id + "/node-" + (i + 1), label: "N" + (i + 1), position, provenance,
   }));
+  const assigned = withSections ? exampleSections[example] : [];
+  const sections: StructuralSection[] = [...new Set(assigned)].map((family) => ({
+    id: model.id + "/section-" + family, label: family.toUpperCase(), category: "parametric", revision: 1,
+    provenance: { origin: "parametric", method: "educational-example" },
+    definition: { family, dimensionsM: profiles[family] },
+  }));
+  if (withSections && example === "portal") sections.push({
+    id: model.id + "/section-i-200", label: "I 200 × 100", category: "parametric", revision: 1,
+    provenance: { origin: "parametric", method: "educational-example" },
+    definition: { family: "i", dimensionsM: { b: .1, h: .2, tw: .006, tf: .01 } },
+  });
+  if (withSections && example === "disconnected") sections.push({
+    id: model.id + "/section-tee", label: "TEE", category: "parametric", revision: 1,
+    provenance: { origin: "parametric", method: "educational-example" },
+    definition: { family: "tee", dimensionsM: profiles.tee },
+  });
   const members = edges.map(([a, b, type], i) => ({
     id: model.id + "/member-" + (i + 1), label: "M" + (i + 1), startNodeId: nodes[a].id, endNodeId: nodes[b].id, type, provenance,
+    ...(assigned[i] ? { sectionId: model.id + "/section-" + (example === "portal" && i === 1 ? "i-200" : assigned[i]) } : {}),
   }));
-  return { ...project, models: [{ ...model, nodes, members }] };
+  return { ...project, models: [{ ...model, nodes, members, sections }] };
 }

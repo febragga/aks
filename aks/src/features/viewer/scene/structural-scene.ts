@@ -12,6 +12,10 @@ export interface StructuralViewOptions {
   axes: boolean;
   references: boolean;
   diagnostics: boolean;
+  sectionColors?: boolean;
+  sectionLabels?: boolean;
+  sectionFilter?: string;
+  unassignedLabel?: string;
 }
 
 export function projectViewport(project: StructuralProject): ImportedScene {
@@ -78,6 +82,10 @@ export function structuralScene(model: StructuralModel, query: StructuralQuery, 
     return [{
       id: member.id,
       label: member.label,
+      section: query.getMemberSection(member.id),
+      sectionRotationRad: member.sectionRotationRad ?? 0,
+      sectionReflected: member.sectionReflected ?? false,
+      length,
       start: start.position,
       end: end.position,
       directions: [frame.x, frame.y, frame.z].map((axis) => viewPosition(axis, [0, 0, 0])),

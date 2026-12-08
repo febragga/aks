@@ -17,6 +17,7 @@ import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js
 import { buildCPlaneGridSegments, type ConstructionPlane } from "../../../lib/aks/structural/cplane";
 import type { PreviewOverlayData } from "../../../lib/aks/structural/interaction";
 import type { StructuralGridSettings, Vector } from "../../../lib/aks/structural/model";
+import { structuralSectionColor, visibleStructuralLines } from "./physical-sections-layer";
 import { viewPosition, type StructuralScene, type StructuralViewOptions } from "./structural-scene";
 
 function segments(coords: number[], color: string, width: number, opacity = 1) {
@@ -60,7 +61,7 @@ function textSprite(label: string, position: Vector, size: number, dark: boolean
   return sprite;
 }
 
-export function buildStructuralLayer(data: StructuralScene, visibility: StructuralViewOptions, dark: boolean) {
+export function buildStructuralLayer(data: StructuralScene, visibility: StructuralViewOptions, dark: boolean, fallback?: ReadonlySet<string>) {
   const group = new Group();
   const main = dark ? "#e5b2b3" : "#9e3b3e";
   const lists: LineSegments2[] = [];
@@ -82,9 +83,20 @@ export function buildStructuralLayer(data: StructuralScene, visibility: Structur
     visibility.nodes && data.points.length
       ? addPoints(markers(data.points.map(({ position }) => position), main, 6))
       : undefined;
-  const members = visibility.members
-    ? addLines(segments(data.lines.flatMap((line) => [...line.start, ...line.end]), main, 2))
-    : undefined;
+  const lines = visibleStructuralLines(data, visibility);
+  const byColor = new Map<string, typeof data.lines>();
+  for (const line of visibility.members ? lines : []) {
+    if (fallback && !fallback.has(line.id)) continue;
+    const color = fallback ? structuralSectionColor(undefined, dark)
+      : visibility.sectionColors ? structuralSectionColor(line.section?.id, dark) : main;
+    const rows = byColor.get(color);
+    if (rows) rows.push(line);
+    else byColor.set(color, [line]);
+  }
+  const members = new Map([...byColor].flatMap(([color, rows]) => {
+    const object = addLines(segments(rows.flatMap((line) => [...line.start, ...line.end]), color, 2, fallback ? .75 : 1));
+    return object ? [[object, rows] as const] : [];
+  }));
   const size = Math.max(data.bounds.getSize(new Vector3()).length() * 0.024, 0.08);
   if (visibility.references) {
     addLines(
@@ -104,7 +116,7 @@ export function buildStructuralLayer(data: StructuralScene, visibility: Structur
     for (let i = 0; i < 3; i++) {
       const axes = addLines(
         segments(
-          data.lines.flatMap(({ start, end, directions, axisLength }) => {
+          lines.flatMap(({ start, end, directions, axisLength }) => {
             const middle = new Vector3(...start).lerp(new Vector3(...end), 0.5);
             return [
               ...middle.toArray(),
@@ -121,18 +133,20 @@ export function buildStructuralLayer(data: StructuralScene, visibility: Structur
       }
     }
   }
-  if (visibility.labels) {
+  if (visibility.labels || visibility.sectionLabels) {
     const labels = [
-      ...(visibility.nodes ? data.points.slice(0, 100) : []),
+      ...(visibility.nodes && visibility.labels ? data.points.slice(0, 100) : []),
       ...(visibility.members
-        ? data.lines.slice(0, 100).map((line) => ({
+        ? lines.slice(0, 100).map((line) => ({
             ...line,
+            label: [visibility.labels ? line.label : undefined, visibility.sectionLabels ? line.section?.label ?? visibility.unassignedLabel : undefined]
+              .filter(Boolean).join(" · "),
             position: new Vector3(...line.start).lerp(new Vector3(...line.end), 0.5).toArray() as Vector,
           }))
         : []),
     ].slice(0, 100);
     for (const { position, label } of labels) {
-      const sprite = textSprite(label, position, size, dark);
+      const sprite = label && textSprite(label, position, size, dark);
       if (sprite) {
         sprites.push(sprite);
         group.add(sprite);
@@ -152,11 +166,11 @@ export function buildStructuralLayer(data: StructuralScene, visibility: Structur
         const hit = raycaster.intersectObject(nodeMarkers, false)[0];
         if (hit?.index !== undefined) return data.points[hit.index]?.id ?? null;
       }
-      if (members) {
-        members.material.resolution.set(width, height);
+      if (members.size) {
+        for (const member of members.keys()) member.material.resolution.set(width, height);
         raycaster.params.Line2 = { threshold: 7 };
-        const hit = raycaster.intersectObject(members, false)[0];
-        if (hit?.faceIndex != null) return data.lines[hit.faceIndex]?.id ?? null;
+        const hit = raycaster.intersectObjects([...members.keys()], false)[0];
+        if (hit?.faceIndex != null) return members.get(hit.object as LineSegments2)?.[hit.faceIndex]?.id ?? null;
       }
       return null;
     },
@@ -187,7 +201,9 @@ export function structuralHighlightMany(
     const node = visibility.nodes ? data.byId.get(id) : undefined;
     if (node) nodePositions.push(node.position);
     const member = visibility.members ? data.linesById.get(id) : undefined;
-    if (member) memberCoords.push(...member.start, ...member.end);
+    if (member && (visibility.sectionFilter === undefined || (member.section?.id ?? "") === visibility.sectionFilter)) {
+      memberCoords.push(...member.start, ...member.end);
+    }
   }
   if (!nodePositions.length && !memberCoords.length) return undefined;
 

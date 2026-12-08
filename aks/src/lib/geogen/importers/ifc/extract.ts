@@ -221,7 +221,8 @@ export function extractIfc(api: WebIfc.IfcAPI, runtime: typeof WebIfc, bytes: Ar
       "WorldCoordinateSystem", "VertexGeometry", "EdgeStart", "EdgeEnd", "EdgeElement", "EdgeGeometry", "Points", "Orientation",
       "Pnt", "Dir", "Bounds", "Bound", "Polygon", "EdgeList", "FaceSurface", "Position", "BasisSurface",
       "BasisCurve", "Trim1", "Trim2", "FirstOperand", "SecondOperand", "Segments", "ParentCurve",
-      "ConnectionGeometry", "PointOnRelatingElement", "PointOnRelatedElement"];
+      "ConnectionGeometry", "PointOnRelatingElement", "PointOnRelatedElement",
+      "SweptArea", "OuterCurve", "InnerCurves", "Profiles", "ParentProfile", "Operator", "ExtrudedDirection"];
     function retainStructuralResource(id: number, depth: number) {
       if (depth > 64 || structuralResources.has(id) || structuralResources.size >= 100_000) return;
       const row = read(id);
@@ -233,7 +234,14 @@ export function extractIfc(api: WebIfc.IfcAPI, runtime: typeof WebIfc, bytes: Ar
       structuralResources.set(id, record);
       for (const field of structuralFields) for (const target of refs(row[field])) retainStructuralResource(target, depth + 1);
     }
+    const hasAnalyticalMembers = [...entityById.values()].some(({ className }) => /^IfcStructural.*Member/i.test(className));
     for (const entity of entityById.values()) {
+      if (hasAnalyticalMembers && /ProfileDef$/i.test(entity.className)) {
+        const row = read(entity.expressId);
+        for (const field of ["Position", "OuterCurve", "InnerCurves", "Profiles", "ParentProfile", "Operator"]) {
+          for (const target of refs(row?.[field])) retainStructuralResource(target, 0);
+        }
+      }
       if (!/^Ifc(?:Structural|RelConnectsStructural|RelConnectsWithEccentricity)/i.test(entity.className)) continue;
       const row = read(entity.expressId);
       for (const field of ["ObjectPlacement", ...structuralFields]) {

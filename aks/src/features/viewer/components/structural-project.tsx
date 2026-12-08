@@ -15,8 +15,10 @@ import {
 import { entityCollections, type StructuralQuery } from "../../../lib/aks/structural/query";
 import type { SelectionFilter } from "../../../lib/aks/structural/selection";
 import { diagnosticCopy, memberTypeCopy, structuralCopy } from "../structural-copy";
+import { categoryLabels, getSectionCopy } from "../section-copy";
+import { SectionPropertyTable } from "./section-preview";
 
-type Selection = (id: string | null) => void;
+type Selection = (id: string | null, multi?: boolean) => void;
 type Collection = typeof entityCollections[number] | "groups" | "sources" | "diagnostics";
 const pageSize = 30;
 
@@ -37,6 +39,7 @@ export function ProjectExplorer({
   onFilterChange,
   onDiagnostic,
   onCommand,
+  onSection,
 }: {
   project: StructuralProject;
   model: StructuralModel;
@@ -49,8 +52,9 @@ export function ProjectExplorer({
   onFilterChange?: (filter: SelectionFilter) => void;
   onDiagnostic: (diagnostic: StructuralDiagnostic) => void;
   onCommand: (command: StructuralCommand) => boolean;
+  onSection?: (id?: string) => void;
 }) {
-  const { copy: c, language } = useCopy();
+  const { copy: c, language, locale } = useCopy();
   const opt = c.modeler.options;
   const [collection, setCollection] = useState<Collection>("nodes");
   const [filter, setFilter] = useState("");
@@ -91,6 +95,9 @@ export function ProjectExplorer({
         {model.label} · {model.nodes.length} {c.categories.nodes.toLowerCase()} · {model.members.length} {c.categories.members.toLowerCase()}
       </p>
       <CreateForms model={model} unit={project.displayLength} onCommand={onCommand} />
+      {onSection && <button type="button" className="gg-btn gg-btn--secondary aks-section-explorer" onClick={() => onSection()}>
+        {getSectionCopy(locale).copy.library}
+      </button>}
       <div className="aks-explorer-quick">
         {onFilterChange && (
           <label>
@@ -238,7 +245,7 @@ export function ProjectExplorer({
               <button
                 type="button"
                 aria-pressed={selected === id || selectedIds.includes(id)}
-                onClick={() => select(id)}
+                onClick={(event) => select(id, event.ctrlKey || event.metaKey || event.shiftKey)}
               >
                 {label}
                 {modifiedSet.has(id) ? " *" : ""}
@@ -366,6 +373,7 @@ export function ProjectInspector({
   onPhysical,
   onIfcRecord,
   sourceAvailable,
+  onSection,
 }: {
   model: StructuralModel;
   query: StructuralQuery;
@@ -383,15 +391,17 @@ export function ProjectInspector({
   onPhysical: (ref: SourceReference) => void;
   onIfcRecord: (ref: SourceReference) => void;
   sourceAvailable: (ref: SourceReference) => boolean;
+  onSection?: (id?: string) => void;
 }) {
-  const { copy: c, format, language } = useCopy();
+  const { copy: c, format, language, locale } = useCopy();
+  const { copy: sc } = getSectionCopy(locale);
   const opt = c.modeler.options;
   const entity = selection ? query.getEntity(selection) : undefined;
   const references = entity?.provenance.references ?? [];
   const id = entity?.id ?? "";
   const node = query.getNode(id), member = query.getMember(id);
   const frame = query.getMemberFrame(id), length = query.getMemberLength(id);
-  const section = query.getMemberSection(id);
+  const section = query.getMemberSection(id) ?? query.getSection(id);
   const material = query.getMemberMaterial(id);
   const physical = query.getPhysicalAssociations(id);
   const modification = id ? isEntityModifiedFromIfc(model, id) : undefined;
@@ -482,6 +492,7 @@ export function ProjectInspector({
                   ) : c.none}
                 </dd>
                 <dt>{c.section}</dt><dd>{section ? link(section.id, section.label) : c.none}</dd>
+                {section && <><dt>{sc.rotation}</dt><dd>{number((member.sectionRotationRad ?? 0) * 180 / Math.PI)}°</dd></>}
                 <dt>{c.material}</dt><dd>{material ? link(material.id, material.label) : c.none}</dd>
               </>
             )}
@@ -495,7 +506,14 @@ export function ProjectInspector({
             {connections.length > 0 && <><dt>{c.categories.connections}</dt><dd>{connections.map((item) => <span key={item.id}>{link(item.id)}</span>)}</dd></>}
             {releases.length > 0 && <><dt>{c.categories.releases}</dt><dd>{releases.map((item) => <span key={item.id}>{link(item.id)}</span>)}</dd></>}
           </dl>
-          {other && (
+          {(member || section) && onSection && <div className="aks-inspector-actions">
+            <button type="button" className="gg-btn gg-btn--secondary" onClick={() => onSection(section?.id)}>{sc.library}</button>
+          </div>}
+          {section && <>
+            <p className="aks-project-meta">{categoryLabels[section.category][language]} · {sc.assigned} {query.getSectionMembers(section.id).length}</p>
+            <SectionPropertyTable section={section} unit="mm" compact />
+          </>}
+          {other && !section && (
             <dl className="aks-project-facts">
               {Object.entries(other)
                 .filter(([key, value]) => !["id", "label", "provenance"].includes(key) && value !== undefined)

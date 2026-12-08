@@ -5,7 +5,7 @@ export const product = {
   motto: "Physical precision. Analytical clarity.",
   canonicalUrl: "https://aks.fernandobragaportfolio.com.br/",
   repositoryUrl: "https://github.com/febragga/aks",
-  version: "0.3.0",
-  releaseChannel: "structural-modeler",
+  version: "0.3.2",
+  releaseChannel: "custom-sections",
   platform: "web",
 } as const;

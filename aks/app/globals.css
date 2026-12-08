@@ -1659,6 +1659,393 @@ a {
   gap: 16px;
 }
 
+.aks-section-dialog {
+  inline-size: min(calc(100dvw - 24px), 1040px);
+  max-block-size: 90dvh;
+}
+
+.aks-section-workspace {
+  grid-template-columns: minmax(180px, 228px) minmax(0, 1fr);
+  align-items: start;
+  font-size: 13px;
+}
+
+.aks-section-list,
+.aks-section-detail,
+.aks-section-form,
+.aks-section-assignment {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-inline-size: 0;
+}
+
+.aks-section-list {
+  border-inline-end: 1px solid var(--gg-border-subtle);
+  padding-inline-end: 14px;
+}
+
+.aks-section-list ul,
+.aks-section-legend {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.aks-section-list li button {
+  inline-size: 100%;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.aks-section-list button[aria-pressed="true"],
+.aks-section-actions button[aria-pressed="true"] {
+  background: var(--gg-bg-panel-muted, var(--gg-bg-panel));
+  outline: 1px solid currentColor;
+  outline-offset: -2px;
+}
+
+.aks-section-dialog label {
+  min-inline-size: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.aks-section-dialog :is(input:not([type="checkbox"]), select) {
+  color: inherit;
+  font: inherit;
+  min-inline-size: 0;
+  inline-size: 100%;
+  min-block-size: 34px;
+  padding: 4px 8px;
+  background: var(--gg-bg-panel);
+  border: 1px solid var(--gg-border-strong);
+  border-radius: var(--gg-radius-sm);
+}
+
+.aks-section-dialog input[aria-invalid="true"] {
+  border-color: light-dark(#a4262a, #ffaaaa);
+}
+
+.aks-section-heading,
+.aks-section-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+
+.aks-section-heading {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.aks-section-fields,
+.aks-section-results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.aks-section-results {
+  grid-template-columns: minmax(170px, .85fr) minmax(0, 1.15fr);
+  align-items: start;
+}
+
+.aks-section-drawing svg {
+  display: block;
+  width: 100%;
+  max-height: 255px;
+  border: 1px solid var(--gg-border-subtle);
+  color: var(--gg-text-primary);
+}
+
+.aks-section-shape {
+  fill: light-dark(#edd1d3, #634247);
+  stroke: light-dark(#9e3b3e, #e5b2b3);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+
+.aks-section-dimension path,
+.aks-section-axis :is(line, circle, rect) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: .8;
+}
+
+.aks-section-axis line {
+  stroke-dasharray: 5 3;
+}
+
+.aks-section-axis--principal {
+  color: light-dark(#1d6258, #9cdecf);
+}
+
+.aks-section-dimension text,
+.aks-section-axis text {
+  fill: currentColor;
+  font: 10px var(--gg-font-mono);
+}
+
+.aks-section-centroid {
+  fill: light-dark(#722427, #ffced0);
+}
+
+.aks-section-drawing-options {
+  margin-block: 6px;
+}
+
+.aks-section-drawing-options label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.aks-section-dimensions div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.aks-section-properties {
+  overflow-x: auto;
+}
+
+.aks-section-properties table {
+  border-collapse: collapse;
+  inline-size: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.aks-section-properties caption {
+  text-align: start;
+  font-weight: 600;
+  padding-block: 6px;
+}
+
+.aks-section-properties :is(th, td) {
+  padding: 4px 6px;
+  text-align: start;
+  vertical-align: top;
+  border-block-end: 1px solid var(--gg-border-subtle);
+}
+
+.aks-section-properties thead th:first-child {
+  font-size: 0;
+}
+
+.aks-section-properties :is(small, .aks-section-note) {
+  display: block;
+  margin-block: 3px;
+}
+
+.aks-section-note,
+.aks-section-properties small {
+  color: var(--gg-text-secondary);
+  font-size: 12px;
+}
+
+.aks-section-assignment {
+  border-block-start: 1px solid var(--gg-border-subtle);
+  padding-block-start: 10px;
+}
+
+.aks-section-assignment label {
+  max-inline-size: 140px;
+}
+
+.aks-section-legend li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.aks-section-legend i {
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 50%;
+}
+
+.aks-dxf-import > h4 {
+  margin: 3px 0 0;
+  font-size: 13px;
+}
+
+.aks-dxf-fieldset,
+.aks-dxf-inventory {
+  min-inline-size: 0;
+  border: 1px solid var(--gg-border-subtle);
+  padding: 8px;
+}
+
+.aks-dxf-fieldset legend {
+  padding-inline: 4px;
+}
+
+.aks-dxf-choices {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  max-block-size: 172px;
+  overflow: auto;
+}
+
+.aks-dxf-choices label,
+.aks-dxf-entity-list li label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.aks-dxf-inventory .aks-section-dimensions,
+.aks-dxf-entity-list,
+.aks-dxf-diagnostics,
+.aks-dxf-gaps {
+  overflow: auto;
+  max-block-size: 210px;
+}
+
+.aks-dxf-entity-list,
+.aks-dxf-diagnostics,
+.aks-dxf-gaps {
+  margin: 0;
+  padding-inline-start: 19px;
+}
+
+.aks-dxf-entity-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-block: 4px;
+}
+
+.aks-dxf-entity-list button,
+.aks-dxf-diagnostics {
+  overflow-wrap: anywhere;
+}
+
+.aks-dxf-entity-list button[aria-pressed="true"],
+.aks-dxf-preview button[aria-pressed="true"],
+.aks-dxf-import button[aria-pressed="true"] {
+  outline: 1px solid currentColor;
+  outline-offset: -2px;
+}
+
+.aks-dxf-diagnostics li[data-severity="error"],
+.aks-dxf-alert {
+  color: light-dark(#9c242d, #ffbabc);
+}
+
+.aks-dxf-diagnostics li[data-severity="warning"] {
+  color: light-dark(#704b12, #f1cd88);
+}
+
+.aks-dxf-file-name {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.aks-dxf-preview {
+  display: grid;
+  gap: 7px;
+}
+
+.aks-dxf-preview svg {
+  display: block;
+  aspect-ratio: 1 / .76;
+  inline-size: 100%;
+  max-block-size: 390px;
+  border: 1px solid var(--gg-border-subtle);
+  background: var(--gg-bg-panel);
+  touch-action: none;
+}
+
+.aks-dxf-preview path {
+  fill: none;
+}
+
+.aks-dxf-line {
+  stroke: var(--gg-text-secondary);
+  stroke-width: 1.35px;
+}
+
+.aks-dxf-loop {
+  stroke: light-dark(#9e3b3e, #e5b2b3);
+  stroke-width: 1.5px;
+}
+
+.aks-dxf-gridline {
+  stroke: var(--gg-border-subtle);
+  stroke-width: 1px;
+}
+
+.aks-dxf-highlight {
+  stroke: light-dark(#285d84, #9bc8ee);
+  stroke-width: 2.5px;
+}
+
+.aks-dxf-vertex {
+  fill: light-dark(#285d84, #9bc8ee);
+}
+
+.aks-dxf-error {
+  fill: light-dark(#9c242d, #ffbabc);
+}
+
+.aks-dxf-gap {
+  fill: light-dark(#986718, #f1cd88);
+}
+
+.aks-dxf-gap-line {
+  stroke: light-dark(#986718, #f1cd88);
+  stroke-width: 2px;
+  stroke-dasharray: 3 2;
+}
+
+.aks-dxf-origin {
+  fill: none;
+  stroke: var(--gg-text-secondary);
+}
+
+@media (max-width: 560px) {
+  .aks-dxf-import .aks-section-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (pointer: coarse) {
+  .aks-dxf-import button {
+    min-block-size: 44px;
+  }
+}
+
+@media (max-width: 700px) {
+  .aks-section-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .aks-section-list {
+    padding-inline-end: 0;
+    padding-block-end: 10px;
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--gg-border-subtle);
+  }
+
+  .aks-section-list ul {
+    max-block-size: 130px;
+    overflow: auto;
+  }
+
+  .aks-section-results {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .aks-section-dialog :is(button, input:not([type="checkbox"]), select) {
+    min-block-size: 44px;
+  }
+}
+
 .gg-dialog__section {
   display: grid;
   gap: 6px;

@@ -1,12 +1,12 @@
 {
     "name": "aks",
-    "version": "0.3.0",
+    "version": "0.3.2",
     "private": true,
     "description": "AKS — Architecture, Knowledge & Structures · Structural modeling and OpenBIM inspection.",
     "scripts": {
-        "predev": "node scripts/prepare-ifc-runtime.mjs && node scripts/prepare-clash-runtime.mjs",
+        "predev": "node scripts/prepare-ifc-runtime.mjs && node scripts/prepare-clash-runtime.mjs && node scripts/prepare-dxf-runtime.mjs",
         "dev": "next dev",
-        "prebuild": "node scripts/prepare-ifc-runtime.mjs && node scripts/prepare-clash-runtime.mjs",
+        "prebuild": "node scripts/prepare-ifc-runtime.mjs && node scripts/prepare-clash-runtime.mjs && node scripts/prepare-dxf-runtime.mjs",
         "build": "next build",
         "start": "next start",
         "lint": "eslint",
@@ -16,8 +16,12 @@
         "test:aks": "node scripts/verify-aks.mjs",
         "test:structural:browser": "node scripts/verify-structural.mjs",
         "test:modeler:browser": "node scripts/verify-modeler.mjs",
+        "test:sections:browser": "node scripts/verify-sections.mjs",
+        "test:custom-sections:browser": "node scripts/verify-dxf-sections.mjs",
         "benchmark:structural": "node --expose-gc --experimental-strip-types scripts/benchmark-structural.mjs",
         "benchmark:modeler": "node --expose-gc --experimental-strip-types scripts/benchmark-modeler.mjs",
+        "benchmark:sections": "node --expose-gc --experimental-strip-types scripts/benchmark-sections.mjs",
+        "benchmark:custom-sections": "node --expose-gc --experimental-strip-types scripts/benchmark-dxf-sections.mjs",
         "brand:svg": "node scripts/build-brand-svgs.mjs",
         "brand:assets": "node scripts/build-brand-svgs.mjs && node scripts/generate-brand-assets.mjs"
     },

@@ -59,6 +59,8 @@ export interface StructuralMember extends Entity {
   readonly referenceZ?: Vector;
   readonly rollRad?: number;
   readonly sectionId?: string;
+  readonly sectionRotationRad?: number;
+  readonly sectionReflected?: boolean;
   readonly materialId?: string;
   readonly endOffsetsM?: Readonly<{ start?: Vector; end?: Vector }>;
 }
@@ -75,6 +77,73 @@ export interface SectionGeometry {
   readonly outer: readonly (readonly Point2[])[];
   readonly holes: readonly (readonly Point2[])[];
   readonly toleranceM: number;
+  readonly referenceOriginM?: Point2;
+  readonly approximated?: boolean;
+  readonly maxChordDeviationM?: number;
+}
+
+export type DxfUnit = "mm" | "cm" | "m" | "in" | "ft";
+
+export interface DxfRepair {
+  readonly ends: readonly [Point2, Point2];
+  readonly midpoint: Point2;
+  readonly distanceM: number;
+}
+
+export interface DxfCurveTrace {
+  readonly entityId: string;
+  readonly kind: "ARC" | "CIRCLE" | "bulge";
+  readonly centerM: Vector;
+  readonly radiusM: number;
+  readonly normal: Vector;
+  readonly startDirection: Vector;
+  readonly sweepRad: number;
+  readonly chordDeviationM: number;
+}
+
+export interface CustomSectionImportMetadata {
+  readonly format: "dxf";
+  readonly fileName: string;
+  readonly sha256?: string;
+  readonly version?: string;
+  readonly declaredUnitCode?: number;
+  readonly confirmedUnit: DxfUnit;
+  readonly metersPerUnit: number;
+  readonly originWcsM: Vector;
+  readonly yAxisWcs: Vector;
+  readonly zAxisWcs: Vector;
+  readonly planarDeviationM: number;
+  readonly planarityToleranceM: number;
+  readonly coincidenceToleranceM: number;
+  readonly sourceEntityCount: number;
+  readonly unsupportedEntityCount: number;
+  readonly selectedLayers: readonly string[];
+  readonly selectedEntityIds: readonly string[];
+  readonly regionIndex?: number;
+  readonly duplicateSegmentsRemoved: number;
+  readonly degenerateSegmentsRemoved: number;
+  readonly maxCoincidenceShiftM: number;
+  readonly advancedProperties: "unavailable";
+  readonly repairs: readonly DxfRepair[];
+  readonly curves: readonly DxfCurveTrace[];
+}
+
+export type SectionFamily = "rectangle" | "square" | "circle" | "ellipse" | "triangle"
+  | "i" | "channel" | "angle" | "tee" | "zee" | "rhs" | "shs" | "chs";
+
+export interface SectionDefinition {
+  readonly family: SectionFamily;
+  readonly dimensionsM: Readonly<Record<string, number>>;
+}
+
+export interface SectionCatalogReference {
+  readonly id: string;
+  readonly source: string;
+  readonly edition: string;
+  readonly url: string;
+  readonly region: string;
+  readonly originalUnits: string;
+  readonly license: string;
 }
 
 export interface SectionProperties {
@@ -99,6 +168,14 @@ export interface StructuralSection extends Entity {
   readonly geometry?: SectionGeometry;
   readonly properties?: SectionProperties;
   readonly attributes?: SourceAttributes;
+  readonly definition?: SectionDefinition;
+  readonly revision?: number;
+  readonly catalog?: SectionCatalogReference;
+  /** Position of profile origin in source transverse coordinates. */
+  readonly placement?: Readonly<{ originM: Point2; rotationRad: number }>;
+  readonly useSourceOrigin?: boolean;
+  readonly insertionM?: Point2;
+  readonly customImport?: CustomSectionImportMetadata;
 }
 
 export interface DeclaredValue {
@@ -181,6 +258,7 @@ export type DiagnosticCode =
   | "unresolved-connection" | "unassigned-items" | "ambiguous-assignment" | "ambiguous-property"
   | "physical-only" | "partial-conditions"
   | "modified-from-ifc" | "non-transferable-property" | "conflicting-boundary-condition"
+  | "invalid-section-geometry" | "unsupported-section-geometry" | "missing-section-torsion" | "invalid-section-orientation"
   | "affected-adjacent-members" | "apparent-crossing-rejected";
 
 export interface StructuralDiagnostic {
@@ -206,6 +284,7 @@ export interface EntitySnapshot {
   readonly type?: MemberType;
   readonly referenceZ?: Vector;
   readonly rollRad?: number;
+  readonly sectionAssignment?: Readonly<{ sectionId?: string; rotationRad?: number; reflected?: boolean }>;
 }
 
 export interface EntityModification {

@@ -64,8 +64,12 @@ import {
 } from "./components/structural-modeler-ui";
 import { downloadFile } from "./components/download-file";
 import { structuralCopy } from "./structural-copy";
+import { getSectionCopy } from "./section-copy";
+import { SectionLibrary } from "./components/section-library";
 import { useStructuralWorkspace } from "./state/structural-workspace";
-import { projectViewport, type StructuralViewOptions } from "./scene/structural-scene";
+import { projectViewport } from "./scene/structural-scene";
+import { structuralSectionColor } from "./scene/physical-sections-layer";
+import { evaluateSection, hasSectionGeometry } from "../../lib/aks/structural/sections/engine";
 import type { StructuralCommand } from "../../lib/aks/structural/commands";
 import { exampleIds, structuralExample, type StructuralExample } from "../../lib/aks/structural/examples";
 import { structuralProjectFromIfc } from "../../lib/aks/structural/ifc-adapter";
@@ -158,6 +162,9 @@ const AKS_UI_COPY = {
 
 export function Viewer({ initialSample }: { initialSample?: string | null }) {
   const { locale, format, messages } = useI18n();
+  const { copy: sc } = getSectionCopy(locale);
+  const [sectionDialog, setSectionDialog] = useState<{ modelId: string; sectionId?: string } | null>(null);
+  const [physicalSource, setPhysicalSource] = useState<{ modelId?: string; source: "original" | "derived" | "overlay" }>();
   const ui = AKS_UI_COPY[locale];
   const c = structuralCopy[locale];
   const structure = useStructuralWorkspace();
@@ -404,12 +411,13 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     const querySample = initialSample ?? params.get("sample");
     const mode = params.get("project");
     const example = params.get("example") as StructuralExample | null;
-    const key = JSON.stringify([querySample, mode, example]);
+    const withSections = params.get("sections") === "1";
+    const key = JSON.stringify([querySample, mode, example, withSections]);
     if (startedQuery.current === key || manuallyToggled.current) return;
     const timer = window.setTimeout(() => {
       startedQuery.current = key;
       if (mode === "new") createProject();
-      else if (example && exampleIds.includes(example)) openNative(structuralExample(example, c.examples[example]));
+      else if (example && exampleIds.includes(example)) openNative(structuralExample(example, c.examples[example], withSections));
       else if (querySample && Object.hasOwn(IFC_SAMPLES, querySample)) void handleLoadSampleIfc(querySample as keyof typeof IFC_SAMPLES);
     }, 0);
     return () => window.clearTimeout(timer);
@@ -563,6 +571,21 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
 
   const analytical = structure.view === "analytical";
   const hasPhysical = Boolean(loaded?.ifc?.rendered);
+  const source = !hasPhysical ? "derived" : physicalSource && physicalSource.modelId === structure.model?.id ? physicalSource.source : "original";
+  const derivedPhysical = !analytical && source !== "original" && Boolean(structure.data?.points.length);
+  const structuralView = analytical || derivedPhysical;
+  const canChoosePhysicalSource = hasPhysical && Boolean(structure.model?.members.length);
+  const fallbackMembers = useMemo(() => Boolean(structure.model?.members.some(({ id }) => {
+    const section = structure.query?.getMemberSection(id);
+    return !section || !hasSectionGeometry(evaluateSection(section));
+  })), [structure.model, structure.query]);
+  const structuralViewOptions = useMemo(() => ({
+    ...structure.options,
+    sectionFilter: structure.options.sectionFilter === "" || structure.model?.sections.some(({ id }) => id === structure.options.sectionFilter)
+      ? structure.options.sectionFilter : undefined,
+    unassignedLabel: sc.unassigned,
+    ...(derivedPhysical ? { nodes: false, references: false, axes: false } : {}),
+  }), [structure.options, structure.model?.sections, sc.unassigned, derivedPhysical]);
   const activePhysical = selectedIds.length === 1 ? loaded?.ifc?.componentToExpress.get(selectedIds[0]) : undefined;
   const models = structure.project?.models;
   const boundSourceId = structure.sourceId;
@@ -591,16 +614,18 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     structure.interaction.tool !== "merge" &&
     structure.interaction.tool !== "delete" &&
     structure.interaction.tool !== "generator";
-  const analyticalView = analytical && structure.data ? {
+  const analyticalView = structuralView && structure.data ? {
     data: structure.data,
-    options: structure.options,
+    options: structuralViewOptions,
+    physical: derivedPhysical,
+    overlay: derivedPhysical && source === "overlay",
     selectedId: structure.selection,
     selectedIds: structure.selectionIds,
     hoveredId: structure.hovered,
     diagnosticId: structure.diagnosticId,
-    cplane: structure.cplane,
-    grid: structure.grid,
-    preview: structure.preview,
+    cplane: analytical ? structure.cplane : undefined,
+    grid: analytical ? structure.grid : undefined,
+    preview: analytical ? structure.preview : undefined,
     authoringActive: analyticalAuthoring,
     onPointerMove: structure.handleViewportPointerMove,
     onPointerClick: (rawPoint: readonly [number, number, number], screen?: Parameters<typeof structure.handleViewportPointerClick>[1]) => {
@@ -636,6 +661,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     const store = useViewerStore.getState();
     const component = loaded.ifc.expressToComponent.get(ref.expressId);
     switchView("physical");
+    setPhysicalSource({ modelId: structure.model?.id, source: "original" });
     if (physical && component) store.select(component, "replace");
     useViewerStore.setState({ bimInspectedExpress: physical && component ? null : ref.expressId });
     setInspectorTab("properties");
@@ -647,11 +673,19 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     setErrorMessage(error ? c.errors[error] : null);
     return !error;
   }
+  function openSections(sectionId?: string) {
+    if (!structure.model) return;
+    if (!isDesktop) {
+      setLeftOpen(false);
+      setRightOpen(false);
+    }
+    setSectionDialog({ modelId: structure.model.id, sectionId });
+  }
   const explorer = structure.project && structure.model && <ProjectExplorer key={structure.model.id}
     project={structure.project} model={structure.model} diagnostics={structure.diagnostics}
     selected={structure.selection} selectedIds={structure.selectionIds} selectionFilter={structure.selectionFilter}
-    select={(id) => selectStructural(id)} onSelectGroup={structure.selectGroupEntities}
-    onFilterChange={structure.setSelectionFilter} onCommand={applyCommand}
+    select={(id, multi) => selectStructural(id, multi || multiSelectMode)} onSelectGroup={structure.selectGroupEntities}
+    onFilterChange={structure.setSelectionFilter} onCommand={applyCommand} onSection={openSections}
     onDiagnostic={(item) => {
       structure.setSelection(item.entityId ?? null);
       structure.setDiagnosticId(item.entityId ?? null);
@@ -661,7 +695,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     diagnostics={structure.diagnostics} unit={structure.project.displayLength} select={(id) => selectStructural(id)}
     onSelectComponent={structure.selectConnectedComponent} onSelectIncident={structure.selectIncidentMembers}
     onInvertSelection={structure.invertSelection} onClearSelection={() => structure.setSelection(null)}
-    onCommand={applyCommand} onFit={(id) => handleFrameIds([id])}
+    onCommand={applyCommand} onFit={(id) => handleFrameIds([id])} onSection={openSections}
     onPhysical={(ref) => inspectIfc(ref, true)} onIfcRecord={(ref) => inspectIfc(ref, false)}
     sourceAvailable={(ref) => ref.sourceId === structure.sourceId && Boolean(loaded?.ifc?.index.byId.has(ref.expressId))} />;
   const analyticalLinks = mapped.length > 0 && <div className="aks-physical-links" aria-label={c.physicalRefs}>
@@ -670,8 +704,9 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
       {c.viewAnalytical} · {link.label}{(models?.length ?? 0) > 1 ? " · " + link.modelLabel : ""}
     </button>)}
   </div>;
-  const visibilityLabels: Record<keyof StructuralViewOptions, string> = {
+  const visibilityLabels = {
     nodes: c.categories.nodes, members: c.categories.members, labels: c.labels, axes: c.frame, references: c.references, diagnostics: c.diagnostics,
+    sectionColors: sc.sectionColor, sectionLabels: sc.sectionNames,
   };
   const manual = structure.model?.provenance.origin === "user";
   const formatLabel = loaded?.ifc?.schema ?? (loaded ? "IFC" : undefined);
@@ -754,7 +789,13 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
               <button className="gg-btn gg-btn--ghost" type="button" aria-pressed={!analytical} onClick={() => switchView("physical")}>{c.physical}</button>
               <button className="gg-btn gg-btn--ghost" type="button" aria-pressed={analytical} onClick={() => switchView("analytical")}>{c.analytical}</button>
             </div>
-            {analytical && <>
+            {!analytical && canChoosePhysicalSource && <label className="aks-view-field">{sc.physicalSource}
+              <select value={source} onChange={(event) => setPhysicalSource({ modelId: structure.model?.id,
+                source: event.target.value as "original" | "derived" | "overlay" })}>
+                <option value="original">{sc.original}</option><option value="derived">{sc.derived}</option><option value="overlay">{sc.overlay}</option>
+              </select>
+            </label>}
+            {structuralView && <>
               {structure.project.models.length > 1 && <label className="aks-view-field">{c.models}
                 <select value={structure.model?.id ?? ""} onChange={(event) => structure.chooseModel(event.target.value)}>
                   {structure.project.models.map((model) => <option key={model.id} value={model.id}>{model.label}</option>)}
@@ -763,24 +804,50 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
               <details className="aks-view-visibility">
                 <summary>{c.visibility}</summary>
                 <div>{Object.entries(visibilityLabels).map(([raw, label]) => {
-                  const key = raw as keyof StructuralViewOptions;
-                  return <label key={key}><input type="checkbox" checked={structure.options[key]}
+                  const key = raw as keyof typeof visibilityLabels;
+                  if (derivedPhysical && ["nodes", "axes", "references"].includes(key)) return null;
+                  return <label key={key}><input type="checkbox" checked={Boolean(structure.options[key])}
                     onChange={(event) => structure.setOptions({ ...structure.options, [key]: event.target.checked })} />{label}</label>;
-                })}</div>
+                })}
+                  <label>{sc.library}<select value={structuralViewOptions.sectionFilter ?? "@all"} onChange={(event) =>
+                    structure.setOptions({ ...structure.options, sectionFilter: event.target.value === "@all" ? undefined : event.target.value })}>
+                    <option value="@all">{sc.allSections}</option><option value="">{sc.unassigned}</option>
+                    {structure.model?.sections.map((section) => <option key={section.id} value={section.id}>{section.label}</option>)}
+                  </select></label>
+                  {structure.options.sectionColors && <ul className="aks-section-legend" aria-label={sc.sectionColor}>
+                    {[undefined, ...structure.model?.sections ?? []].map((section) => <li key={section?.id ?? ""}>
+                      <i style={{ backgroundColor: `light-dark(${structuralSectionColor(section?.id, false)}, ${structuralSectionColor(section?.id, true)})` }} />
+                      <button type="button" className="gg-btn gg-btn--ghost" onClick={() => structure.setOptions({ ...structure.options,
+                        sectionFilter: structure.options.sectionFilter === (section?.id ?? "") ? undefined : section?.id ?? "" })}>
+                        {section?.label ?? sc.unassigned}{section && " · " + (structure.query?.getSectionMembers(section.id).length ?? 0)}
+                      </button>
+                    </li>)}
+                  </ul>}
+                </div>
               </details>
               <label className="aks-view-field"><span className="visually-hidden">{c.length}</span>
                 <select value={structure.project.displayLength} onChange={(event) => structure.displayLength(event.target.value as StructuralProject["displayLength"])}>
                   <option value="m">m</option><option value="cm">cm</option><option value="mm">mm</option>
                 </select>
               </label>
+              {analytical && Boolean(structure.model?.sections.length) && <label className="aks-view-field">
+                <span className="visually-hidden">{sc.active}</span>
+                <select value={structure.activeSectionId ?? ""} onChange={(event) => structure.setActiveSectionId(event.target.value)} title={sc.active}>
+                  <option value="">{sc.active} · {sc.unassigned}</option>
+                  {structure.model?.sections.filter((section) => hasSectionGeometry(evaluateSection(section)))
+                    .map((section) => <option value={section.id} key={section.id}>{section.label}</option>)}
+                </select>
+              </label>}
             </>}
+            {structuralView && !isDesktop && <button className="gg-btn gg-btn--ghost" type="button"
+              onClick={() => openSections()}>{sc.library}</button>}
             <button className="gg-btn gg-btn--ghost aks-save-project" type="button" onClick={saveProject}>{c.save}</button>
           </div>}
           <Group orientation="horizontal" className="gg-panel-group">
             {loaded && leftOpen && isDesktop && !focusMode && (
               <>
                 <Panel defaultSize="24%" minSize="18%" maxSize="42%" className="gg-resizable-panel">
-                  {analytical ? <aside className="gg-drawer gg-drawer--left" aria-label={c.explorer}>{explorer}</aside> : leftWorkspaceBody ? (
+                  {structuralView ? <aside className="gg-drawer gg-drawer--left" aria-label={c.explorer}>{explorer}</aside> : leftWorkspaceBody ? (
                     <aside className="gg-drawer gg-drawer--left" aria-label="Workspace Estrutural">
                       {leftWorkspaceBody}
                     </aside>
@@ -814,12 +881,12 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
                       isolatedIds={isolatedIds}
                       multiSelectMode={multiSelectMode}
                       onSelect={(id, opts) => {
-                        if (analytical) selectStructural(id, opts.multi);
+                        if (structuralView) selectStructural(id, opts.multi);
                         else if (!id) useViewerStore.getState().clearSelection();
                         else useViewerStore.getState().select(id, opts.multi ? "toggle" : "replace");
                       }}
-                      onHover={analytical ? structure.setHovered : (id) => useViewerStore.getState().setHoveredId(id)}
-                      onContextMenu={analytical ? undefined : (id, x, y) => {
+                      onHover={structuralView ? structure.setHovered : (id) => useViewerStore.getState().setHoveredId(id)}
+                      onContextMenu={structuralView ? undefined : (id, x, y) => {
                         const targetIds = id ? [id] : selectedIds;
                         const label = id ? loaded.sceneGraph.components[id]?.name ?? id : loaded.sceneGraph.fileName;
                         setContextMenu({ targetIds, label, x, y });
@@ -852,11 +919,12 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
                       </div>
                     )}
 
-                    {(analytical && !structure.data?.points.length || !analytical && !hasPhysical) && (
+                    {(analytical && !structure.data?.points.length || !analytical && !hasPhysical && !derivedPhysical) && (
                       <p className="aks-viewport-note" role="status">
                         {!analytical ? manual ? c.noManualPhysical : c.noPhysical : hasPhysical ? c.noAnalysis : manual ? c.empty : c.unsupported}
                       </p>
                     )}
+                    {derivedPhysical && fallbackMembers && <p className="aks-viewport-note" role="status">{sc.fallback}</p>}
                     {analytical ? (
                       <ModelerStatusBar
                         structure={structure}
@@ -1023,7 +1091,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
               <>
                 <Separator className="gg-resize-handle" />
                 <Panel defaultSize="24%" minSize="18%" maxSize="42%" className="gg-resizable-panel">
-                  {analytical ? <aside className="gg-drawer gg-drawer--right" aria-label={c.inspector}>{inspector}</aside> : <>
+                  {structuralView ? <aside className="gg-drawer gg-drawer--right" aria-label={c.inspector}>{inspector}</aside> : <>
                   {analyticalLinks}
                   <RightPropertiesPanel
                     onFrameIds={handleFrameIds}
@@ -1050,9 +1118,9 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
                 setRightOpen(false);
               }}
               inspector={rightContext}
-              structureContent={analytical ? explorer : undefined}
-              propertiesContent={analytical ? inspector : undefined}
-              propertiesActions={!analytical ? analyticalLinks : undefined}
+              structureContent={structuralView ? explorer : undefined}
+              propertiesContent={structuralView ? inspector : undefined}
+              propertiesActions={!structuralView ? analyticalLinks : undefined}
             />
           )}
         </main>
@@ -1091,6 +1159,15 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
         />
 
         <ControlsDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
+        {sectionDialog && structure.model?.id === sectionDialog.modelId && structure.query &&
+          <SectionLibrary initialId={sectionDialog.sectionId} sections={structure.model.sections} query={structure.query}
+            memberIds={structure.selectionIds.filter((id) => Boolean(structure.query?.getMember(id)))}
+            execute={(commands) => {
+              const result = commands.length === 1 ? structure.execute(commands[0]) : structure.executeTransaction(commands, "assign-section");
+              return result.ok ? undefined : result.error;
+            }}
+            close={() => setSectionDialog(null)} selectMembers={(ids) => structure.selectEntities(ids)}
+            isolate={(id) => structure.setOptions({ ...structure.options, sectionFilter: id })} />}
         <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
         {contextMenu && (
           <ViewerContextMenu
