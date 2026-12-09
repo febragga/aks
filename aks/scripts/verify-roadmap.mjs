@@ -75,7 +75,8 @@ try {
   assert.equal(await dialog.locator("details[data-milestone]").count(), 19);
   await dialog.getByText("V0.3.2").first().waitFor();
   await dialog.getByText("V0.3.3").first().waitFor();
-  await dialog.locator('[data-milestone="v0.3.3"] [data-status="pending-review"]').first().waitFor();
+  await dialog.locator('[data-milestone="v0.3.3"] [data-status="implemented"]').first().waitFor();
+  await dialog.locator('[data-milestone="v0.3.4"] [data-status="implemented"]').first().waitFor();
   await scanAxe(pt.page, "roadmapDesktopLightPT");
   await capture(pt.page, "01-roadmap-desktop-light-pt");
 

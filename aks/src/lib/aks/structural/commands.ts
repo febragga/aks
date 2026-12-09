@@ -36,6 +36,10 @@ import { structuralQuery } from "./query.ts";
 import { evaluateSection, hasSectionGeometry } from "./sections/engine.ts";
 import { copyMaterial, isImportedMaterial, materialCanBeAuthored } from "./materials/library.ts";
 import { isMaterialDocument } from "./serialization.ts";
+import { editLoadModel, type LoadsCommand } from "./loads/commands.ts";
+import { splitMemberActions } from "./loads/split.ts";
+import { duplicateActions, poseActions } from "./loads/poses.ts";
+import { reflectComponents } from "./loads/coordinates.ts";
 import {
   computeModelChangeSet,
   type StructuralChangeSet,
@@ -98,6 +102,7 @@ export interface PolylinePointInput {
 }
 
 export type StructuralCommand =
+  | LoadsCommand
   | { readonly type: "create-material"; readonly material: StructuralMaterial }
   | { readonly type: "update-material" | "replace-material-definition"; readonly id: string; readonly expectedRevision: number; readonly material: StructuralMaterial }
   | { readonly type: "duplicate-material"; readonly id: string; readonly newId: string; readonly label: string }
@@ -412,7 +417,7 @@ function memberHasNonTransferableData(model: StructuralModel, memberId: string):
   if (model.connections.some((c) => c.memberId === memberId)) reasons.push("member-connections");
   if (model.supports.some((s) => s.target.kind === "member" && s.target.id === memberId)) reasons.push("member-supports");
   const member = model.members.find((m) => m.id === memberId);
-  if (member?.endOffsetsM && (member.endOffsetsM.start || member.endOffsetsM.end)) reasons.push("end-offsets");
+  if (member?.unresolvedEndOffsets || member?.endOffsetsM?.start || member?.endOffsetsM?.end) reasons.push("end-offsets");
   return reasons;
 }
 
@@ -492,6 +497,10 @@ export function executeStructuralCommand(
     (model.modifications ?? []).map((mod) => [mod.entityId, mod])
   );
   const diagnostics: StructuralDiagnostic[] = [];
+  function membersWithBothNodes(nodeIds: ReadonlySet<string>) {
+    return new Set(model!.members.filter(({ startNodeId, endNodeId }) =>
+      nodeIds.has(startNodeId) && nodeIds.has(endNodeId)).map(({ id }) => id));
+  }
   if ((command.type === "create-member" || command.type === "create-polyline" || command.type === "generate-structure")
     && command.materialId !== undefined && !query.getMaterial(command.materialId)) {
     return { ok: false, error: "missing-entity", diagnostics };
@@ -513,6 +522,33 @@ export function executeStructuralCommand(
   };
 
   switch (command.type) {
+    case "set-support":
+    case "remove-support":
+    case "set-member-release":
+    case "remove-member-release":
+    case "create-load":
+    case "edit-load":
+    case "delete-load":
+    case "assign-load":
+    case "reassign-load-case":
+    case "create-self-weight":
+    case "edit-self-weight":
+    case "delete-self-weight":
+    case "create-load-case":
+    case "edit-load-case":
+    case "delete-load-case":
+    case "duplicate-load-case":
+    case "order-load-cases":
+    case "create-load-combination":
+    case "edit-load-combination":
+    case "delete-load-combination":
+    case "duplicate-load-combination":
+    case "order-load-combinations": {
+      const edited = editLoadModel(model, command, () => makeUniqueId(usedIds), tol);
+      if (typeof edited === "string") return { ok: false, error: edited, diagnostics };
+      return finalizeModel(project, model, edited.model, command.type, "cmd.transaction", undefined,
+        edited.created, edited.affected, diagnostics);
+    }
     case "create-material":
     case "update-material":
     case "replace-material-definition":
@@ -836,7 +872,8 @@ export function executeStructuralCommand(
       if (
         (isNode && query.getIncidentMembers(id).length > 0) ||
         model.supports.some(({ target }) => target.id === id) ||
-        model.loads.some(({ target }) => target.id === id) ||
+        model.loads.some(({ target, action }) => target.id === id
+          || (action.type === "self-weight" && action.scope?.mode === "members" && action.scope.memberIds.includes(id))) ||
         model.releases.some(({ memberId }) => memberId === id) ||
         model.connections.some(({ nodeId, memberId }) => nodeId === id || memberId === id) ||
         model.physicalAssociations.some(({ analyticalId }) => analyticalId === id)
@@ -885,7 +922,8 @@ export function executeStructuralCommand(
       for (const id of allDeleting) {
         if (
           model.supports.some(({ target }) => target.id === id) ||
-          model.loads.some(({ target }) => target.id === id) ||
+          model.loads.some(({ target, action }) => target.id === id
+            || (action.type === "self-weight" && action.scope?.mode === "members" && action.scope.memberIds.includes(id))) ||
           model.releases.some(({ memberId }) => memberId === id) ||
           model.connections.some(({ nodeId, memberId }) => nodeId === id || memberId === id) ||
           model.physicalAssociations.some(({ analyticalId }) => analyticalId === id)
@@ -938,7 +976,8 @@ export function executeStructuralCommand(
         });
       }
 
-      const after = withModifications({ ...model, nodes: nextNodes });
+      const actions = poseActions(model, nodeIds, membersWithBothNodes(nodeIds), { point: (p) => add(p, command.delta) });
+      const after = withModifications({ ...model, ...actions, nodes: nextNodes });
       return finalizeModel(
         project, model, after, command.type, "cmd.move", { count: nodeIds.size },
         [], [...nodeIds, ...unselectedAdjacentMemberIds], diagnostics
@@ -951,6 +990,7 @@ export function executeStructuralCommand(
       if (nodeIds.size === 0) return { ok: false, error: "empty-selection", diagnostics: [] };
 
       const nodeMap = new Map<string, string>();
+      const memberMap = new Map<string, string>();
       const addedNodes: StructuralNode[] = [];
       const addedMembers: StructuralMember[] = [];
 
@@ -972,6 +1012,7 @@ export function executeStructuralCommand(
         if (!selectedMemberIds.has(member.id) && !bothCopied) continue;
         if (!bothCopied) continue;
         const newId = makeUniqueId(usedIds);
+        memberMap.set(member.id, newId);
         addedMembers.push({
           ...member,
           id: newId,
@@ -982,10 +1023,12 @@ export function executeStructuralCommand(
         });
       }
 
+      const boundary = duplicateActions(model, nodeMap, memberMap, { point: (point) => add(point, command.delta) }, () => makeUniqueId(usedIds));
       const after: StructuralModel = {
         ...model,
         nodes: [...model.nodes, ...addedNodes],
         members: [...model.members, ...addedMembers],
+        supports: [...model.supports, ...boundary.supports], releases: [...model.releases, ...boundary.releases],
       };
       const createdIds = [...addedNodes.map((n) => n.id), ...addedMembers.map((m) => m.id)];
       return finalizeModel(
@@ -1005,6 +1048,10 @@ export function executeStructuralCommand(
         command.entityIds
       );
       if (nodeIds.size === 0) return { ok: false, error: "empty-selection", diagnostics: [] };
+      const fullyMoved = membersWithBothNodes(nodeIds);
+      const movedLocalLoads = new Set(model.loads.flatMap((load) => load.frame === "local" && load.target.kind === "member" ? [load.target.id] : []));
+      const rotatedVector = (v: Vector) => rotateVectorAroundAxis(v, axisUnit, command.angleRad);
+      const rotatedPoint = (p: Vector) => rotatePointAroundAxis(p, command.center, axisUnit, command.angleRad);
 
       const nextNodes = model.nodes.map((node) => {
         if (!nodeIds.has(node.id)) return node;
@@ -1019,13 +1066,18 @@ export function executeStructuralCommand(
         const fullyRotated =
           selectedMemberIds.has(member.id) ||
           (nodeIds.has(member.startNodeId) && nodeIds.has(member.endNodeId));
-        const reference = member.referenceZ ?? (member.sectionId ? query.getMemberFrame(member.id)?.z : undefined);
-        if (!fullyRotated || !reference) return member;
+        const reference = member.referenceZ ?? (member.sectionId || movedLocalLoads.has(member.id)
+          ? query.getMemberFrame(member.id)?.z : undefined);
+        if (!fullyRotated || (!reference && !member.endOffsetsM)) return member;
         recordIfcMemberModification(modifications, member, "rotate");
         return {
           ...member,
-          referenceZ: rotateVectorAroundAxis(reference, axisUnit, command.angleRad),
+          referenceZ: reference && rotatedVector(reference),
           rollRad: member.referenceZ ? member.rollRad : undefined,
+          endOffsetsM: member.endOffsetsM && {
+            start: member.endOffsetsM.start && rotatedVector(member.endOffsetsM.start),
+            end: member.endOffsetsM.end && rotatedVector(member.endOffsetsM.end),
+          },
         };
       });
 
@@ -1043,7 +1095,8 @@ export function executeStructuralCommand(
         });
       }
 
-      const after = withModifications({ ...model, nodes: nextNodes, members: nextMembers });
+      const actions = poseActions(model, nodeIds, fullyMoved, { point: rotatedPoint, vector: rotatedVector });
+      const after = withModifications({ ...model, ...actions, nodes: nextNodes, members: nextMembers });
       return finalizeModel(
         project, model, after, command.type, "cmd.rotate", { count: nodeIds.size },
         [], [...nodeIds, ...selectedMemberIds], diagnostics
@@ -1062,19 +1115,16 @@ export function executeStructuralCommand(
       );
       if (nodeIds.size === 0) return { ok: false, error: "empty-selection", diagnostics: [] };
 
-      // Diagnose non-transformable directional properties (e.g. directional loads/supports/offsets)
-      for (const mId of selectedMemberIds) {
-        const blocked = memberHasNonTransferableData(model, mId);
-        if (blocked.length > 0) {
-          diagnostics.push({
-            code: "non-transferable-property",
-            category: "authoring",
-            severity: "warning",
-            entityId: mId,
-            evidence: blocked,
-            provenance: userProvenance,
-          });
-        }
+      const fullyMoved = membersWithBothNodes(nodeIds);
+      const pose = { point: (p: Vector) => reflectPointAcrossPlane(p, command.planeOrigin, normalUnit),
+        vector: (v: Vector) => reflectComponents(v, normalUnit, "polar"), reflected: true };
+      const actions = poseActions(model, nodeIds, fullyMoved, pose);
+      if (!actions || (!command.keepOriginal && [...unselectedAdjacentMemberIds].some((id) =>
+        memberHasNonTransferableData(model, id).length > 0))) {
+        return { ok: false, error: "non-transferable-property", diagnostics: [{
+          code: "non-transferable-property", category: "authoring", severity: "error", provenance: userProvenance,
+          evidence: ["unresolved-mirror-dependencies"],
+        }] };
       }
 
       const reflectMemberOrientation = (member: StructuralMember) => {
@@ -1085,11 +1135,16 @@ export function executeStructuralCommand(
           rollRad: undefined,
           sectionRotationRad: member.sectionRotationRad === undefined ? undefined : -member.sectionRotationRad,
           sectionReflected: member.sectionId ? !member.sectionReflected : undefined,
+          endOffsetsM: member.endOffsetsM && {
+            start: member.endOffsetsM.start && pose.vector(member.endOffsetsM.start),
+            end: member.endOffsetsM.end && pose.vector(member.endOffsetsM.end),
+          },
         };
       };
 
       if (command.keepOriginal) {
         const nodeMap = new Map<string, string>();
+        const memberMap = new Map<string, string>();
         const posById = new Map<string, Vector>();
         const addedNodes: StructuralNode[] = [];
         const addedMembers: StructuralMember[] = [];
@@ -1117,9 +1172,11 @@ export function executeStructuralCommand(
           const ePos = posById.get(eId)!;
           const len = distance(sPos, ePos);
           if (!Number.isFinite(len) || len <= tol) return { ok: false, error: "short-member", diagnostics };
+          const id = makeUniqueId(usedIds);
+          memberMap.set(member.id, id);
           addedMembers.push({
             ...member,
-            id: makeUniqueId(usedIds),
+            id,
             label: nextSequentialLabel("M", usedMemberLabels, model.members.length + addedMembers.length + 1),
             startNodeId: sId,
             endNodeId: eId,
@@ -1128,10 +1185,13 @@ export function executeStructuralCommand(
           });
         }
 
+        const mirrored = duplicateActions(model, nodeMap, memberMap, pose, () => makeUniqueId(usedIds), true);
         const after: StructuralModel = {
           ...model,
           nodes: [...model.nodes, ...addedNodes],
           members: [...model.members, ...addedMembers],
+          loads: [...model.loads, ...mirrored.loads], supports: [...model.supports, ...mirrored.supports],
+          releases: [...model.releases, ...mirrored.releases],
         };
         const createdIds = [...addedNodes.map((n) => n.id), ...addedMembers.map((m) => m.id)];
         return finalizeModel(
@@ -1163,7 +1223,7 @@ export function executeStructuralCommand(
           });
         }
 
-        const after = withModifications({ ...model, nodes: nextNodes, members: nextMembers });
+        const after = withModifications({ ...model, ...actions, nodes: nextNodes, members: nextMembers });
         return finalizeModel(
           project, model, after, command.type, "cmd.mirror", { count: nodeIds.size },
           [], [...nodeIds, ...selectedMemberIds], diagnostics
@@ -1264,9 +1324,12 @@ export function executeStructuralCommand(
 
       const addedNodes: StructuralNode[] = [];
       const addedMembers: StructuralMember[] = [];
+      const addedSupports: StructuralModel["supports"][number][] = [];
+      const addedReleases: StructuralModel["releases"][number][] = [];
 
       for (const tf of transforms) {
         const nodeMap = new Map<string, string>();
+        const memberMap = new Map<string, string>();
         for (const node of sourceNodes) {
           const newId = makeUniqueId(usedIds);
           nodeMap.set(node.id, newId);
@@ -1279,6 +1342,7 @@ export function executeStructuralCommand(
         }
         for (const member of sourceMembers) {
           const newId = makeUniqueId(usedIds);
+          memberMap.set(member.id, newId);
           const reference = member.referenceZ ?? (member.sectionId && tf.mapVec ? query.getMemberFrame(member.id)?.z : undefined);
           addedMembers.push({
             ...member,
@@ -1288,15 +1352,23 @@ export function executeStructuralCommand(
             endNodeId: nodeMap.get(member.endNodeId)!,
             referenceZ: reference && tf.mapVec ? tf.mapVec(reference) : reference,
             rollRad: reference && !member.referenceZ ? undefined : member.rollRad,
+            endOffsetsM: member.endOffsetsM && tf.mapVec ? {
+              start: member.endOffsetsM.start && tf.mapVec(member.endOffsetsM.start),
+              end: member.endOffsetsM.end && tf.mapVec(member.endOffsetsM.end),
+            } : member.endOffsetsM,
             provenance: copyProvenance(member.provenance),
           });
         }
+        const boundary = duplicateActions(model, nodeMap, memberMap, { point: tf.mapPoint, vector: tf.mapVec }, () => makeUniqueId(usedIds));
+        addedSupports.push(...boundary.supports);
+        addedReleases.push(...boundary.releases);
       }
 
       const after: StructuralModel = {
         ...model,
         nodes: [...model.nodes, ...addedNodes],
         members: [...model.members, ...addedMembers],
+        supports: [...model.supports, ...addedSupports], releases: [...model.releases, ...addedReleases],
       };
       const createdIds = [...addedNodes.map((n) => n.id), ...addedMembers.map((m) => m.id)];
       return finalizeModel(
@@ -1316,8 +1388,10 @@ export function executeStructuralCommand(
         return { ok: false, error: "short-member", diagnostics: [] };
       }
 
-      // Block splitting if member has non-transferable mechanical data (loads, releases, connections, supports, endOffsets)
-      const nonTransferable = memberHasNonTransferableData(model, member.id);
+      const nonTransferable = memberHasNonTransferableData(model, member.id)
+        .filter((reason) => reason !== "member-loads" && reason !== "member-releases");
+      if (model.physicalAssociations.some(({ analyticalId }) => analyticalId === member.id)
+        || model.importDiagnostics.some(({ entityId }) => entityId === member.id)) nonTransferable.push("ifc-evidence");
       if (nonTransferable.length > 0) {
         return {
           ok: false,
@@ -1412,11 +1486,18 @@ export function executeStructuralCommand(
         nodes: [...model.nodes, ...addedNodes],
         members: [...model.members.filter((m) => m.id !== member.id), ...addedMembers],
       };
+      const actions = splitMemberActions(model, member.id, addedMembers, checkpoints, totalLen,
+        [start.position, ...addedNodes.map(({ position }) => position), end.position], () => makeUniqueId(usedIds));
+      if (!actions) {
+        diagnostics.push({ code: "non-transferable-property", category: "authoring", severity: "error",
+          entityId: member.id, evidence: ["member-loads"], provenance: member.provenance });
+        return { ok: false, error: "non-transferable-property", diagnostics };
+      }
       if (nextGroups) (base as { groups?: readonly StructuralGroup[] }).groups = nextGroups;
 
       const createdIds = [...addedNodes.map((n) => n.id), ...addedMembers.map((m) => m.id)];
       return finalizeModel(
-        project, model, base, command.type, "cmd.splitMember", { label: member.label, count: addedMembers.length },
+        project, model, { ...base, ...actions }, command.type, "cmd.splitMember", { label: member.label, count: addedMembers.length },
         createdIds, [member.id, ...createdIds], diagnostics
       );
     }
@@ -1488,6 +1569,9 @@ export function executeStructuralCommand(
       }
 
       const removedNodeIds = new Set(uniqueIds.filter((id) => id !== survivor.id));
+      if (model.importDiagnostics.some(({ entityId }) => entityId && removedNodeIds.has(entityId))) {
+        return { ok: false, error: "has-dependencies", diagnostics };
+      }
 
       // Check if any member collapses to zero-length (both endpoints in merge set)
       const collapsedMembers = model.members.filter(
@@ -1523,6 +1607,11 @@ export function executeStructuralCommand(
         const existingDup = seenPairs.get(pairKey);
         if (existingDup) {
           if (command.removeDuplicateMembers) {
+            if (memberHasNonTransferableData(model, m.id).length || model.physicalAssociations.some(({ analyticalId }) => analyticalId === m.id)
+              || model.importDiagnostics.some(({ entityId }) => entityId === m.id)
+              || model.loads.some(({ action }) => action.type === "self-weight" && action.scope?.mode === "members" && action.scope.memberIds.includes(m.id))) {
+              return { ok: false, error: "has-dependencies", diagnostics };
+            }
             continue;
           }
           diagnostics.push({
@@ -1756,6 +1845,10 @@ export function executeStructuralCommand(
       if (mod.kind === "node") {
         const node = query.getNode(command.entityId);
         if (!node || !mod.original.position) return { ok: false, error: "missing-entity", diagnostics: [] };
+        if (distance(node.position, mod.original.position) > tol && (
+          model.supports.some(({ target, frame }) => target.kind === "node" && target.id === node.id && frame)
+          || model.loads.some(({ target, frame }) => target.kind === "node" && target.id === node.id && typeof frame === "object")
+        )) return { ok: false, error: "has-dependencies", diagnostics };
         const nextNodes = model.nodes.map((n) =>
           n.id === node.id ? { ...n, label: mod.original.label, position: [...mod.original.position!] as Vector } : n
         );
@@ -1772,6 +1865,10 @@ export function executeStructuralCommand(
         const member = query.getMember(command.entityId);
         if (!member || !mod.original.startNodeId || !mod.original.endNodeId) {
           return { ok: false, error: "missing-entity", diagnostics: [] };
+        }
+        if (mod.reason === "rotate" && (member.endOffsetsM || model.loads.some(({ target, frame }) =>
+          target.kind === "member" && target.id === member.id && typeof frame === "object"))) {
+          return { ok: false, error: "has-dependencies", diagnostics };
         }
         if (!query.getNode(mod.original.startNodeId) || !query.getNode(mod.original.endNodeId)) {
           return { ok: false, error: "missing-entity", diagnostics: [] };

@@ -1,0 +1,43 @@
+{
+  "suite": "loads",
+  "staticExport": false,
+  "runs": [
+    "PT desktop: case, trapezoid preview, weight inspector, signed combination, Undo/Redo, save/reopen, physical buffer identity and camera bounds",
+    "tablet-en-dark",
+    "mobile-fr-light",
+    "100, 1000 and 10000 members: case updates, filtering, selection and native open/save"
+  ],
+  "errors": [],
+  "axe": {
+    "loads-desktop-trapezoid-pt": [],
+    "loads-tablet-en-dark": [],
+    "loads-mobile-fr-light": []
+  },
+  "timing": {
+    "smallSceneSwitchMs": {
+      "samples": 15,
+      "p50": 8.99409999999989,
+      "p95": 136.29240000000027
+    },
+    "largeModels": [
+      {
+        "members": 100,
+        "samples": 15,
+        "p50": 42.16660000000047,
+        "p95": 87.7484000000004
+      },
+      {
+        "members": 1000,
+        "samples": 15,
+        "p50": 51.90849999999955,
+        "p95": 97.84970000000067
+      },
+      {
+        "members": 10000,
+        "samples": 15,
+        "p50": 147.2524999999987,
+        "p95": 163.26080000000002
+      }
+    ]
+  }
+}

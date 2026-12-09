@@ -98,19 +98,6 @@ export function buildStructuralLayer(data: StructuralScene, visibility: Structur
     return object ? [[object, rows] as const] : [];
   }));
   const size = Math.max(data.bounds.getSize(new Vector3()).length() * 0.024, 0.08);
-  if (visibility.references) {
-    addLines(
-      segments(
-        data.supports.flatMap(({ position: [x, y, z] }) => [
-          x, y, z, x - size, y - size, z,
-          x - size, y - size, z, x + size, y - size, z,
-          x + size, y - size, z, x, y, z,
-        ]),
-        dark ? "#e8c482" : "#795516",
-        2
-      )
-    );
-  }
   if (visibility.axes) {
     const colors = dark ? ["#ef989c", "#91cf9d", "#9ac2ff"] : ["#9e3b3e", "#287346", "#245fac"];
     for (let i = 0; i < 3; i++) {

@@ -17,3 +17,11 @@ Um perfil de catálogo mantém a versão da referência junto com seu próprio c
 `customImport` documenta basename, versão, hash opcional, unidade declarada e confirmada, fator SI, transformação WCS, tolerâncias, entidades, curvas e reparos. `advancedProperties: "unavailable"` identifica o estado das propriedades avançadas da seção arbitrária importada. `geometry` mantém os laços em SI e indica quando as curvas foram aproximadas. `insertionM` especifica um ponto explícito opcional no plano local.
 
 A leitura aceita projetos V0.2, V0.3.0 e V0.3.1 com os mesmos IDs e atribuições. Leitores estritos anteriores podem rejeitar arquivos com os campos novos. Após salvar, o arquivo abre e extruda a seção a partir dos contornos persistidos. O DXF bruto e a avaliação derivada ficam fora do JSON. [Custom Section Engine](CUSTOM_SECTION_ENGINE.md)
+
+## Extensão de cargas na V0.3.4
+
+`schemaVersion: 1` aceita os projetos existentes sem migração. Os novos campos são opcionais. Um ponto histórico em `positionM` continua absoluto. A leitura preserva apoios e liberações incompletos, categorias IFC e ações legadas sem caso, com diagnósticos na avaliação quando cabíveis. Valores tipados inválidos, referências órfãs e chaves desconhecidas rejeitam o documento segundo a validação do formato.
+
+O autor de uma ação informa um caso. Apenas o peso próprio pode ter o modelo como alvo. O escopo explícito referencia IDs de barras. Os casos podem reter referências IFC de ações indisponíveis. Combinações guardam fatores e metadados e podem citar as relações IFC originais. Registros de peso próprio por barra, resultantes calculadas e estado de visualização são reconstruídos em memória.
+
+Quando uma barra é dividida, cada ação nova pode indicar `sourceActionId`, que referencia a identidade histórica e pode permanecer mesmo se a ação original for removida. [Contrato](v034/V034_LOADS_DATA_CONTRACT.md)

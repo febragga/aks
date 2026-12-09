@@ -41,7 +41,7 @@ const HOME_COPY = {
         body: "Reações, deslocamentos, deformadas e diagramas de esforços estão previstos para a V0.6.0.",
       },
     ],
-    capabilitiesTitle: "V0.3.3 · Material Engine",
+    capabilitiesTitle: "V0.3.4 · Loads & Supports",
     capabilities: [
       "Projetos AKS em JSON e importação local IFC2x3, IFC4 e IFC4.3 experimental.",
       "Modelador 3D interativo com CPlane, grid dinâmico, OSNAP, transformações e Command Bar.",
@@ -51,7 +51,7 @@ const HOME_COPY = {
     ecosystemTitle: "Ecossistema AK — Identidade em Espaço Negativo Complementar",
     ecosystemBody:
       "O símbolo do AKS (Triadic Structural Complement) nasce diretamente do espaço negativo externo da Seção Triádica oficial do AKG, formando um quadrado exato 1:1 quando combinados.",
-    footerStatus: "OpenBIM IFC local-first · V0.3.3 em revisão",
+    footerStatus: "OpenBIM IFC local-first · V0.3.4 em revisão",
   },
   en: {
     eyebrow: "Architecture, Knowledge & Structures · V" + product.version,
@@ -80,7 +80,7 @@ const HOME_COPY = {
         body: "Reactions, displacements, deformed shapes, and internal force diagrams are planned for V0.6.0.",
       },
     ],
-    capabilitiesTitle: "V0.3.3 · Material Engine",
+    capabilitiesTitle: "V0.3.4 · Loads & Supports",
     capabilities: [
       "AKS projects in JSON and local IFC2x3, IFC4, and experimental IFC4.3 import.",
       "Interactive 3D modeler with CPlane, dynamic grid, OSNAP, transforms, and Command Bar.",
@@ -90,7 +90,7 @@ const HOME_COPY = {
     ecosystemTitle: "AK Ecosystem — Complementary Negative Space Identity",
     ecosystemBody:
       "The AKS mark (Triadic Structural Complement) is derived parametrically from the external negative space of AKG's official Triadic Section, interlocking into an exact 1:1 square.",
-    footerStatus: "Local-first OpenBIM IFC · V0.3.3 under review",
+    footerStatus: "Local-first OpenBIM IFC · V0.3.4 under review",
   },
   fr: {
     eyebrow: "Architecture, Knowledge & Structures · V" + product.version,
@@ -119,7 +119,7 @@ const HOME_COPY = {
         body: "Les réactions, déplacements, déformées et diagrammes d’efforts sont prévus pour la V0.6.0.",
       },
     ],
-    capabilitiesTitle: "V0.3.3 · Material Engine",
+    capabilitiesTitle: "V0.3.4 · Loads & Supports",
     capabilities: [
       "Projets AKS en JSON et import local IFC2x3, IFC4 et IFC4.3 expérimental.",
       "Modeleur 3D interactif avec CPlane, grille dynamique, OSNAP, transformations et barre de commandes.",
@@ -129,7 +129,7 @@ const HOME_COPY = {
     ecosystemTitle: "Écosystème AK — Identité en Espace Négatif Complémentaire",
     ecosystemBody:
       "Le symbole AKS (Triadic Structural Complement) est dérivé paramétriquement de l'espace négatif externe de la Section Triadique officielle d'AKG, formant un carré exact 1:1 une fois assemblés.",
-    footerStatus: "OpenBIM IFC local-first · V0.3.3 en cours de revue",
+    footerStatus: "OpenBIM IFC local-first · V0.3.4 en cours de revue",
   },
 } as const;
 

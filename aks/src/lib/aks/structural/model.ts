@@ -65,6 +65,7 @@ export interface StructuralMember extends Entity {
   readonly sectionReflected?: boolean;
   readonly materialId?: string;
   readonly endOffsetsM?: Readonly<{ start?: Vector; end?: Vector }>;
+  readonly unresolvedEndOffsets?: true;
   readonly ifcMaterialAssociations?: readonly SourceReference[];
 }
 
@@ -221,6 +222,10 @@ export type DegreeOfFreedom = "tx" | "ty" | "tz" | "rx" | "ry" | "rz";
 export type DofCondition = { readonly type: "free" | "fixed" | "unknown" }
   | { readonly type: "spring"; readonly stiffness: number };
 export type DofConditions = Readonly<Partial<Record<DegreeOfFreedom, DofCondition>>>;
+export type SupportPreset = "fixed" | "pinned" | "roller-x" | "roller-y" | "roller-z"
+  | "roller-normal-z" | "elastic" | "oriented" | "custom";
+export type ReleasePreset = "pinned-bending" | "pinned-ry" | "pinned-rz"
+  | "axial-slider" | "torsion-free" | "partial-spring" | "custom";
 
 export interface StructuralConnection extends Entity {
   readonly memberId: string;
@@ -235,30 +240,53 @@ export interface StructuralSupport extends Entity {
   readonly target: { readonly kind: "node" | "member" | "surface"; readonly id: string };
   readonly conditions: DofConditions;
   readonly frame?: Frame;
+  readonly preset?: SupportPreset;
+  readonly notes?: string;
 }
 export interface MemberRelease extends Entity {
   readonly memberId: string;
   readonly end: "start" | "end";
   readonly conditions: DofConditions;
+  readonly preset?: ReleasePreset;
+  readonly notes?: string;
 }
 
 export interface LoadCase extends Entity {
   readonly category?: string;
+  readonly description?: string;
+  readonly unavailableActions?: readonly SourceReference[];
 }
+export type MemberSpanBasis = "clear-span" | "centerline";
+export type MemberPositionBasis = "relative" | "absolute-m";
+export type LoadLengthMetric = { readonly kind: "true" }
+  | { readonly kind: "projected"; readonly projectionAxis: "global-x" | "global-y" | "global-z" | Vector };
+export type StructuralLoadAction =
+  | { readonly type: "point"; readonly forceN?: Vector; readonly momentNm?: Vector; readonly positionM?: number;
+      readonly position?: number; readonly positionBasis?: MemberPositionBasis; readonly spanBasis?: MemberSpanBasis }
+  | { readonly type: "line"; readonly forceNPerM?: Vector; readonly endForceNPerM?: Vector;
+      readonly momentNmPerM?: Vector; readonly endMomentNmPerM?: Vector;
+      readonly startPosition?: number; readonly endPosition?: number; readonly positionBasis?: MemberPositionBasis;
+      readonly spanBasis?: MemberSpanBasis; readonly lengthMetric?: LoadLengthMetric }
+  | { readonly type: "surface"; readonly pressurePa: Vector; readonly regionM?: readonly Vector[] }
+  | { readonly type: "temperature"; readonly changeK: number; readonly gradientBasis?: "face-delta-k" | "gradient-k-per-m";
+      readonly deltaY?: number; readonly deltaZ?: number; readonly spanBasis?: MemberSpanBasis }
+  | { readonly type: "displacement"; readonly translationM?: Vector; readonly rotationRad?: Vector }
+  | { readonly type: "self-weight"; readonly accelerationMS2: Vector; readonly factor?: number; readonly spanBasis?: MemberSpanBasis;
+      readonly scope?: { readonly mode: "all-members" } | { readonly mode: "members"; readonly memberIds: readonly string[] } };
 export interface StructuralLoad extends Entity {
   readonly caseId?: string;
-  readonly target: { readonly kind: "node" | "member" | "surface"; readonly id: string };
+  readonly target: { readonly kind: "node" | "member" | "surface" | "model"; readonly id: string };
   readonly frame: "global" | "local" | Frame;
-  readonly action:
-    | { readonly type: "point"; readonly forceN?: Vector; readonly momentNm?: Vector; readonly positionM?: number }
-    | { readonly type: "line"; readonly forceNPerM: Vector; readonly endForceNPerM?: Vector }
-    | { readonly type: "surface"; readonly pressurePa: Vector; readonly regionM?: readonly Vector[] }
-    | { readonly type: "temperature"; readonly changeK: number }
-    | { readonly type: "displacement"; readonly translationM?: Vector; readonly rotationRad?: Vector }
-    | { readonly type: "self-weight"; readonly accelerationMS2: Vector };
+  readonly action: StructuralLoadAction;
+  readonly notes?: string;
+  readonly sourceActionId?: string;
+  readonly declared?: Readonly<Record<string, DeclaredValue>>;
 }
 export interface LoadCombination extends Entity {
-  readonly factors: readonly { readonly caseId: string; readonly factor: number }[];
+  readonly factors: readonly { readonly caseId: string; readonly factor: number; readonly reference?: SourceReference }[];
+  readonly method?: "linear-superposition";
+  readonly limitState?: "uls" | "sls" | "custom";
+  readonly notes?: string;
 }
 
 export interface PhysicalAssociation {
@@ -279,6 +307,7 @@ export type DiagnosticCode = MaterialDiagnosticCode
   | "missing-material-properties" | "unknown-length-unit" | "unsupported-representation" | "unsupported-record"
   | "unresolved-connection" | "unassigned-items" | "ambiguous-assignment" | "ambiguous-property"
   | "physical-only" | "partial-conditions"
+  | "missing-load-units" | "ambiguous-projected-load"
   | "modified-from-ifc" | "non-transferable-property" | "conflicting-boundary-condition"
   | "invalid-section-geometry" | "unsupported-section-geometry" | "missing-section-torsion" | "invalid-section-orientation"
   | "affected-adjacent-members" | "apparent-crossing-rejected";

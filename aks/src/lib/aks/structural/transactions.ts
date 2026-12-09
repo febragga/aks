@@ -1,4 +1,6 @@
 import type {
+  LoadCase,
+  LoadCombination,
   EntityModification,
   MemberRelease,
   PhysicalAssociation,
@@ -40,12 +42,31 @@ export interface StructuralChangeSet {
   readonly modificationsAdded?: readonly EntityModification[];
   readonly modificationsRemoved?: readonly EntityModification[];
   readonly modificationsUpdated?: readonly EntityUpdate<EntityModification>[];
+  readonly supportsAdded?: readonly StructuralSupport[];
+  readonly supportsRemoved?: readonly StructuralSupport[];
   readonly supportsUpdated?: readonly EntityUpdate<StructuralSupport>[];
+  readonly supportsOrder?: CollectionOrder;
+  readonly loadsAdded?: readonly StructuralLoad[];
+  readonly loadsRemoved?: readonly StructuralLoad[];
   readonly loadsUpdated?: readonly EntityUpdate<StructuralLoad>[];
+  readonly loadsOrder?: CollectionOrder;
+  readonly releasesAdded?: readonly MemberRelease[];
+  readonly releasesRemoved?: readonly MemberRelease[];
   readonly releasesUpdated?: readonly EntityUpdate<MemberRelease>[];
+  readonly releasesOrder?: CollectionOrder;
+  readonly loadCasesAdded?: readonly LoadCase[];
+  readonly loadCasesRemoved?: readonly LoadCase[];
+  readonly loadCasesUpdated?: readonly EntityUpdate<LoadCase>[];
+  readonly loadCasesOrder?: CollectionOrder;
+  readonly combinationsAdded?: readonly LoadCombination[];
+  readonly combinationsRemoved?: readonly LoadCombination[];
+  readonly combinationsUpdated?: readonly EntityUpdate<LoadCombination>[];
+  readonly combinationsOrder?: CollectionOrder;
   readonly connectionsUpdated?: readonly EntityUpdate<StructuralConnection>[];
   readonly physicalAssociationsUpdated?: readonly EntityUpdate<PhysicalAssociation>[];
 }
+
+type CollectionOrder = Readonly<{ before: readonly string[]; after: readonly string[] }>;
 
 export function isEmptyChangeSet(change: StructuralChangeSet): boolean {
   return !(
@@ -65,9 +86,11 @@ export function isEmptyChangeSet(change: StructuralChangeSet): boolean {
     change.modificationsAdded?.length ||
     change.modificationsRemoved?.length ||
     change.modificationsUpdated?.length ||
-    change.supportsUpdated?.length ||
-    change.loadsUpdated?.length ||
-    change.releasesUpdated?.length ||
+    change.supportsAdded?.length || change.supportsRemoved?.length || change.supportsUpdated?.length || change.supportsOrder ||
+    change.loadsAdded?.length || change.loadsRemoved?.length || change.loadsUpdated?.length || change.loadsOrder ||
+    change.releasesAdded?.length || change.releasesRemoved?.length || change.releasesUpdated?.length || change.releasesOrder ||
+    change.loadCasesAdded?.length || change.loadCasesRemoved?.length || change.loadCasesUpdated?.length || change.loadCasesOrder ||
+    change.combinationsAdded?.length || change.combinationsRemoved?.length || change.combinationsUpdated?.length || change.combinationsOrder ||
     change.connectionsUpdated?.length ||
     change.physicalAssociationsUpdated?.length
   );
@@ -98,9 +121,26 @@ export function invertChangeSet(change: StructuralChangeSet): StructuralChangeSe
     modificationsAdded: change.modificationsRemoved?.length ? [...change.modificationsRemoved] : undefined,
     modificationsRemoved: change.modificationsAdded?.length ? [...change.modificationsAdded] : undefined,
     modificationsUpdated: invertUpdates(change.modificationsUpdated),
+    supportsAdded: change.supportsRemoved,
+    supportsRemoved: change.supportsAdded,
     supportsUpdated: invertUpdates(change.supportsUpdated),
+    supportsOrder: change.supportsOrder && { before: change.supportsOrder.after, after: change.supportsOrder.before },
+    loadsAdded: change.loadsRemoved,
+    loadsRemoved: change.loadsAdded,
     loadsUpdated: invertUpdates(change.loadsUpdated),
+    loadsOrder: change.loadsOrder && { before: change.loadsOrder.after, after: change.loadsOrder.before },
+    releasesAdded: change.releasesRemoved,
+    releasesRemoved: change.releasesAdded,
     releasesUpdated: invertUpdates(change.releasesUpdated),
+    releasesOrder: change.releasesOrder && { before: change.releasesOrder.after, after: change.releasesOrder.before },
+    loadCasesAdded: change.loadCasesRemoved,
+    loadCasesRemoved: change.loadCasesAdded,
+    loadCasesUpdated: invertUpdates(change.loadCasesUpdated),
+    loadCasesOrder: change.loadCasesOrder && { before: change.loadCasesOrder.after, after: change.loadCasesOrder.before },
+    combinationsAdded: change.combinationsRemoved,
+    combinationsRemoved: change.combinationsAdded,
+    combinationsUpdated: invertUpdates(change.combinationsUpdated),
+    combinationsOrder: change.combinationsOrder && { before: change.combinationsOrder.after, after: change.combinationsOrder.before },
     connectionsUpdated: invertUpdates(change.connectionsUpdated),
     physicalAssociationsUpdated: invertUpdates(change.physicalAssociationsUpdated),
   };
@@ -110,9 +150,10 @@ function patchCollection<T extends { id: string }>(
   current: readonly T[],
   added?: readonly T[],
   removed?: readonly T[],
-  updated?: readonly EntityUpdate<T>[]
+  updated?: readonly EntityUpdate<T>[],
+  order?: CollectionOrder,
 ): readonly T[] {
-  if (!added?.length && !removed?.length && !updated?.length) return current;
+  if (!added?.length && !removed?.length && !updated?.length && !order) return current;
   const removedIds = removed?.length ? new Set(removed.map((item) => item.id)) : null;
   const updatedById = updated?.length ? new Map(updated.map((item) => [item.before.id, item.after])) : null;
   const next: T[] = [];
@@ -130,7 +171,9 @@ function patchCollection<T extends { id: string }>(
       }
     }
   }
-  return next;
+  if (!order) return next;
+  const byId = new Map(next.map((item) => [item.id, item]));
+  return order.after.map((id) => byId.get(id)!);
 }
 
 function patchModifications(
@@ -185,9 +228,6 @@ export function applyModelChangeSet(model: StructuralModel, change: StructuralCh
     change.modificationsRemoved,
     change.modificationsUpdated
   );
-  const nextSupports = patchCollection(model.supports, undefined, undefined, change.supportsUpdated);
-  const nextLoads = patchCollection(model.loads, undefined, undefined, change.loadsUpdated);
-  const nextReleases = patchCollection(model.releases, undefined, undefined, change.releasesUpdated);
   const nextConnections = patchCollection(model.connections, undefined, undefined, change.connectionsUpdated);
   const nextPhysical = patchAssociations(model.physicalAssociations, change.physicalAssociationsUpdated);
   const materials = patchCollection(model.materials, change.materialsAdded, change.materialsRemoved, change.materialsUpdated);
@@ -199,9 +239,11 @@ export function applyModelChangeSet(model: StructuralModel, change: StructuralCh
     members: nextMembers,
     sections: patchCollection(model.sections, change.sectionsAdded, change.sectionsRemoved, change.sectionsUpdated),
     materials: materialsById && change.materialOrder ? change.materialOrder.after.map((id) => materialsById.get(id)!) : materials,
-    supports: nextSupports,
-    loads: nextLoads,
-    releases: nextReleases,
+    supports: patchCollection(model.supports, change.supportsAdded, change.supportsRemoved, change.supportsUpdated, change.supportsOrder),
+    loads: patchCollection(model.loads, change.loadsAdded, change.loadsRemoved, change.loadsUpdated, change.loadsOrder),
+    releases: patchCollection(model.releases, change.releasesAdded, change.releasesRemoved, change.releasesUpdated, change.releasesOrder),
+    loadCases: patchCollection(model.loadCases, change.loadCasesAdded, change.loadCasesRemoved, change.loadCasesUpdated, change.loadCasesOrder),
+    combinations: patchCollection(model.combinations, change.combinationsAdded, change.combinationsRemoved, change.combinationsUpdated, change.combinationsOrder),
     connections: nextConnections,
     physicalAssociations: nextPhysical,
   };
@@ -234,6 +276,7 @@ export function applyProjectChangeSet(
 
 export function computeModelChangeSet(before: StructuralModel, after: StructuralModel): StructuralChangeSet {
   const diffById = <T extends { id: string }>(prev: readonly T[], next: readonly T[]) => {
+    if (prev === next) return {};
     const prevMap = new Map(prev.map((item) => [item.id, item]));
     const nextMap = new Map(next.map((item) => [item.id, item]));
     const added: T[] = [];
@@ -247,7 +290,11 @@ export function computeModelChangeSet(before: StructuralModel, after: Structural
     for (const item of next) {
       if (!prevMap.has(item.id)) added.push(item);
     }
+    const expectedOrder = [...prev.filter(({ id }) => nextMap.has(id)), ...added];
+    const order = removed.length || next.some(({ id }, i) => expectedOrder[i]?.id !== id)
+      ? { before: prev.map(({ id }) => id), after: next.map(({ id }) => id) } : undefined;
     return {
+      order,
       added: added.length ? added : undefined,
       removed: removed.length ? removed : undefined,
       updated: updated.length ? updated : undefined,
@@ -262,6 +309,8 @@ export function computeModelChangeSet(before: StructuralModel, after: Structural
   const supports = diffById(before.supports, after.supports);
   const loads = diffById(before.loads, after.loads);
   const releases = diffById(before.releases, after.releases);
+  const loadCases = diffById(before.loadCases, after.loadCases);
+  const combinations = diffById(before.combinations, after.combinations);
   const connections = diffById(before.connections, after.connections);
 
   const prevMods = new Map((before.modifications ?? []).map((m) => [m.entityId, m]));
@@ -309,9 +358,26 @@ export function computeModelChangeSet(before: StructuralModel, after: Structural
     modificationsAdded: modsAdded.length ? modsAdded : undefined,
     modificationsRemoved: modsRemoved.length ? modsRemoved : undefined,
     modificationsUpdated: modsUpdated.length ? modsUpdated : undefined,
+    supportsAdded: supports.added,
+    supportsRemoved: supports.removed,
     supportsUpdated: supports.updated,
+    supportsOrder: supports.order,
+    loadsAdded: loads.added,
+    loadsRemoved: loads.removed,
     loadsUpdated: loads.updated,
+    loadsOrder: loads.order,
+    releasesAdded: releases.added,
+    releasesRemoved: releases.removed,
     releasesUpdated: releases.updated,
+    releasesOrder: releases.order,
+    loadCasesAdded: loadCases.added,
+    loadCasesRemoved: loadCases.removed,
+    loadCasesUpdated: loadCases.updated,
+    loadCasesOrder: loadCases.order,
+    combinationsAdded: combinations.added,
+    combinationsRemoved: combinations.removed,
+    combinationsUpdated: combinations.updated,
+    combinationsOrder: combinations.order,
     connectionsUpdated: connections.updated,
     physicalAssociationsUpdated: physUpdated.length ? physUpdated : undefined,
   };

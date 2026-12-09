@@ -19,6 +19,10 @@ import { categoryLabels, getSectionCopy } from "../section-copy";
 import { SectionPropertyTable } from "./section-preview";
 import { materialCopy } from "../material-copy";
 import { defaultMaterialUnits, MaterialProperties, MemberMechanicalSummary } from "./material-properties";
+import type { LoadingTab } from "./load-workspace";
+import { loadCopy } from "../load-copy";
+
+const loadingTabs = new Set<Collection>(["loads", "supports", "releases", "loadCases", "combinations"]);
 
 type Selection = (id: string | null, multi?: boolean) => void;
 type Collection = typeof entityCollections[number] | "groups" | "sources" | "diagnostics";
@@ -43,6 +47,7 @@ export function ProjectExplorer({
   onCommand,
   onSection,
   onMaterial,
+  onLoading,
 }: {
   project: StructuralProject;
   model: StructuralModel;
@@ -57,6 +62,7 @@ export function ProjectExplorer({
   onCommand: (command: StructuralCommand) => boolean;
   onSection?: (id?: string) => void;
   onMaterial?: (id?: string) => void;
+  onLoading?: (tab: LoadingTab, id?: string) => void;
 }) {
   const { copy: c, language, locale } = useCopy();
   const opt = c.modeler.options;
@@ -252,7 +258,10 @@ export function ProjectExplorer({
               <button
                 type="button"
                 aria-pressed={selected === id || selectedIds.includes(id)}
-                onClick={(event) => select(id, event.ctrlKey || event.metaKey || event.shiftKey)}
+                onClick={(event) => {
+                  if (onLoading && loadingTabs.has(collection) && !event.ctrlKey && !event.metaKey && !event.shiftKey) onLoading(collection as LoadingTab, id);
+                  else select(id, event.ctrlKey || event.metaKey || event.shiftKey);
+                }}
               >
                 {label}
                 {modifiedSet.has(id) ? " *" : ""}
@@ -382,6 +391,7 @@ export function ProjectInspector({
   sourceAvailable,
   onSection,
   onMaterial,
+  onLoading,
 }: {
   model: StructuralModel;
   query: StructuralQuery;
@@ -401,6 +411,7 @@ export function ProjectInspector({
   sourceAvailable: (ref: SourceReference) => boolean;
   onSection?: (id?: string) => void;
   onMaterial?: (id?: string) => void;
+  onLoading?: (tab: LoadingTab, id?: string) => void;
 }) {
   const { copy: c, format, language, locale } = useCopy();
   const { copy: sc } = getSectionCopy(locale);
@@ -421,8 +432,8 @@ export function ProjectInspector({
   const number = (n: number) => format.number(n, { maximumFractionDigits: 8 });
   const lengthValue = (n: number) => number(n / toSI("length", 1, unit));
   const vector = (v: Vector, convert = number) => v.map(convert).join(" · ");
-  const link = (targetId: string, label?: string) => (
-    <button className="aks-project-link" type="button" onClick={() => select(targetId)}>
+  const link = (targetId: string, label?: string, tab?: LoadingTab) => (
+    <button className="aks-project-link" type="button" onClick={() => tab && onLoading ? onLoading(tab, targetId) : select(targetId)}>
       {label ?? query.getEntity(targetId)?.label ?? targetId}
     </button>
   );
@@ -430,6 +441,9 @@ export function ProjectInspector({
   const supports = node ? model.supports.filter(({ target }) => target.id === node.id) : [];
   const connections = node || member ? model.connections.filter(({ nodeId, memberId }) => nodeId === id || memberId === id) : [];
   const releases = member ? model.releases.filter(({ memberId }) => memberId === id) : [];
+  const loads = node || member ? model.loads.filter(({ target, action }) => target.id === id
+    || (member && target.kind === "model" && action.type === "self-weight"
+      && (action.scope?.mode !== "members" || action.scope.memberIds.includes(id)))) : [];
 
   return (
     <section className="aks-project-pane" aria-label={c.inspector} data-aks-panel="project-inspector">
@@ -513,10 +527,16 @@ export function ProjectInspector({
                 <dd>{entityGroups.map((g) => <span key={g.id} className="aks-group-chip">{g.label}</span>)}</dd>
               </>
             )}
-            {supports.length > 0 && <><dt>{c.categories.supports}</dt><dd>{supports.map((item) => <span key={item.id}>{link(item.id)}</span>)}</dd></>}
+            {supports.length > 0 && <><dt>{c.categories.supports}</dt><dd>{supports.map((item) => <span key={item.id}>{link(item.id, item.label, "supports")}</span>)}</dd></>}
             {connections.length > 0 && <><dt>{c.categories.connections}</dt><dd>{connections.map((item) => <span key={item.id}>{link(item.id)}</span>)}</dd></>}
-            {releases.length > 0 && <><dt>{c.categories.releases}</dt><dd>{releases.map((item) => <span key={item.id}>{link(item.id)}</span>)}</dd></>}
+            {releases.length > 0 && <><dt>{c.categories.releases}</dt><dd>{releases.map((item) => <span key={item.id}>{link(item.id, item.label, "releases")}</span>)}</dd></>}
+            {loads.length > 0 && <><dt>{c.categories.loads}</dt><dd>{loads.slice(0, 20).map((item) => <span key={item.id}>{link(item.id, item.label, "loads")}</span>)}</dd></>}
           </dl>
+          {onLoading && (node || member) && <div className="aks-inspector-actions">
+            <button type="button" className="gg-btn gg-btn--secondary" onClick={() => onLoading(node ? "supports" : "loads")}>
+              {loadCopy(locale).t("library")}
+            </button>
+          </div>}
           {(member || section) && onSection && <div className="aks-inspector-actions">
             <button type="button" className="gg-btn gg-btn--secondary" onClick={() => onSection(section?.id)}>{sc.library}</button>
           </div>}

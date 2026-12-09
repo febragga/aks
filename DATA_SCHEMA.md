@@ -1,4 +1,4 @@
-# Contrato estrutural AKS V0.3.3
+# Contrato estrutural AKS V0.3.4
 
 O contrato ativo de projeto estrutural é `aks/src/lib/aks/structural/model.ts`. O projeto nativo mantém `schemaVersion: 1` (retrocompatível com a V0.2.0), SI e coordenadas globais Z-up. A importação IFC, os comandos interativos do Modeler e os geradores paramétricos produzem a mesma estrutura computacional. Na V0.3.0, o contrato recebe campos opcionais validados por `serialization.ts`: `model.groups` (grupos estruturais), `model.modifications` (rastreio de edições sobre entidades derivadas de IFC) e `project.modeling` (CPlane ativo, grid estrutural e incremento polar).
 
@@ -13,6 +13,10 @@ Na V0.3.2, `SectionGeometry` pode registrar `approximated` e `maxChordDeviationM
 `schemaVersion: 1` e `units: "SI"` continuam válidos. A extensão de `StructuralMaterial` é opcional. O núcleo preserva `elastic`, `strength`, `densityKgM3`, `thermalExpansionPerK` e `declared` legados. Os campos novos incluem `elastic.bulkPa`, `strength.ultimatePa`, `unitWeightNPerM3`, `structuralClass`, `propertySources`, `catalog`, `appearance`, `revision`, `notes`, `extendedParameters` e evidência IFC (`imported`, `composition`, `ifcAttributes`, `importConflicts`). `propertySources` guarda método, fonte, norma, edição, aplicabilidade, base e valor/unidade de origem quando conhecidos.
 
 As barras armazenam `materialId` separado de `sectionId` e podem guardar as referências `ifcMaterialAssociations`. O snapshot de edição IFC pode guardar `materialAssignment`; um objeto vazio registra a ausência de atribuição original. A biblioteca portátil usa `kind: "aks-material-library"`, `schemaVersion: 1`, `units: "SI"` e `materials`, com até 100 entradas e 1 MiB UTF-8. Cópias portáteis preservam citações externas em evidências da definição. A referência primária das definições importadas continua vinculada ao projeto de origem. [Biblioteca](docs/MATERIAL_LIBRARY.md)
+
+### Cargas e condições de contorno
+
+A V0.3.4 estende `supports`, `releases`, `loads`, `loadCases` e `combinations` do projeto nativo em SI. Referencial de componentes, base do vão, unidade da posição e métrica de integração são atributos independentes. Um alvo de modelo é permitido para peso próprio, com escopo de membros. Citações IFC podem identificar também ações indisponíveis por caso e as relações que contêm fatores. O histórico liga as novas coleções aos mesmos IDs usados na inspeção. [Contrato](docs/v034/V034_LOADS_DATA_CONTRACT.md) · [Formato](docs/STRUCTURAL_PROJECT_FORMAT.md)
 
 ## Referência histórica GeoGen e AKG
 

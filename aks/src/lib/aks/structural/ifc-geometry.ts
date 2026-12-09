@@ -166,5 +166,11 @@ export function ifcGeometry(records: ReadonlyMap<number, IfcEntity>, lengthFacto
   }
   const projectFrame = (frame: Frame): Frame | undefined =>
     lengthFactor === undefined ? undefined : { ...frame, origin: scale(frame.origin, lengthFactor) };
-  return { reference, vertex, member, face, direction, conditionFrame, projectFrame };
+  function analysisFrame(entity: IfcEntity, sharedPlacement: number | undefined) {
+    const rep = entity.representations?.find(({ identifier }) => /^(reference|axis)$/i.test(identifier));
+    const world = context(rep?.contextId);
+    const local = placement(sharedPlacement);
+    return world && local ? projectFrame(compose(world, local)) : undefined;
+  }
+  return { reference, vertex, member, face, direction, conditionFrame, projectFrame, analysisFrame };
 }

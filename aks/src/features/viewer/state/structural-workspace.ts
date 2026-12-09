@@ -11,7 +11,7 @@ import {
   type PolylinePointInput,
   type StructuralCommand,
 } from "../../../lib/aks/structural/commands";
-import { matchCommandInput, type ModelerToolId } from "../../../lib/aks/structural/command-bar";
+import { isLoadingCommand, matchCommandInput, type LoadingCommandId, type ModelerToolId } from "../../../lib/aks/structural/command-bar";
 import {
   alignCPlaneToMember,
   alignCPlaneToNode,
@@ -701,7 +701,7 @@ export function useStructuralWorkspace() {
   }, [cplane, model, query, selection, setCPlane]);
 
   const submitCommandBarInput = useCallback(
-    (rawInput: string): CommandError | undefined => {
+    (rawInput: string, openLoading?: (action: LoadingCommandId) => void): CommandError | undefined => {
       const trimmed = rawInput.trim();
       if (!trimmed) {
         if (interaction.tool === "polyline" && interaction.anchorPoints.length >= 2) {
@@ -714,6 +714,12 @@ export function useStructuralWorkspace() {
       // 1. Check command alias match
       const matched = matchCommandInput(trimmed);
       if (matched) {
+        if (isLoadingCommand(matched.id)) {
+          if (!openLoading) return "invalid-parameters";
+          cancelTool();
+          openLoading(matched.id);
+          return undefined;
+        }
         switch (matched.id) {
           case "undo":
             undo();

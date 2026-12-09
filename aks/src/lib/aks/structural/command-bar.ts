@@ -14,8 +14,15 @@ export type ModelerToolId =
   | "cplane"
   | "generator";
 
+export const loadingActions = ["support","release","node-load","load-moment","point-load","distributed-load","self-weight","thermal-load","load-case","load-combination"] as const;
+export type LoadingCommandId = typeof loadingActions[number];
+export function isLoadingCommand(id: string): id is LoadingCommandId {
+  return (loadingActions as readonly string[]).includes(id);
+}
+
 export type CommandBarActionId =
   | ModelerToolId
+  | LoadingCommandId
   | "undo"
   | "redo"
   | "cancel"
@@ -39,6 +46,26 @@ export interface CommandDefinition {
 }
 
 export const COMMAND_DEFINITIONS: readonly CommandDefinition[] = [
+  { id: "support", canonical: "SUPPORT", aliases: ["support","apoio","appui"],
+    labels: { "pt-BR": "Apoios", en: "Supports", fr: "Appuis" } },
+  { id: "release", canonical: "RELEASE", aliases: ["release","liberacao","relachement"],
+    labels: { "pt-BR": "Liberações", en: "End releases", fr: "Relâchements" } },
+  { id: "node-load", canonical: "NODELOAD", aliases: ["nodeload","carganodal","chargenodale"],
+    labels: { "pt-BR": "Carga nodal", en: "Nodal load", fr: "Charge nodale" } },
+  { id: "load-moment", canonical: "MOMENT", aliases: ["moment","momento"],
+    labels: { "pt-BR": "Momento concentrado", en: "Point moment", fr: "Moment ponctuel" } },
+  { id: "point-load", canonical: "POINTLOAD", aliases: ["pointload","cargapontual","chargeponctuelle"],
+    labels: { "pt-BR": "Carga concentrada", en: "Point load", fr: "Charge ponctuelle" } },
+  { id: "distributed-load", canonical: "DISTLOAD", aliases: ["distload","cargadistribuida","chargerepartie"],
+    labels: { "pt-BR": "Carga distribuída", en: "Distributed load", fr: "Charge répartie" } },
+  { id: "self-weight", canonical: "SELFWEIGHT", aliases: ["selfweight","pesoproprio","poidspropre"],
+    labels: { "pt-BR": "Peso próprio", en: "Self-weight", fr: "Poids propre" } },
+  { id: "thermal-load", canonical: "THERMAL", aliases: ["thermal","termica","thermique"],
+    labels: { "pt-BR": "Ação térmica", en: "Thermal action", fr: "Action thermique" } },
+  { id: "load-case", canonical: "LOADCASE", aliases: ["loadcase","casodecarga","casdecharge"],
+    labels: { "pt-BR": "Caso de carga", en: "Load case", fr: "Cas de charge" } },
+  { id: "load-combination", canonical: "LOADCOMBO", aliases: ["loadcombo","combinacao","combinaison"],
+    labels: { "pt-BR": "Combinação de carga", en: "Load combination", fr: "Combinaison de charges" } },
   {
     id: "select",
     canonical: "Select",

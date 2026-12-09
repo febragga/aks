@@ -46,12 +46,12 @@ const docRef = (repoPath: string, pt: string, en: string, fr: string): RoadmapDo
 const t = (pt: string, en: string, fr: string): LocalizedText => ({ "pt-BR": pt, en, fr });
 
 export const ROADMAP_META = {
-  currentMilestoneId: "v0.3.3",
-  currentVersion: "V0.3.3",
-  currentName: "Material Engine",
-  nextMilestoneId: "v0.3.4",
-  nextVersion: "V0.3.4",
-  nextName: "Loads & Supports",
+  currentMilestoneId: "v0.3.4",
+  currentVersion: "V0.3.4",
+  currentName: "Loads & Supports",
+  nextMilestoneId: "v0.3.5",
+  nextVersion: "V0.3.5",
+  nextName: "Dual View System",
 } as const;
 
 export const ROADMAP_STATUS_LABELS: Readonly<Record<RoadmapStatus, LocalizedText>> = {
@@ -306,7 +306,7 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
     version: "V0.3.3",
     name: "Material Engine",
     phase: "structural-authoring",
-    status: "pending-review",
+    status: "implemented",
     description: t(
       "Domínio independente de materiais estruturais com propriedades elásticas isotrópicas (E, G, ν, K), massa/peso específico, dilatação térmica, resistências, proveniência individual e bibliotecas.",
       "Independent structural material domain with isotropic elastic properties (E, G, ν, K), mass/unit weight, thermal expansion, strengths, per-property provenance, and libraries.",
@@ -314,28 +314,27 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
     ),
     deliverables: [
       t(
-        "Phase A (concluída): auditoria, pesquisa normativa/CAE, contratos de dados/IFC/matemática, especificação de UI e implementação da Roadmap UI.",
-        "Phase A (completed): technical audit, CAE/standards research, data/IFC/math contracts, UI specification, and Roadmap UI implementation.",
-        "Phase A (terminée) : audit technique, recherche normative/CAE, contrats de données/IFC/math, spécification UI et implémentation de la feuille de route.",
+        "Motor elástico de 6 pares, catálogo normativo brasileiro/internacional, interpretação IFC2x3/IFC4 (IFC4.3 experimental), Material Library e Roadmap UI.",
+        "Six-pair elastic engine, Brazilian/international catalog, IFC2x3/IFC4 interpretation (experimental IFC4.3), Material Library, and Roadmap UI.",
+        "Moteur élastique 6 paires, catalogue brésilien/international, interprétation IFC2x3/IFC4 (IFC4.3 expérimental), bibliothèque et feuille de route.",
       ),
       t(
-        "Phase B: motor elástico, materiais de IFC2x3 e IFC4, biblioteca e propriedades de barras. IFC4.3 experimental. Revisão independente na Phase C.",
-        "Phase B: elastic engine, IFC2x3 and IFC4 materials, library and member properties. Experimental IFC4.3. Independent review in Phase C.",
-        "Phase B : moteur élastique, matériaux IFC2x3 et IFC4, bibliothèque et propriétés des barres. IFC4.3 expérimental. Revue indépendante en Phase C.",
+        "Revisão independente pós-correções aprovada com limitações (FIX-M01 a M04 e M06 a M09 verificados por oráculos independentes; FIX-M05 transferido para a V0.3.5).",
+        "Independent post-fix review approved with limitations (FIX-M01 to M04 and M06 to M09 verified via independent oracles; FIX-M05 deferred to V0.3.5).",
+        "Revue indépendante post-corrections approuvée avec limites (FIX-M01 à M04 et M06 à M09 vérifiés par oracles indépendants ; FIX-M05 reporté en V0.3.5).",
       ),
     ],
     dependencies: ["v0.3.1", "v0.3.2"],
     limitations: [
       t(
-        "Primeira etapa computacional prioriza elasticidade linear isotrópica; ortotropia, não linearidade e efeitos diferidos ficam extensíveis sem suporte de solver.",
-        "Initial computational release prioritizes linear isotropic elasticity; orthotropy, nonlinearity, and time-dependent behavior remain extensible without solver support.",
-        "La première version privilégie l’élasticité linéaire isotrope ; orthotropie, non-linéarité et effets différés restent extensibles sans support solveur.",
+        "Apenas elasticidade linear isotrópica pronta para análise; FIX-M05 (buffers WebGL incrementais) transferido para a V0.3.5 e IFC4.3 segue experimental.",
+        "Only linear isotropic elasticity is analysis-ready; FIX-M05 (incremental WebGL buffers) is deferred to V0.3.5 and IFC4.3 remains experimental.",
+        "Seule l’élasticité linéaire isotrope est prête pour l’analyse ; FIX-M05 (tampons WebGL incrémentaux) est reporté en V0.3.5 et IFC4.3 reste expérimental.",
       ),
     ],
     docs: [
-      docRef("docs/v033/V033_AUDIT.md", "Auditoria V0.3.3", "V0.3.3 Audit", "Audit V0.3.3"),
-      docRef("docs/v033/V033_CODEX_HANDOFF.md", "Handoff V0.3.3", "V0.3.3 Handoff", "Handoff V0.3.3"),
       docRef("docs/v033/TECHNICAL_REPORT.md", "Relatório técnico V0.3.3", "V0.3.3 Technical Report", "Rapport technique V0.3.3"),
+      docRef("docs/v033/V033_POST_FIX_INDEPENDENT_REVIEW.md", "Revisão independente V0.3.3", "V0.3.3 Independent Review", "Revue indépendante V0.3.3"),
     ],
   },
   {
@@ -343,33 +342,37 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
     version: "V0.3.4",
     name: "Loads & Supports",
     phase: "structural-authoring",
-    status: "planned",
+    status: "implemented",
     description: t(
-      "Definição e inspeção de apoios nodais, graus de liberdade, molas, liberações de extremidade, cargas pontuais/distribuídas/térmicas, casos e combinações.",
-      "Authoring and inspection of nodal supports, degrees of freedom, springs, member end releases, point/distributed/thermal loads, cases, and combinations.",
-      "Définition et inspection des appuis nodaux, degrés de liberté, ressorts, relaxations d’extrémité, charges ponctuelles/réparties/thermiques, cas et combinaisons.",
+      "Definição e inspeção de apoios nodais, graus de liberdade, molas, liberações de extremidade, cargas pontuais/distribuídas/térmicas, peso próprio declarativo, casos e combinações.",
+      "Authoring and inspection of nodal supports, degrees of freedom, springs, member end releases, point/distributed/thermal loads, declarative self-weight, cases, and combinations.",
+      "Définition et inspection des appuis nodaux, degrés de liberté, ressorts, relaxations d’extrémité, charges ponctuelles/réparties/thermiques, poids propre déclaratif, cas et combinaisons.",
     ),
     deliverables: [
       t(
-        "Apoios com 6 GDL (fixo, livre, mola), liberações em barras e vínculo consistente com referenciais locais/globais.",
-        "6-DOF supports (fixed, free, spring), member releases, and consistent local/global frame handling.",
-        "Appuis 6 DDL (fixe, libre, ressort), relaxations de barres et cohérence des repères locaux/globaux.",
+        "Apoios 6 GDL (fixo, livre, mola, orientados), liberações em barras, cargas mecânicas/projetadas/térmicas, peso próprio declarativo, casos e combinações com resultantes estáticas.",
+        "6-DOF supports (fixed, free, spring, oriented), member releases, mechanical/projected/thermal loads, declarative self-weight, cases, and combinations with static resultants.",
+        "Appuis 6 DDL (fixe, libre, ressort, orientés), relaxations de barres, charges mécaniques/projetées/thermiques, poids propre déclaratif, cas et combinaisons avec résultantes.",
       ),
       t(
-        "Cargas pontuais, distribuídas, momentos, variações térmicas, peso próprio derivado (com ρ e A válidos), casos e combinações.",
-        "Point, distributed, moment, thermal, and derived self-weight loads (requiring valid ρ and A), plus cases and combinations.",
-        "Charges ponctuelles, réparties, moments, variations thermiques, poids propre dérivé (avec ρ et A valides), cas et combinaisons.",
+        "Revisão independente Phase C aprovada com limitações (FIX-L01 a L04 verificados, 168 testes, oráculos matemáticos/metamórficos Python e validação Playwright + Axe).",
+        "Independent Phase C review approved with limitations (FIX-L01 to L04 verified, 168 tests, independent Python math/metamorphic oracles, and Playwright + Axe checks).",
+        "Revue indépendante Phase C approuvée avec limites (FIX-L01 à L04 vérifiés, 168 tests, oracles Python mathématiques/métamorphiques et validation Playwright + Axe).",
       ),
     ],
     dependencies: ["v0.3.3"],
     limitations: [
       t(
-        "Sem cálculo de solicitações ou geração automática normativa de combinações sem validação dedicada.",
-        "No internal force evaluation or automatic code-based load combination generation without dedicated validation.",
-        "Aucun calcul d’efforts ni génération automatique réglementaire de combinaisons sans validation dédiée.",
+        "solverReady permanece falso (sem reações, esforços ou estabilidade); validação IFC de cargas baseada em fixtures sintéticas e tablet testado apenas em emulação.",
+        "solverReady remains false (no reactions, internal forces, or stability); IFC load validation uses synthetic fixtures and tablets were tested in emulation only.",
+        "solverReady reste faux (sans réactions, efforts ni stabilité) ; validation IFC des charges basée sur des jeux synthétiques et tablette testée uniquement par émulation.",
       ),
     ],
-    docs: [],
+    docs: [
+      docRef("docs/v034/TECHNICAL_REPORT.md", "Relatório técnico V0.3.4", "V0.3.4 Technical Report", "Rapport technique V0.3.4"),
+      docRef("docs/v034/V034_REVIEW.md", "Revisão independente V0.3.4", "V0.3.4 Independent Review", "Revue indépendante V0.3.4"),
+      docRef("docs/v034/V034_RELEASE_ASSESSMENT.md", "Avaliação de release V0.3.4", "V0.3.4 Release Assessment", "Évaluation de version V0.3.4"),
+    ],
   },
   {
     id: "v0.3.5",
@@ -378,20 +381,20 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
     phase: "structural-authoring",
     status: "planned",
     description: t(
-      "Integração completa entre Modelo Físico e Modelo Analítico com estilos por seção/material, sobreposição coordenada e inspeção simultânea.",
-      "Full integration between Physical Model and Analytical Model with section/material coloring, coordinated overlay, and synchronized inspection.",
-      "Intégration complète entre Modèle Physique et Modèle Analytique avec styles par section/matériau, superposition coordonnée et inspection synchronisée.",
+      "Integração completa entre Modelo Físico e Modelo Analítico com estilos por seção/material, sobreposição coordenada, inspeção simultânea e atualização incremental de buffers WebGL.",
+      "Full integration between Physical Model and Analytical Model with section/material coloring, coordinated overlay, synchronized inspection, and incremental WebGL buffer updates.",
+      "Intégration complète entre Modèle Physique et Modèle Analytique avec styles par section/matériau, superposition coordonnée, inspection synchronisée et tampons WebGL incrémentaux.",
     ),
     deliverables: [
       t(
-        "Visualização simultânea física + analítica, estilos por seção e por material, excentricidades e destaque de vínculos IFC.",
-        "Simultaneous physical + analytical display, section/material color modes, eccentricities, and IFC association highlighting.",
-        "Affichage simultané physique + analytique, coloration par section/matériau, excentricités et mise en évidence des liens IFC.",
+        "Visualização simultânea física + analítica (Physical, Analytical, Overlay, Split), câmeras vinculadas ou independentes, seleção cruzada e inspeção de discrepâncias.",
+        "Simultaneous physical + analytical display (Physical, Analytical, Overlay, Split), linked or independent cameras, cross-selection, and discrepancy inspection.",
+        "Affichage simultané physique + analytique (Physique, Analytique, Superposition, Divisé), caméras liées ou indépendantes, sélection croisée et inspection des écarts.",
       ),
       t(
-        "Otimização incremental de buffers WebGL para edições em modelos de maior porte.",
-        "Incremental WebGL buffer updates for editing larger structural models.",
-        "Mise à jour incrémentale des tampons WebGL pour l’édition de modèles plus grands.",
+        "Otimização incremental de buffers WebGL (FIX-M05), cache por caso de carga e escalonamento de rótulos em modelos de grande porte.",
+        "Incremental WebGL buffer updates (FIX-M05), per-case load geometry cache, and label decluttering for large models.",
+        "Mise à jour incrémentale des tampons WebGL (FIX-M05), cache par cas de charge et désencombrement des étiquettes pour les grands modèles.",
       ),
     ],
     dependencies: ["v0.3.3", "v0.3.4"],
@@ -402,7 +405,10 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
         "L’affichage simultané n’implique pas d’équivalence automatique entre géométrie physique et connectivité analytique.",
       ),
     ],
-    docs: [docRef("docs/DUAL_VIEW_SYSTEM.md", "Dual View System", "Dual View System", "Système double vue")],
+    docs: [
+      docRef("docs/DUAL_VIEW_SYSTEM.md", "Dual View System", "Dual View System", "Système double vue"),
+      docRef("docs/v035/V035_PRELIMINARY_ARCHITECTURE.md", "Arquitetura preliminar V0.3.5", "V0.3.5 Preliminary Architecture", "Architecture préliminaire V0.3.5"),
+    ],
   },
   {
     id: "v0.4.0",

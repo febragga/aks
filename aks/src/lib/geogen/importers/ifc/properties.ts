@@ -49,7 +49,9 @@ export function attributes(line: Line) {
       const id = ref(entry);
       return id === null ? scalar(entry) : "#" + id;
     };
-    data[key] = Array.isArray(value) ? value.map(convert) : convert(value);
+    // A configuration location is a short tuple. Preserve its dimensionality inside the scalar attribute table.
+    data[key] = Array.isArray(value) ? value.map((entry) => key === "Locations" && Array.isArray(entry)
+      ? JSON.stringify(entry.map(convert)) : convert(entry)) : convert(value);
   }
   return data;
 }

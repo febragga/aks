@@ -222,7 +222,8 @@ export function extractIfc(api: WebIfc.IfcAPI, runtime: typeof WebIfc, bytes: Ar
       "Pnt", "Dir", "Bounds", "Bound", "Polygon", "EdgeList", "FaceSurface", "Position", "BasisSurface",
       "BasisCurve", "Trim1", "Trim2", "FirstOperand", "SecondOperand", "Segments", "ParentCurve",
       "ConnectionGeometry", "PointOnRelatingElement", "PointOnRelatedElement",
-      "SweptArea", "OuterCurve", "InnerCurves", "Profiles", "ParentProfile", "Operator", "ExtrudedDirection"];
+      "SweptArea", "OuterCurve", "InnerCurves", "Profiles", "ParentProfile", "Operator", "ExtrudedDirection",
+      "AppliedLoad", "AppliedCondition", "Values"];
     function retainStructuralResource(id: number, depth: number) {
       if (depth > 64 || structuralResources.has(id) || structuralResources.size >= 100_000) return;
       const row = read(id);

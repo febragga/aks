@@ -1,6 +1,9 @@
 # AKS V0.3.4 — Loads & Supports: Draft do Contrato de Dados
 
-- **Status:** Rascunho arquitetônico preliminar (Phase C da `V0.3.3`) — sujeito a refinamento na Phase A da `V0.3.4`.
+> [!NOTE]
+> **Substituído pela versão consolidada:** Consulte [`V034_LOADS_DATA_CONTRACT.md`](V034_LOADS_DATA_CONTRACT.md) como fonte de verdade para a implementação na Phase B. A versão consolidada corrige a compatibilidade estrita com `schemaVersion: 1` de `model.ts` (preservando `tx..rz` e `{ type: "unknown" }`), desacopla `lengthMetric` de `frame` e especifica a extensão completa de `StructuralChangeSet` em `transactions.ts`.
+
+- **Status:** Rascunho arquitetônico preliminar (Phase C da `V0.3.3`) — consolidado na Phase A da `V0.3.4`.
 - **Compatibilidade de schema:** Projetado para evolução retrocompatível (aditiva) do `schemaVersion: 1` de `StructuralProject` (`aks/src/lib/aks/structural/model.ts`), preservando integralmente projetos salvos nas versões `V0.2.0`–`V0.3.3`.
 - **Unidades internas:** Exclusivamente SI (`m`, `N`, `N·m`, `N/m`, `N·m/m`, `N/m` rigidez translacional, `N·m/rad` rigidez rotacional, `m/s²`, `K`).
 

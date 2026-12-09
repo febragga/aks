@@ -1,7 +1,7 @@
 # AKS — Roadmap (`Architecture, Knowledge & Structures`)
 
-- **Etapa atual:** `V0.3.3` — Material Engine *(Phase C concluída: requer correções antes da aprovação)*
-- **Próxima etapa:** `V0.3.4` — Loads & Supports
+- **Etapa atual:** `V0.3.4` — Loads & Supports *(implementada com limitações documentadas · Phase C concluída)*
+- **Próxima etapa:** `V0.3.5` — Dual View System
 - **Responsável:** Fernando Braga
 - **Repositório independente:** `https://github.com/febragga/aks`
 - **Fonte estruturada sincronizada com o site:** [aks/src/lib/aks/roadmap.ts](aks/src/lib/aks/roadmap.ts) *(consistência verificada automaticamente por `aks/tests/roadmap.test.mjs`)*
@@ -53,22 +53,26 @@
 - Revisão independente Phase C concluída com correções `REV-01`–`REV-07`, `130/130` testes, `5/5` corpus IFC independente e validação Playwright + Axe em builds normal e estático.
 - Documentação: [Custom Section Engine](docs/CUSTOM_SECTION_ENGINE.md) · [Relatório técnico V0.3.2](docs/v032/TECHNICAL_REPORT.md) · [Revisão V0.3.2](docs/v032/V032_REVIEW.md)
 
-### V0.3.3 — Material Engine *(Phase C: requer correções)*
+### V0.3.3 — Material Engine *(implementada com limitações)*
 
 - Domínio independente de materiais estruturais: categorias iniciais (concreto, aço estrutural, aço de armadura, madeira, alumínio, alvenaria, genéricos e personalizados), propriedades elásticas isotrópicas ($E, G, \nu, K$), massa/peso específico, dilatação térmica, resistências, classe estrutural, modelo constitutivo e proveniência por propriedade.
 - Extração IFC (`IFC2x3`, `IFC4`, `IFC4.3` experimental), Material Library, gráfico elástico e visualização por material em barras e prismas derivados.
-- Revisão independente Phase C concluída com parecer **`Requires corrections`** (`REV-M01`–`REV-M09`); correções pendentes de aplicação antes da aprovação definitiva.
+- Revisão independente pós-correções (`2184181`) concluída com parecer **`Approved with limitations`**: `FIX-M01`–`FIX-M04` e `FIX-M06`–`FIX-M09` verificados independentemente (oráculos Python 50 dígitos); `FIX-M05` formalmente transferido para a `V0.3.5`.
 - Extensibilidade planejada para ortotropia, anisotropia, não linearidade e efeitos diferidos sem declarar suporte de solver antes de implementação validada.
-- Documentação: [Auditoria V0.3.3](docs/v033/V033_AUDIT.md) · [Relatório técnico](docs/v033/TECHNICAL_REPORT.md) · [Revisão Phase C](docs/v033/V033_REVIEW.md) · [Fix List](docs/v033/V033_FIX_LIST.md)
+- Documentação: [Auditoria V0.3.3](docs/v033/V033_AUDIT.md) · [Relatório técnico](docs/v033/TECHNICAL_REPORT.md) · [Revisão pós-correções](docs/v033/V033_POST_FIX_INDEPENDENT_REVIEW.md) · [Regressão](docs/v033/V033_FIX_REGRESSION_REPORT.md)
 
-### V0.3.4 — Loads & Supports *(planejada)*
+### V0.3.4 — Loads & Supports *(implementada com limitações)*
 
-- Apoios com seis graus de liberdade (fixo, livre, mola), liberações em extremidades de barras, cargas pontuais, distribuídas, momentos, variações térmicas, peso próprio derivado (exigindo $\rho$ e $A$ válidos), casos e combinações.
-- Documentação preliminar: [Arquitetura V0.3.4](docs/v034/V034_PRELIMINARY_ARCHITECTURE.md) · [Contrato de cargas](docs/v034/V034_LOADS_DATA_CONTRACT_DRAFT.md) · [Matriz de dependências](docs/v034/V034_DEPENDENCY_MATRIX.md)
+- Apoios com seis graus de liberdade (fixo, livre, mola, orientados), liberações em extremidades de barras, cargas pontuais, distribuídas, momentos, variações térmicas, peso próprio declarativo derivado (exigindo $\rho$ e $A$ válidos), casos e combinações lineares.
+- Resultantes mecânicas em torno da origem global (Neumaier), física polar vs axial no espelhamento, cinemática térmica livre e interpretação IFC condicionada à evidência disponível (`solverReady: false`).
+- Revisão independente Phase C concluída com parecer **`Approved with limitations`** após correções locais `FIX-L01`–`FIX-L04` (`168/168` testes, oráculos Python 50 dígitos + Gauss-Legendre, 5/5 corpus IFC, Playwright + Axe normal/estático).
+- Documentação: [Relatório técnico](docs/v034/TECHNICAL_REPORT.md) · [Revisão independente](docs/v034/V034_REVIEW.md) · [Verificação matemática](docs/v034/V034_INDEPENDENT_MATHEMATICAL_VERIFICATION.md) · [Avaliação de release](docs/v034/V034_RELEASE_ASSESSMENT.md)
 
 ### V0.3.5 — Dual View System *(planejada)*
 
-- Integração completa entre Modelo Físico e Modelo Analítico, estilos por seção e por material, seleção sincronizada, sobreposição coordenada, inspeção simultânea e atualização incremental de buffers WebGL.
+- Integração completa entre Modelo Físico e Modelo Analítico (`Physical`, `Analytical`, `Overlay`, `Split`), estilos por seção e por material, seleção/câmera/cortes sincronizados, inspeção de discrepâncias físico–analíticas e atualização incremental de buffers WebGL (`InstancedMesh` + `instanceColor`).
+- `FIX-M05` (buffers incrementais de prismas), cache de buffers por caso de carga (`147,25 ms` → `< 16 ms` alvo em 10k barras) e escalonamento de rótulos (`REV-L07`) incorporados ao plano técnico.
+- Documentação preliminar: [Arquitetura preliminar V0.3.5](docs/v035/V035_PRELIMINARY_ARCHITECTURE.md) · [Plano de performance](docs/v035/V035_RENDERING_PERFORMANCE_PLAN.md) · [Comparação de renderizadores](docs/v035/V035_RENDERER_ARCHITECTURE_COMPARISON.md)
 
 ---
 

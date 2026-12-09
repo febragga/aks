@@ -1,5 +1,8 @@
 # AKS V0.3.4 — Matriz de Dependências Arquitetônicas
 
+> [!NOTE]
+> **Consolidado na Phase A da V0.3.4:** Consulte também [`V034_AUDIT.md`](V034_AUDIT.md), [`V034_V033_CORRECTION_GATE.md`](V034_V033_CORRECTION_GATE.md), [`V034_IMPLEMENTATION_PLAN.md`](V034_IMPLEMENTATION_PLAN.md) e [`V034_CODEX_HANDOFF.md`](V034_CODEX_HANDOFF.md) para o detalhamento executável das dependências de código e do Gate da V0.3.3.
+
 Esta matriz mapeia precisamente o que a `V0.3.4 — Loads & Supports` **consome** das versões anteriores (`V0.2.0`–`V0.3.3`) e o que **fornece** para as versões subsequentes (`V0.3.5`–`V0.8.0`), garantindo acoplamento mínimo e independência do futuro solver.
 
 ---

@@ -632,6 +632,8 @@ export const diagnosticCopy: Record<DiagnosticCode, readonly [string, string, st
   "ambiguous-property": ["Material ou seção com múltiplas atribuições", "Multiple material or section assignments", "Affectations multiples de matériau ou de section"],
   "physical-only": ["IFC apenas físico", "Physical-only IFC", "IFC physique uniquement"],
   "partial-conditions": ["Condições de contorno incompletas", "Incomplete boundary conditions", "Conditions aux limites incomplètes"],
+  "missing-load-units": ["Unidades de carga indisponíveis", "Load units unavailable", "Unités de charge indisponibles"],
+  "ambiguous-projected-load": ["Projeção de carga ambígua", "Ambiguous load projection", "Projection de charge ambiguë"],
   "modified-from-ifc": ["Modificado em relação ao IFC", "Modified from imported IFC", "Modifié par rapport à l’IFC"],
   "non-transferable-property": ["Propriedade não transferível", "Non-transferable property", "Propriété non transférable"],
   "conflicting-boundary-condition": ["Condição de contorno conflitante", "Conflicting boundary condition", "Condition aux limites conflictuelle"],

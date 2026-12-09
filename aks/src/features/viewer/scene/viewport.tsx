@@ -49,6 +49,7 @@ import {
   structuralHighlightMany,
 } from "./structural-layer";
 import { modelDirection, modelPosition, viewPosition, type StructuralScene, type StructuralViewOptions } from "./structural-scene";
+import { buildLoadLayer, type LoadSceneInput } from "./load-layer";
 import { buildPhysicalSectionsLayer } from "./physical-sections-layer";
 import { intersectRayWithCPlane, type ConstructionPlane } from "../../../lib/aks/structural/cplane";
 import type { PreviewOverlayData } from "../../../lib/aks/structural/interaction";
@@ -181,6 +182,7 @@ function SceneController({
   analytical,
   analyticalLayer,
   physicalLayer,
+  loadLayer,
 }: {
   scenePackage: LoadedScenePackage;
   restBounds: Box3;
@@ -199,6 +201,7 @@ function SceneController({
   analytical?: AnalyticalView;
   analyticalLayer?: ReturnType<typeof buildStructuralLayer>;
   physicalLayer?: ReturnType<typeof buildPhysicalSectionsLayer>;
+  loadLayer?: ReturnType<typeof buildLoadLayer>;
 }) {
   const { gl, scene: rootScene, invalidate } = useThree();
   const sphere = useMemo(() => restBounds.getBoundingSphere(new Sphere()), [restBounds]);
@@ -207,7 +210,7 @@ function SceneController({
   const inspector = useRef<InspectionScene | null>(null);
   const sceneDisplayRef = useRef<SceneDisplay | null>(null);
   const motion = useCallback(() => ({ moving: false, pose: "rest" }), []);
-  const analyticalRef = useRef({ analytical, analyticalLayer, physicalLayer });
+  const analyticalRef = useRef({ analytical, analyticalLayer, physicalLayer, loadLayer });
   const cameraOptions = useMemo(() => ({ analytical: () => Boolean(analyticalRef.current.analytical && !analyticalRef.current.analytical.physical) }), []);
   const cameras = useViewportCameras(sphere, onContextLost, onDraw, inspector, motion, cameraOptions);
   const workspace = useViewerStore((state) => state.workspace);
@@ -220,9 +223,9 @@ function SceneController({
   const visibilityRef = useRef({ hiddenIds, isolatedIds });
 
   useLayoutEffect(() => {
-    analyticalRef.current = { analytical, analyticalLayer, physicalLayer };
+    analyticalRef.current = { analytical, analyticalLayer, physicalLayer, loadLayer };
     invalidate();
-  }, [analytical, analyticalLayer, physicalLayer, invalidate]);
+  }, [analytical, analyticalLayer, physicalLayer, loadLayer, invalidate]);
 
   useEffect(() => {
     callbacksRef.current = { onSelect, onHover, onContextMenu, multiSelectMode };
@@ -440,7 +443,8 @@ function SceneController({
           return null;
         }
         const height = usePresentation.getState().access?.pose(hitRegion.slot)?.height ?? 1;
-        return analyticalRef.current.physicalLayer?.pick(raycaster)
+        return analyticalRef.current.loadLayer?.pick(raycaster, 6 * height / hitRegion.height)
+          ?? analyticalRef.current.physicalLayer?.pick(raycaster)
           ?? analyticalRef.current.analyticalLayer?.pick(raycaster, hitRegion.width, hitRegion.height, height / hitRegion.height) ?? null;
       }
       const started = performance.now();
@@ -776,6 +780,7 @@ export default function Viewport({
   onContextLost,
   fallback,
   analytical,
+  loading,
   initialStructuralBounds,
   ariaLabel = "Modelo estrutural tridimensional",
 }: {
@@ -793,6 +798,7 @@ export default function Viewport({
   onContextLost: () => void;
   fallback: ReactNode;
   analytical?: AnalyticalView;
+  loading?: LoadSceneInput;
   initialStructuralBounds?: Box3;
   ariaLabel?: string;
 }) {
@@ -864,6 +870,9 @@ export default function Viewport({
     opacity: surface === "xray" ? .32 : overlay ? .58 : 1,
   }) : undefined, [physical, data, options, physicalColor, dark, surface, overlay]);
   useEffect(() => () => physicalLayer?.dispose(), [physicalLayer]);
+  const loadLayer = useMemo(() => loading && data
+    ? buildLoadLayer(loading, data.origin, data.bounds.getSize(new Vector3()).length(), dark) : undefined, [loading, data, dark]);
+  useEffect(() => () => loadLayer?.dispose(), [loadLayer]);
   const analyticalLayer = useMemo(() => data && options ? buildStructuralLayer(data, options, dark, physicalLayer?.missing) : undefined,
     [data, options, dark, physicalLayer]);
   useEffect(() => () => analyticalLayer?.dispose(), [analyticalLayer]);
@@ -927,6 +936,8 @@ export default function Viewport({
         shadows={!analytical && settings.shadows && settings.quality !== "performance" && !profile.unlit ? { type: PCFShadowMap } : false}
         role="region"
         aria-label={ariaLabel}
+        data-aks-prisms={physicalLayer?.group.uuid}
+        data-aks-load-segments={loadLayer?.segments}
       >
         <ObservePerformance key={scenePackage.model.scene.uuid} />
         {!nodesAndLines && <ViewportLighting target={lightTarget} sphere={sphere} span={span} />}
@@ -935,6 +946,7 @@ export default function Viewport({
         {cplaneGridLayer && <primitive object={cplaneGridLayer.group} />}
         {analyticalLayer && <primitive object={analyticalLayer.group} />}
         {physicalLayer && <primitive object={physicalLayer.group} />}
+        {loadLayer && <primitive object={loadLayer.group} />}
         {diagnosticMarker && <primitive object={diagnosticMarker.object} />}
         {hover && <primitive object={hover.object} />}
         {highlight && <primitive object={highlight.object} />}
@@ -979,6 +991,7 @@ export default function Viewport({
           analytical={analytical}
           analyticalLayer={analyticalLayer}
           physicalLayer={physicalLayer}
+          loadLayer={loadLayer}
         />
       </Canvas>
     </RenderBoundary>

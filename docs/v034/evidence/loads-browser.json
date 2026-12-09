@@ -1,0 +1,22 @@
+{
+  "suite": "loads",
+  "staticExport": true,
+  "runs": [
+    "PT desktop: case, trapezoid preview, weight inspector, signed combination, Undo/Redo, save/reopen, physical buffer identity and camera bounds",
+    "tablet-en-dark",
+    "mobile-fr-light"
+  ],
+  "errors": [],
+  "axe": {
+    "loads-desktop-trapezoid-pt": [],
+    "loads-tablet-en-dark": [],
+    "loads-mobile-fr-light": []
+  },
+  "timing": {
+    "smallSceneSwitchMs": {
+      "samples": 15,
+      "p50": 79.23949999999968,
+      "p95": 201.75
+    }
+  }
+}

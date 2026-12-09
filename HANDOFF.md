@@ -1,8 +1,40 @@
 # HANDOFF — AKS (`Architecture, Knowledge & Structures`)
 
-- **Estado atual** `V0.3.3 — Material Engine` (pacote `aks@0.3.3`) — **Phase C concluída com parecer `Requires corrections`** (2 achados `High`, 5 `Medium`, 2 `Low`; ver [`V033_FIX_LIST.md`](docs/v033/V033_FIX_LIST.md)).
-- **Workspace** `C:/Site-AKS`, branch `feat/material-engine` sobre `d7b4826b8642d43c427d45fc22336dc5e868b271`.
-- **Relatórios técnicos e revisão** [V0.2.0](docs/v02/TECHNICAL_REPORT.md) · [V0.3.0](docs/v03/TECHNICAL_REPORT.md) · [V0.3.1](docs/v031/TECHNICAL_REPORT.md) · [V0.3.2](docs/v032/TECHNICAL_REPORT.md) · [Phase C V0.3.2](docs/v032/V032_REVIEW.md) · [V0.3.3](docs/v033/TECHNICAL_REPORT.md) · [Phase C V0.3.3](docs/v033/V033_REVIEW.md) · [Fix List V0.3.3](docs/v033/V033_FIX_LIST.md)
+- **Estado atual** `V0.3.4 — Loads & Supports` (`aks@0.3.4`) **aprovada com limitações** (`Approved with limitations`, `solverReady: false`); `V0.3.3 — Material Engine` revalidada e **aprovada com limitações** após checkpoint `2184181`. Próxima etapa: **`V0.3.5 — Dual View System`**.
+- **Workspace** `C:/Site-AKS`, branch `feat/loads-supports` sobre `main` (`f88320c`), publicada para revisão e merge manual (site `https://aks.fernandobragaportfolio.com.br/` acompanha `main`).
+- **Relatórios técnicos e revisões** [V0.2.0](docs/v02/TECHNICAL_REPORT.md) · [V0.3.0](docs/v03/TECHNICAL_REPORT.md) · [V0.3.1](docs/v031/TECHNICAL_REPORT.md) · [V0.3.2](docs/v032/V032_REVIEW.md) · [V0.3.3 pós-correções](docs/v033/V033_POST_FIX_INDEPENDENT_REVIEW.md) · [V0.3.4 revisão](docs/v034/V034_REVIEW.md) · [V0.3.4 release](docs/v034/V034_RELEASE_ASSESSMENT.md) · [V0.3.5 arquitetura preliminar](docs/v035/V035_PRELIMINARY_ARCHITECTURE.md)
+
+## O que mudou na V0.3.4 — Phase C (Gemini — Verificação Independente, Correções Locais & Preparação V0.3.5)
+
+- **Revalidação independente da V0.3.3 (`2184181`):** Todos os itens `FIX-M01`–`FIX-M04` e `FIX-M06`–`FIX-M09` confirmados em código e por oráculos Python `3.15.2` (50 dígitos `Decimal` + teorema de Green): `FIX-M01` ($\le 1{,}64\times 10^{-15}$), `FIX-M04` (`Object.is(EIyz, 0)` em $0^\circ$/$90^\circ$, preservado em $0{,}5^\circ$), `FIX-M06` (6 pares elásticos $\le 2{,}92\times 10^{-16}$, `K_rel_err = 1,19e-7` em $\nu = 0{,}5 - 10^{-9}$), `FIX-M02`/`M03`/`M07`/`M08`/`M09` verificados. `FIX-M05` formalmente incorporado ao plano de performance da **V0.3.5**. Parecer: **`Approved with limitations`** ([V033_POST_FIX_INDEPENDENT_REVIEW.md](docs/v033/V033_POST_FIX_INDEPENDENT_REVIEW.md)).
+- **Verificação matemática, metamórfica e IFC independente da V0.3.4:** Oráculos Python `3.15.2` (50 dígitos + quadratura Gauss-Legendre de 5 pontos) validaram peso próprio, projeção a $60^\circ$, trapézio oblíquo 3D, binário puro de força nula, cinemática térmica (inclusive perfil L rotacionado/espelhado), offsets, Neumaier e 9 invariantes metamórficas (incluindo forças polares $QF$ vs momentos axiais $-QM$ no espelhamento oblíquo) com erro relativo $\le 6{,}47\times 10^{-16}$. Seis casos STEP IFC2x3/IFC4/IFC4X3_ADD2 auditados.
+- **Quatro correções locais verificadas (`FIX-L01`–`FIX-L04`):**
+  - `FIX-L01` (`aks/app/globals.css`): substituição de tokens azuis remanescentes do AKG por **AKS Vermelho Mineral** (`#9E3B3E` / `#E5B2B3`) nos controles de cargas.
+  - `FIX-L02` (`loads/examples.ts`): correção de `referenceZ` para `[0, 0, 1]` / `[1, 0, 0]` (vigas horizontais dos 12 exemplos agora aprumadas).
+  - `FIX-L03` (`load-layer.ts`): pontas de seta 3D ortogonais (`fin2`) e símbolos 3D de apoio (pirâmide/placa cruzada) legíveis em qualquer órbita.
+  - `FIX-L04` (`loads/query.ts` + regressão em `loads-engine.test.mjs`): snap de projeção $\le 10^{-8}$ (`load-zero-projection`), suporte a $\rho = 0$ com bloqueio de gravidade nula, e bloqueio de avaliação térmica isotrópica em materiais anisotrópicos/ortotrópicos/compostos (`load-thermal-material`).
+- **Suítes e benchmarks reproduzidos:** `lint`, `typecheck`, **`168/168`** testes (`npm test`), `5/5` corpus IFC buildingSMART (`IfcOpenShell 0.8.5`), `5/5` `test:loads-ifc-reference`, builds normal e estático, todas as suítes Playwright + Axe (0 erros, 0 violações) e benchmark independente `100 → 10.000` barras ($O(N)$ linear confirmado).
+- **Documentação entregue:** 11 relatórios de revisão (`docs/v033/V033_POST_FIX_INDEPENDENT_REVIEW.md` + 10 arquivos em `docs/v034/`) e 6 documentos arquiteturais preliminares da **V0.3.5 — Dual View System** em `docs/v035/`. Roadmap sincronizada (19 marcos, `V0.3.3` e `V0.3.4` em `implemented`).
+- **Limitações mantidas:** `solverReady: false`; `REV-L05` (política conservadora para atributos `$` omitidos em IFC), `FIX-M05`, `REV-L06`–`REV-L09`; sem homologação comercial BIM nem tablet físico.
+- **Próximo passo:** Revisão humana e merge de `feat/loads-supports` na `main`, seguido do início da **V0.3.5 — Dual View System** ([V034_FINAL_HANDOFF.md](docs/v034/V034_FINAL_HANDOFF.md)).
+
+## O que mudou na V0.3.4 — Phase B
+
+- O checkpoint `2184181` cobre FIX-M01–M04 e M06–M09. FIX-M05 segue para a V0.3.5. [Correções](docs/v033/V033_POST_REVIEW_FIXES.md) · [Regressão](docs/v033/V033_FIX_REGRESSION_REPORT.md)
+- Apoios, liberações, ações, casos e combinações usam as coleções nativas e o histórico. O renderer usa uma camada própria para os símbolos. O importador guarda as declarações IFC que exigem verificação ou ficam indisponíveis. `solverReady: false`. [Relatório e testes](docs/v034/TECHNICAL_REPORT.md)
+- Validação local com 167 testes, lint, tipos, dois builds e regressões de navegador. O corpus IFC externo passou em 5/5 amostras. As novas suítes passaram em Next.js e na exportação estática. O ensaio com 10.000 barras inclui troca de caso, filtro, seleção e abertura e save nativos. [Benchmarks](docs/LOAD_BENCHMARKS.md)
+- A próxima etapa de aceitação é a revisão independente. Ensaios em tablet físico, corpus de carregamentos de exportadores comerciais e ampliação da atualização incremental de prismas continuam registrados como dependências. [Handoff para revisão](docs/v034/V034_GEMINI_REVIEW_HANDOFF.md)
+
+## O que mudou na V0.3.4 — Phase A (Gemini — Auditoria, Pesquisa, Arquitetura & Especificação)
+
+- **Baseline reproduzida em `f88320c` (`feat/loads-supports`):** `npm run lint` (0 erros), `npm run typecheck` (0 erros), `npm test` (`146/146`, 0 falhas), roadmap de 19 marcos intacto (`tests/roadmap.test.mjs`).
+- **12 documentos consolidados em `docs/v034/`:** `V034_BASELINE.md`, `V034_AUDIT.md`, `V034_V033_CORRECTION_GATE.md`, `V034_RESEARCH.md`, `V034_IMPLEMENTATION_PLAN.md`, `V034_LOADS_DATA_CONTRACT.md`, `V034_MATHEMATICAL_SPECIFICATION.md`, `V034_COORDINATE_CONVENTIONS.md`, `V034_IFC_COMPATIBILITY_MATRIX.md`, `V034_UI_SPECIFICATION.md`, `V034_ACCEPTANCE_TESTS.md` e `V034_CODEX_HANDOFF.md` (com cross-links nos 3 rascunhos preliminares preservados).
+- **Decisões críticas consolidadas para a Phase B (Codex):**
+  - Gate V0.3.3 obrigatório (`FIX-M01`–`FIX-M04`, `FIX-M06`–`FIX-M09`; `FIX-M05` formalmente adiado p/ `V0.3.5`), com **política de 3 níveis para `FIX-M02`** proibindo inferência silenciosa de isotropia em materiais IFC2x3 sem `Category`.
+  - Retrocompatibilidade estrita de `schemaVersion: 1` (`tx..rz` e `{ type: "unknown" }` preservados; extensão de `StructuralChangeSet` em `transactions.ts`).
+  - Separação rigorosa de `Support` (6 DOFs), `MemberRelease` (eixos locais da barra `L`, independente de `sectionRotationRad`) e `KinematicConstraint` (reservado).
+  - Lei física de espelhamento: vetores polares (forças: $R\vec{F}$) vs axiais (momentos: $-R\vec{M}$); desacoplamento `frame` vs `lengthMetric` (`projected` com `projectionAxis` explícito); bloqueio de `endOffsetsM` excêntricos não colineares; `convertInterval` para $\Delta T$ em `DEGREE_CELSIUS` sem offset $+273{,}15$; peso próprio declarativo com proteção intra-caso/combinação; sem solver ou forças nodais equivalentes.
+- **Plano de execução usado na Phase B** [Handoff da Phase A](docs/v034/V034_CODEX_HANDOFF.md)
 
 ## O que mudou na V0.3.3 — Phase C (Gemini — Auditoria Independente & Preparação V0.3.4)
 

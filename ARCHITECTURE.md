@@ -1,14 +1,14 @@
 # AKS — Arquitetura
 
 - **Produto:** `AKS — Architecture, Knowledge & Structures`
-- **Versão:** `0.3.3` (Material Engine, revisão independente pendente)
+- **Versão:** `0.3.4` (Loads & Supports — aprovada com limitações; V0.3.3 Material Engine revalidada com limitações)
 - **Origem da extração seletiva:** cópia independente de `AKG` (`V0.15.1` · base local IFC Knowledge Engine + Clash Detection Engine 2.0 sobre o commit `d349805`), localizada exclusivamente em `C:/Site-AKS` e desacoplada do repositório original, de `.vercel`, de links simbólicos e de formatos não-IFC.
 
 ---
 
 ## 1. Princípios Arquiteturais
 
-1. **Independência do AKG:** pacote `aks@0.3.3`, dependências e repositório próprios. A marca utiliza o símbolo complementar em espaço negativo.
+1. **Independência do AKG:** pacote `aks@0.3.4`, dependências e repositório próprios. A marca utiliza o símbolo complementar em espaço negativo.
 2. **Processamento local:** IFC externo usa Web Worker e `web-ifc 0.0.81` WASM. Projetos autorais iniciam no workspace e usam o formato JSON nativo. IFC2x3, IFC4 e IFC4.3 experimental seguem o pipeline existente.
 3. **Separação estrita de camadas:**
    - `aks/src/lib/geogen/importers/ifc/`: extração STEP/WASM, propriedades, unidades, perfis (`IfcProfileDef`), entidades `IfcStructural*` e montagem da cena 3D.
@@ -50,6 +50,14 @@ A V0.3.0 adiciona uma camada interativa completa de autoria estrutural sobre o c
 - **Edição controlada de entidades derivadas de IFC:** preserva o arquivo IFC imutável, registra snapshot original em `model.modifications`, impede cópia de `GlobalId` para entidades duplicadas e permite restauração segura.
 
 ---
+
+## Decisões da V0.3.4
+
+As entidades de apoio, liberação, carga, caso e combinação continuam em `StructuralModel`. O Command Bus registra mudanças de coleção e ordem no mesmo histórico de geometria. A opção de criar um modelo paralelo de carregamento foi descartada para preservar identidade, dependências e Undo/Redo.
+
+`loads/` avalia geometria de aplicação, forças, momentos, peso próprio e cinemática térmica. `supports/` mantém condições e presets. A consulta usa a identidade imutável do projeto para reutilizar resultados. Persistir cargas derivadas criaria dois estados da mesma ação, por isso peso próprio e resultantes são reconstruídos em memória com a revisão ativa.
+
+O viewport tem uma camada gráfica própria para ações e condições (`load-layer.ts`, simbologia 3D ortogonal pós-`FIX-L03`). O carregamento ativo, escala e rótulos são estado de visualização e não participam das dependências da malha prismática. A interpretação IFC retém registros de origem que não podem ser avaliados. A revisão independente Phase C (`Approved with limitations`, `solverReady: false`) formalizou `FIX-M05` e a arquitetura de renderizador único com scissor/multi-viewport na especificação preliminar da **V0.3.5**. [Relatório](docs/v034/TECHNICAL_REPORT.md) · [Revisão Phase C](docs/v034/V034_REVIEW.md) · [ADR](ADR.md#adr-008--ações-declarativas-e-visualização-independente) · [Arquitetura preliminar V0.3.5](docs/v035/V035_PRELIMINARY_ARCHITECTURE.md)
 
 ## 2. Mapa de Extração Seletiva (AKG → AKS)
 

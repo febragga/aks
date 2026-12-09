@@ -1,17 +1,21 @@
 import type { IfcSceneInfo } from "../../geogen/importers/ifc/scene.ts";
 import type { IfcEntity, IfcUnit } from "../../geogen/importers/ifc/types.ts";
-import { distance, memberGeometry, transformDirection } from "./geometry.ts";
+import { distance, dot, memberGeometry, projectPointOnSegment, scale, transformDirection } from "./geometry.ts";
 import { ifcClass, ifcGeometry, stepId, stepIds } from "./ifc-geometry.ts";
 import { interpretIfcProfile } from "./sections/ifc-profile.ts";
 import { interpretIfcMaterial } from "./materials/ifc-material.ts";
+import { standardGravityMS2 } from "./materials/engine.ts";
+import { ifcEnumeration, interpretIfcAction, isIfcLoadAction } from "./loads/ifc-load.ts";
 import {
-  emptyStructuralModel, geometryToleranceM, importedId, type DofCondition, type DofConditions, type Entity,
+  emptyStructuralModel, geometryToleranceM, importedId, type DofCondition, type DofConditions, type Entity, type Frame, type LoadCase,
   type Provenance, type SourceReference, type StructuralDiagnostic, type StructuralLoad, type StructuralMaterial,
   type StructuralModel, type StructuralNode, type StructuralProject, type StructuralSection, type StructuralSource, type Vector,
 } from "./model.ts";
 
 type IfcInput = Pick<IfcSceneInfo, "index" | "schema" | "units" | "structuralResources">;
 const named = (item: IfcEntity | undefined, name: string) => ifcClass(item) === name.toUpperCase();
+const boundaryNode = (item: IfcEntity | undefined): item is IfcEntity =>
+  named(item, "IfcBoundaryNodeCondition") || named(item, "IfcBoundaryNodeConditionWarping");
 const number = (value: unknown) => typeof value === "number" && Number.isFinite(value) ? value : undefined;
 const text = (value: unknown) => typeof value === "string" ? value : undefined;
 const isItem = (item: IfcEntity) => /^IfcStructural(?:.*Member|.*Connection|.*Action|.*Reaction)/i.test(item.className);
@@ -114,6 +118,8 @@ export function structuralProjectFromIfc(ifc: IfcInput, options: {
     const members: StructuralModel["members"][number][] = [];
     const surfaces: StructuralModel["surfaces"][number][] = [];
     const supports: StructuralModel["supports"][number][] = [];
+    const releases: StructuralModel["releases"][number][] = [];
+    const nodeFrames = new Map<number, Frame>();
     const connections: StructuralModel["connections"][number][] = [];
     const physicalAssociations: StructuralModel["physicalAssociations"][number][] = [];
     const diagnostics: StructuralDiagnostic[] = [];
@@ -255,12 +261,14 @@ export function structuralProjectFromIfc(ifc: IfcInput, options: {
       const condition = from(item, "AppliedCondition");
       const frameId = stepId(item.attributes.ConditionCoordinateSystem);
       const frame = frameId === undefined ? undefined : geometry.conditionFrame(frameId, rep.frame);
-      if (condition && named(condition, "IfcBoundaryNodeCondition") && (frameId === undefined || frame)) {
+      if (frame) nodeFrames.set(item.expressId, frame);
+      if (boundaryNode(condition) && (frameId === undefined || frame)) {
         retain(condition);
         const support = { ...base(modelScope, condition), id: node.id + "/support", target: { kind: "node" as const, id: node.id },
           conditions: readConditions(condition, units, legacy), frame };
         supports.push(support);
-        if (Object.values(support.conditions).some(({ type }) => type === "unknown")) addDiagnostic("partial-conditions", support);
+        if (Object.values(support.conditions).some(({ type }) => type === "unknown") || named(condition, "IfcBoundaryNodeConditionWarping"))
+          addDiagnostic("partial-conditions", support);
       } else if (stepId(item.attributes.AppliedCondition) !== undefined) addDiagnostic("partial-conditions", node);
     }
 
@@ -310,11 +318,15 @@ export function structuralProjectFromIfc(ifc: IfcInput, options: {
       const axisId = stepId(item.attributes.Axis);
       const axis = geometry.direction(axisId);
       if (axisId !== undefined && !axis) addDiagnostic("unsupported-record", entity, [axisId]);
-      const member = { ...entity, provenance: provenance(item, "ifc-reference-in-project-frame"),
+      const unresolvedEndOffsets = declared.some(({ className }) => /^IfcRelConnectsWithEccentricity$/i.test(className));
+      const member: StructuralModel["members"][number] = { ...entity, provenance: provenance(item, "ifc-reference-in-project-frame"),
         startNodeId: start.id, endNodeId: end.id, type: "generic" as const, declaredType: text(item.attributes.PredefinedType),
-        referenceZ: axis && transformDirection(rep.frame, axis), ...propertyAssignments(item) };
+        referenceZ: axis && transformDirection(rep.frame, axis), unresolvedEndOffsets: unresolvedEndOffsets || undefined,
+        ...propertyAssignments(item) };
       members.push(member);
       objects.set(item.expressId, member);
+      const releaseEvidence = new Set<"start" | "end">();
+      const local = memberGeometry(start.position, end.position, member.referenceZ).frame;
       for (const edge of declared) {
         const relation = get(edge.expressId);
         if (!relation) continue;
@@ -327,14 +339,30 @@ export function structuralProjectFromIfc(ifc: IfcInput, options: {
         }
         const condition = from(relation, "AppliedCondition");
         const conditionId = stepId(relation.attributes.ConditionCoordinateSystem);
-        const frame = conditionId === undefined ? undefined : geometry.conditionFrame(conditionId, rep.frame);
-        const conditions = condition && named(condition, "IfcBoundaryNodeCondition") && (conditionId === undefined || frame)
+        const localParent = local && local.basis === "declared" && lengthFactor
+          ? { ...local, origin: scale(local.origin, 1 / lengthFactor) } : undefined;
+        const frame = conditionId === undefined || !localParent ? undefined : geometry.conditionFrame(conditionId, localParent);
+        const conditions = boundaryNode(condition) && (conditionId === undefined || frame)
           ? readConditions(condition, units, legacy) : undefined;
         const link: StructuralModel["connections"][number] = { ...base(modelScope, relation), memberId: member.id, nodeId: node.id, end: side,
           status: "declared" as const, conditions, frame };
         connections.push(link);
+        const aligned = localParent && (conditionId === undefined
+          || (frame && (["x", "y", "z"] as const).every((key) => Math.abs(dot(frame[key], localParent[key])) >= 1 - 1e-8)));
+        if (conditions && aligned) {
+          if (releaseEvidence.has(side)) {
+            const previous = releases.findIndex((release) => release.memberId === member.id && release.end === side);
+            if (previous !== -1) releases.splice(previous, 1);
+            addDiagnostic("ambiguous-assignment", link, ["release-end", side]);
+          } else {
+            releaseEvidence.add(side);
+            releases.push({ id: link.id + "/release", label: link.label, memberId: member.id, end: side, conditions,
+              provenance: provenance(relation, "member-axes-aligned", condition ? [condition] : []) });
+          }
+        }
         if ((stepId(relation.attributes.AppliedCondition) !== undefined && !conditions) ||
-          Object.values(conditions ?? {}).some(({ type }) => type === "unknown")) addDiagnostic("partial-conditions", link);
+          (conditions && !aligned) || named(condition, "IfcBoundaryNodeConditionWarping")
+          || Object.values(conditions ?? {}).some(({ type }) => type === "unknown")) addDiagnostic("partial-conditions", link);
       }
     }
 
@@ -353,32 +381,133 @@ export function structuralProjectFromIfc(ifc: IfcInput, options: {
         }
       }
     }
-    const loadedBy = stepIds(group?.item.attributes.LoadedBy).flatMap((id) => get(id) ?? []);
-    const cases = new Map([...entities, ...loadedBy].filter((item) => named(item, "IfcStructuralLoadCase")).map((item) =>
-      [item.expressId, { ...base(modelScope, item), category: text(item.attributes.ActionType) }]));
+    const caseRecords = entities.filter((item) => !legacy && named(item, "IfcStructuralLoadCase")
+      || named(item, "IfcStructuralLoadGroup") && ifcEnumeration(item.attributes.PredefinedType) === "LOAD_CASE");
+    const cases = new Map<number, LoadCase>(caseRecords.map((item) => [item.expressId, {
+      ...base(modelScope, item), category: text(item.attributes.ActionType), description: text(item.attributes.Description),
+    }]));
+    const blockedActions = new Map<number, Map<number, SourceReference>>();
+    function rememberBlocked(caseExpressId: number, record: IfcEntity) {
+      let entries = blockedActions.get(caseExpressId);
+      if (!entries) { entries = new Map(); blockedActions.set(caseExpressId, entries); }
+      entries.set(record.expressId, reference(record));
+    }
     const loads: StructuralLoad[] = [];
-    for (const item of entities) {
-      if (!named(item, "IfcStructuralPointAction")) continue;
-      const targets = (index.incoming.get(item.expressId) ?? []).filter(({ className }) => className === "IfcRelConnectsStructuralActivity");
-      const attachedCases = (index.incoming.get(item.expressId) ?? []).flatMap(({ from, kind }) => kind === "group" && cases.has(from) ? [cases.get(from)!] : []);
-      const target = targets.length === 1 ? nodeByExpress.get(targets[0].from)?.node : undefined;
-      const load = from(item, "AppliedLoad");
-      if (!target || !load || !named(load, "IfcStructuralLoadSingleForce") || item.attributes.GlobalOrLocal !== "GLOBAL_COORDS" ||
-        item.attributes.DestabilizingLoad === true || item.attributes.DestabilizingLoad === "T" || attachedCases.length > 1) continue;
-      function vector(fields: string[], unit: IfcUnit | undefined): Vector | undefined {
-        const values = fields.map((field) => number(load!.attributes[field])).map((value) => value === undefined ? undefined : convert(value, unit));
-        if (values.every((value): value is number => value !== undefined)) return [values[0], values[1], values[2]];
-      }
-      const forceN = vector(["ForceX", "ForceY", "ForceZ"], units.FORCEUNIT);
-      const momentNm = vector(["MomentX", "MomentY", "MomentZ"], units.TORQUEUNIT);
-      if (!forceN && !momentNm) continue;
-      const relation = get(targets[0].expressId);
-      loads.push({ ...base(modelScope, item, "global-point-force", relation ? [load, relation] : [load]), caseId: attachedCases[0]?.id,
-        target: { kind: "node", id: target.id }, frame: "global", action: { type: "point", forceN, momentNm } });
-      objects.set(item.expressId, loads[loads.length - 1]);
+    const combinations: StructuralModel["combinations"][number][] = [];
+    const membersById = new Map(members.map((member) => [member.id, member]));
+    const groupEdges = (id: number, direction: "incoming" | "outgoing") =>
+      (index[direction].get(id) ?? []).filter(({ kind }) => kind === "group");
+    for (const item of caseRecords) {
+      const coefficients = item.attributes.SelfWeightCoefficients;
+      if (legacy || coefficients == null || !named(item, "IfcStructuralLoadCase")) continue;
+      const representative = entities.find((candidate) => /^IFCSTRUCTURAL(CURVEMEMBER|POINTCONNECTION)$/.test(ifcClass(candidate) ?? ""));
+      const frame = representative && geometry.analysisFrame(representative, sharedPlacement);
+      if (!Array.isArray(coefficients) || coefficients.length !== 3 || coefficients.some((value) => number(value) === undefined)
+        || !frame) { addDiagnostic("partial-conditions", retain(item)); rememberBlocked(item.expressId, item); continue; }
+      const ratios: Vector = [Number(coefficients[0]), Number(coefficients[1]), Number(coefficients[2])];
+      const accelerationMS2 = scale(transformDirection(frame, ratios), standardGravityMS2);
+      if (!accelerationMS2.every(Number.isFinite)) { addDiagnostic("partial-conditions", retain(item)); rememberBlocked(item.expressId, item); continue; }
+      loads.push({ ...base(modelScope, item, "ifc-self-weight-coefficients"), id: cases.get(item.expressId)!.id + "/self-weight",
+        caseId: cases.get(item.expressId)!.id, target: { kind: "model", id: model.id }, frame: "global",
+        action: { type: "self-weight", accelerationMS2, scope: { mode: "all-members" }, spanBasis: "centerline" } });
     }
     for (const item of entities) {
-      if (isItem(item) && !objects.has(item.expressId) && !["IFCSTRUCTURALCURVEMEMBER", "IFCSTRUCTURALPOINTCONNECTION"].includes(ifcClass(item) ?? "")) {
+      if (named(item, "IfcStructuralLoadGroup") && ifcEnumeration(item.attributes.PredefinedType) === "LOAD_COMBINATION") {
+        type Factor = StructuralModel["combinations"][number]["factors"][number];
+        const factors: Factor[] = [];
+        const found = new Set<string>();
+        let complete = true;
+        let traversalBudget = 20000;
+        function collect(parent: number, value: number, path: readonly number[]) {
+          if (--traversalBudget < 0 || path.includes(parent) || path.length >= 16) { complete = false; return; }
+          const edges = groupEdges(parent, "outgoing");
+          if (!edges.length) complete = false;
+          for (const edge of edges) {
+            const child = get(edge.to), relation = get(edge.expressId);
+            if (relation) retain(relation);
+            const factor = legacy ? number(child?.attributes.Coefficient)
+              : named(relation, "IfcRelAssignsToGroupByFactor") ? number(relation?.attributes.Factor) : undefined;
+            if (factor === undefined || !Number.isFinite(value * factor) || !relation) { complete = false; continue; }
+            const loadCase = cases.get(edge.to);
+            if (!loadCase && named(child, "IfcStructuralLoadGroup")) collect(edge.to, value * factor, [...path, parent]);
+            else if (!loadCase || found.has(loadCase.id)) complete = false;
+            else {
+              found.add(loadCase.id);
+              factors.push({ caseId: loadCase.id, factor: value * factor, reference: reference(relation) });
+            }
+          }
+        }
+        collect(item.expressId, 1, []);
+        const purpose = ifcEnumeration(item.attributes.Purpose);
+        if (complete && factors.length) combinations.push({ ...base(modelScope, item, "explicit-linear-factors"),
+          factors, method: "linear-superposition", limitState: purpose === "ULS" ? "uls" : purpose === "SLS" ? "sls" : "custom" });
+        else addDiagnostic("partial-conditions", retain(item), ["combination-factors", item.expressId]);
+      }
+      if (!isIfcLoadAction(item)) continue;
+      const targets = (index.incoming.get(item.expressId) ?? []).filter(({ className }) => /^IfcRelConnectsStructuralActivity$/i.test(className));
+      const raw = retain(item);
+      const attachedCases: { id: number; factor: number; evidence: IfcEntity[] }[] = [];
+      const relevantCases = new Set<number>();
+      let ambiguous = false;
+      let traversalBudget = 256;
+      function findCase(id: number, factor: number, path: readonly number[], evidence: IfcEntity[]) {
+        if (--traversalBudget < 0 || path.includes(id) || path.length >= 16) { ambiguous = true; return; }
+        for (const edge of groupEdges(id, "incoming")) {
+          const parent = get(edge.from), relation = get(edge.expressId);
+          if (relation) retain(relation);
+          const isCase = cases.has(edge.from);
+          if (isCase) relevantCases.add(edge.from);
+          if (!isCase && !named(parent, "IfcStructuralLoadGroup")) continue;
+          const edgeFactor = named(relation, "IfcRelAssignsToGroupByFactor") ? number(relation?.attributes.Factor) : 1;
+          const parentFactor = legacy && isCase ? 1 : number(parent?.attributes.Coefficient);
+          const f = factor * (edgeFactor ?? NaN) * (parentFactor ?? NaN);
+          if (!Number.isFinite(f)) { ambiguous = true; continue; }
+          const next = relation ? [...evidence, relation] : evidence;
+          if (isCase) attachedCases.push({ id: edge.from, factor: f, evidence: next });
+          else findCase(edge.from, f, [...path, id], next);
+        }
+      }
+      findCase(item.expressId, 1, [], []);
+      function block(code: StructuralDiagnostic["code"], evidence?: StructuralDiagnostic["evidence"]) {
+        addDiagnostic(code, raw, evidence);
+        for (const id of relevantCases) rememberBlocked(id, item);
+      }
+      if (ambiguous || targets.length > 1 || attachedCases.length > 1) { block("ambiguous-assignment"); continue; }
+      const targetRecord = targets.length === 1 ? get(targets[0].from) : undefined;
+      const targetEntity = targetRecord && objects.get(targetRecord.expressId);
+      const load = from(item, "AppliedLoad");
+      if (!targetEntity || !targetRecord || !load
+        || item.attributes.DestabilizingLoad === true || item.attributes.DestabilizingLoad === "T") { block("unsupported-record"); continue; }
+      const node = nodeByExpress.get(targetRecord.expressId)?.node;
+      const member = membersById.get(targetEntity.id);
+      if (!node && !member) { block("unsupported-record"); continue; }
+      const target = { kind: node ? "node" : "member", id: targetEntity.id } as const;
+      const coord = ifcEnumeration(item.attributes.GlobalOrLocal);
+      const actionFrame = coord === "GLOBAL_COORDS" ? geometry.analysisFrame(targetRecord, sharedPlacement)
+        : coord === "LOCAL_COORDS" ? node ? nodeFrames.get(targetRecord.expressId) : member?.referenceZ ? "local" : undefined : undefined;
+      if (!actionFrame) { block("partial-conditions", ["action-frame"]); continue; }
+      const frame = actionFrame === "local" || coord === "LOCAL_COORDS" || (actionFrame.x[0] !== 1 || actionFrame.y[1] !== 1 || actionFrame.z[2] !== 1)
+        ? actionFrame : "global";
+      let pointM: number | undefined;
+      if (member && named(item, "IfcStructuralPointAction")) {
+        const rep = geometry.reference(item, sharedPlacement);
+        const vertex = rep?.ids.length === 1 ? geometry.vertex(rep.ids[0], rep.frame) : undefined;
+        const start = nodes.get(member.startNodeId)!, end = nodes.get(member.endNodeId)!;
+        const projected = vertex && projectPointOnSegment(vertex.position, start.position, end.position);
+        if (projected && projected.distanceM <= geometryToleranceM) pointM = projected.t * distance(start.position, end.position);
+      }
+      const interpreted = interpretIfcAction({ item, applied: load, target, frame, get, reference, units, pointM,
+        legacy, coefficient: attachedCases[0]?.factor });
+      if (typeof interpreted === "string") { block(interpreted, [load.expressId]); continue; }
+      const relation = get(targets[0].expressId);
+      const action: StructuralLoad = { ...base(modelScope, item, "ifc-action-in-project-frame",
+        [load, ...(relation ? [relation] : []), ...(attachedCases[0]?.evidence ?? [])]),
+        caseId: attachedCases[0] && cases.get(attachedCases[0].id)?.id, frame, target, ...interpreted };
+      loads.push(action);
+      objects.set(item.expressId, action);
+    }
+    for (const item of entities) {
+      if (isItem(item) && !isIfcLoadAction(item) && !objects.has(item.expressId) && !["IFCSTRUCTURALCURVEMEMBER", "IFCSTRUCTURALPOINTCONNECTION"].includes(ifcClass(item) ?? "")) {
         addDiagnostic("unsupported-record", retained.get(item.expressId), [item.expressId]);
       }
       for (const { expressId, className } of index.incident.get(item.expressId) ?? []) {
@@ -401,7 +530,10 @@ export function structuralProjectFromIfc(ifc: IfcInput, options: {
       for (const entry of index.byId.values()) if (named(entry, "IfcMaterial") || roots.has(entry.expressId)) registerMaterial(entry);
     }
     return { ...model, nodes: [...nodes.values()], members, surfaces, sections: [...sections.values()], materials: [...materials.values()],
-      supports, connections, physicalAssociations, loadCases: [...cases.values()], loads, retained: [...retained.values()], importDiagnostics: diagnostics };
+      supports, releases, connections, physicalAssociations,
+      loadCases: [...cases].map(([id, loadCase]) => ({ ...loadCase, unavailableActions: blockedActions.has(id) ? [...blockedActions.get(id)!.values()] : undefined })),
+      loads, combinations,
+      retained: [...retained.values()], importDiagnostics: diagnostics };
   }
 
   const models = assignments.map((group) => convertModel(group, group.entities));

@@ -67,6 +67,12 @@ import { structuralCopy } from "./structural-copy";
 import { getSectionCopy } from "./section-copy";
 import { SectionLibrary } from "./components/section-library";
 import { MaterialLibrary } from "./components/material-library";
+import { LoadingControls, LoadWorkspace, type LoadingPreview, type LoadingTab, type LoadingView,
+  type LoadEditorKind } from "./components/load-workspace";
+import { queryProjectLoads } from "../../lib/aks/structural/loads/query";
+import { loadExample, loadExampleIds, type LoadExampleId } from "../../lib/aks/structural/loads/examples";
+import { loadCopy } from "./load-copy";
+import type { LoadSceneInput } from "./scene/load-layer";
 import { materialCopy } from "./material-copy";
 import { isImportedMaterial } from "../../lib/aks/structural/materials/library";
 import { useStructuralWorkspace } from "./state/structural-workspace";
@@ -168,6 +174,9 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
   const { copy: sc } = getSectionCopy(locale);
   const [sectionDialog, setSectionDialog] = useState<{ modelId: string; sectionId?: string } | null>(null);
   const [materialDialog, setMaterialDialog] = useState<{ modelId: string; materialId?: string } | null>(null);
+  const [loadDialog, setLoadDialog] = useState<{ modelId: string; tab: LoadingTab; kind?: LoadEditorKind; id?: string } | null>(null);
+  const [loadingState, setLoadingState] = useState<LoadingView & { modelId?: string }>({ caseId: "", scale: 1, labels: false, visible: true });
+  const [loadingPreview, setLoadingPreview] = useState<LoadingPreview>();
   const [physicalSource, setPhysicalSource] = useState<{ modelId?: string; source: "original" | "derived" | "overlay" }>();
   const ui = AKS_UI_COPY[locale];
   const c = structuralCopy[locale];
@@ -416,18 +425,25 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     const querySample = initialSample ?? params.get("sample");
     const mode = params.get("project");
     const example = params.get("example") as StructuralExample | null;
+    const loadingExample = params.get("load-example") as LoadExampleId | null;
     const withSections = params.get("sections") === "1";
     const withMaterials = params.get("materials") === "1";
-    const key = JSON.stringify([querySample, mode, example, withSections, withMaterials]);
+    const key = JSON.stringify([querySample, mode, example, loadingExample, withSections, withMaterials]);
     if (startedQuery.current === key || manuallyToggled.current) return;
     const timer = window.setTimeout(() => {
       startedQuery.current = key;
       if (mode === "new") createProject();
+      else if (loadingExample && loadExampleIds.includes(loadingExample)) {
+        const loaded = loadExample(loadingExample, loadCopy(locale).example(loadingExample));
+        openNative(loaded);
+        const model = loaded.models[0];
+        setLoadingState({ caseId: "case:" + model.loadCases[0].id, scale: 1, labels: false, visible: true, modelId: model.id });
+      }
       else if (example && exampleIds.includes(example)) openNative(structuralExample(example, c.examples[example], withSections, withMaterials));
       else if (querySample && Object.hasOwn(IFC_SAMPLES, querySample)) void handleLoadSampleIfc(querySample as keyof typeof IFC_SAMPLES);
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [initialSample, handleLoadSampleIfc, createProject, c.examples, openNative]);
+  }, [initialSample, handleLoadSampleIfc, createProject, c.examples, locale, openNative]);
 
   useEffect(() => {
     return () => {
@@ -580,6 +596,26 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
   const source = !hasPhysical ? "derived" : physicalSource && physicalSource.modelId === structure.model?.id ? physicalSource.source : "original";
   const derivedPhysical = !analytical && source !== "original" && Boolean(structure.data?.points.length);
   const structuralView = analytical || derivedPhysical;
+  const { model: loadingModel, project: loadingProject } = structure;
+  const loadingView = useMemo<LoadingView>(() => loadingState.modelId === structure.model?.id ? loadingState
+    : { caseId: "", scale: 1, labels: false, visible: true }, [loadingState, structure.model?.id]);
+  const loadScene = useMemo<LoadSceneInput | undefined>(() => {
+    const model = loadingModel, project = loadingProject;
+    if (!model || !project || !structuralView) return;
+    const { visible, caseId, scale, labels } = loadingView;
+    const preview = loadDialog?.modelId === model.id ? loadingPreview : undefined;
+    if (!visible && !preview) return;
+    const query = queryProjectLoads(project, model);
+    const combination = caseId.startsWith("combination:") ? model.combinations.find(({ id }) => id === caseId.slice(12)) : undefined;
+    const entries = !visible || !caseId ? [] : combination ? query.forCombination(combination).entries
+      : query.forCase(caseId.startsWith("case:") ? caseId.slice(5) : undefined).entries;
+    const names = new Map(model.loads.map(({ id, label }) => [id, label]));
+    return { model, scale, labels, combined: Boolean(combination),
+      supports: [...(visible ? model.supports : []), ...(preview?.supports ?? [])],
+      releases: [...(visible ? model.releases : []), ...(preview?.releases ?? [])],
+      actions: [...entries.map((item) => ({ ...item, label: names.get(item.evaluation.loadId) })),
+        ...(preview?.evaluations ?? []).map((evaluation) => ({ evaluation, factor: 1 }))] };
+  }, [loadingModel, loadingProject, structuralView, loadingView, loadDialog?.modelId, loadingPreview]);
   const canChoosePhysicalSource = hasPhysical && Boolean(structure.model?.members.length);
   const fallbackMembers = useMemo(() => Boolean(structure.model?.members.some(({ id }) => {
     const section = structure.query?.getMemberSection(id);
@@ -692,11 +728,23 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
   function openMaterials(materialId?: string) {
     if (structure.model) setMaterialDialog({ modelId: structure.model.id, materialId });
   }
+  function openLoading(tab: LoadingTab = "loads", kind?: LoadEditorKind, id?: string) {
+    if (structure.model) {
+      setLoadingPreview(undefined);
+      setLoadDialog({ modelId: structure.model.id, tab, kind, id });
+    }
+  }
+  function changeLoading(view: LoadingView) {
+    setLoadingState({ ...view, modelId: structure.model?.id });
+  }
+  const hoveredLoading = structure.hovered && structure.model && (structure.model.loads.find(({ id }) => id === structure.hovered)
+    ?? structure.model.supports.find(({ id }) => id === structure.hovered) ?? structure.model.releases.find(({ id }) => id === structure.hovered));
   const explorer = structure.project && structure.model && <ProjectExplorer key={structure.model.id}
     project={structure.project} model={structure.model} diagnostics={structure.diagnostics}
     selected={structure.selection} selectedIds={structure.selectionIds} selectionFilter={structure.selectionFilter}
     select={(id, multi) => selectStructural(id, multi || multiSelectMode)} onSelectGroup={structure.selectGroupEntities}
     onFilterChange={structure.setSelectionFilter} onCommand={applyCommand} onSection={openSections} onMaterial={openMaterials}
+    onLoading={(tab, id) => openLoading(tab, undefined, id)}
     onDiagnostic={(item) => {
       structure.setSelection(item.entityId ?? null);
       structure.setDiagnosticId(item.entityId ?? null);
@@ -707,6 +755,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     onSelectComponent={structure.selectConnectedComponent} onSelectIncident={structure.selectIncidentMembers}
     onInvertSelection={structure.invertSelection} onClearSelection={() => structure.setSelection(null)}
     onCommand={applyCommand} onFit={(id) => handleFrameIds([id])} onSection={openSections} onMaterial={openMaterials}
+    onLoading={(tab, id) => openLoading(tab, undefined, id)}
     onPhysical={(ref) => inspectIfc(ref, true)} onIfcRecord={(ref) => inspectIfc(ref, false)}
     sourceAvailable={(ref) => ref.sourceId === structure.sourceId && Boolean(loaded?.ifc?.index.byId.has(ref.expressId))} />;
   const analyticalLinks = mapped.length > 0 && <div className="aks-physical-links" aria-label={c.physicalRefs}>
@@ -881,6 +930,8 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
               onClick={() => openSections()}>{sc.library}</button>}
             {structuralView && !isDesktop && <button className="gg-btn gg-btn--ghost" type="button"
               onClick={() => openMaterials()}>{mat("library")}</button>}
+            {structuralView && structure.model && <LoadingControls model={structure.model} view={loadingView}
+              change={changeLoading} open={() => openLoading()} />}
             <button className="gg-btn gg-btn--ghost aks-save-project" type="button" onClick={saveProject}>{c.save}</button>
           </div>}
           <Group orientation="horizontal" className="gg-panel-group">
@@ -921,7 +972,10 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
                       isolatedIds={isolatedIds}
                       multiSelectMode={multiSelectMode}
                       onSelect={(id, opts) => {
-                        if (structuralView) selectStructural(id, opts.multi);
+                        const model = structure.model;
+                        const tab = id && model ? (["loads", "supports", "releases"] as const).find((key) => model[key].some((item) => item.id === id)) : undefined;
+                        if (tab && id) openLoading(tab, undefined, id);
+                        else if (structuralView) selectStructural(id, opts.multi);
                         else if (!id) useViewerStore.getState().clearSelection();
                         else useViewerStore.getState().select(id, opts.multi ? "toggle" : "replace");
                       }}
@@ -933,6 +987,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
                       }}
                       onContextLost={handleContextLost}
                       analytical={analyticalView}
+                      loading={loadScene}
                       initialStructuralBounds={structure.initialBounds}
                       ariaLabel={c.canvas}
                       fallback={
@@ -942,6 +997,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
                         </div>
                       }
                     />
+                    {hoveredLoading && <output className="aks-load-hover">{hoveredLoading.label}</output>}
 
                     <ViewportTools
                       loaded={loaded}
@@ -954,7 +1010,19 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
                     {structure.project && analytical && !focusMode && (
                       <div className="aks-modeler-strip">
                         <ModelerToolbar structure={structure} onError={setErrorMessage} />
-                        <ModelerCommandBar structure={structure} onError={setErrorMessage} />
+                        <ModelerCommandBar structure={structure} onError={setErrorMessage} onLoading={(action) => {
+                          switch (action) {
+                            case "support": return openLoading("supports");
+                            case "release": return openLoading("releases");
+                            case "load-case": return openLoading("loadCases");
+                            case "load-combination": return openLoading("combinations");
+                            case "self-weight": return openLoading("loads", "weight");
+                            case "thermal-load": return openLoading("loads", "thermal");
+                            case "distributed-load": return openLoading("loads", "lineForce");
+                            case "load-moment": return openLoading("loads", "pointMoment");
+                            default: return openLoading("loads", "pointForce");
+                          }
+                        }} />
                         <ModelerContextPanel structure={structure} onCommand={applyCommand} onError={setErrorMessage} />
                       </div>
                     )}
@@ -1219,6 +1287,11 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
             }}
             close={() => setMaterialDialog(null)} selectMembers={(ids) => structure.selectEntities(ids)}
             isolate={(id) => structure.setOptions({ ...structure.options, materialFilter: id, sectionFilter: undefined })} />}
+        {loadDialog && structure.project && structure.model?.id === loadDialog.modelId &&
+          <LoadWorkspace project={structure.project} model={structure.model} initialTab={loadDialog.tab}
+            initialKind={loadDialog.kind} initialId={loadDialog.id} selectedIds={structure.selectionIds} view={loadingView}
+            change={changeLoading} execute={structure.command} close={() => { setLoadDialog(null); setLoadingPreview(undefined); }}
+            select={(ids) => structure.selectEntities(ids)} preview={setLoadingPreview} />}
         <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
         {contextMenu && (
           <ViewerContextMenu

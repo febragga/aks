@@ -1,0 +1,16 @@
+{
+  "suite": "supports",
+  "staticExport": true,
+  "runs": [
+    "PT desktop: fixed support replacement, preview, end release, persisted independent DOFs, Undo, SUPPORT alias and Escape",
+    "tablet-en-dark",
+    "mobile-fr-light"
+  ],
+  "errors": [],
+  "axe": {
+    "supports-desktop-fixed-pt": [],
+    "supports-tablet-en-dark": [],
+    "supports-mobile-fr-light": []
+  },
+  "timing": {}
+}

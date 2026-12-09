@@ -45,19 +45,29 @@ const conditions = shape({ tx: optional(condition), ty: optional(condition), tz:
   rx: optional(condition), ry: optional(condition), rz: optional(condition) });
 const end = choices("start", "end");
 const target = shape({ kind: choices("node", "member", "surface"), id });
+const loadTarget = shape({ kind: choices("node", "member", "surface", "model"), id });
+const spanBasis = optional(choices("clear-span", "centerline"));
+const positionBasis = optional(choices("relative", "absolute-m"));
 const action = either(
-  shape({ type: choices("point"), forceN: optional(vector), momentNm: optional(vector), positionM: optional(numeric) }),
-  shape({ type: choices("line"), forceNPerM: vector, endForceNPerM: optional(vector) }),
+  shape({ type: choices("point"), forceN: optional(vector), momentNm: optional(vector), positionM: optional(numeric),
+    position: optional(numeric), positionBasis, spanBasis }),
+  shape({ type: choices("line"), forceNPerM: optional(vector), endForceNPerM: optional(vector),
+    momentNmPerM: optional(vector), endMomentNmPerM: optional(vector), startPosition: optional(numeric),
+    endPosition: optional(numeric), positionBasis, spanBasis,
+    lengthMetric: optional(either(shape({ kind: choices("true") }),
+      shape({ kind: choices("projected"), projectionAxis: either(choices("global-x", "global-y", "global-z"), vector) }))) }),
   shape({ type: choices("surface"), pressurePa: vector, regionM: optional(list(vector)) }),
-  shape({ type: choices("temperature"), changeK: numeric }),
+  shape({ type: choices("temperature"), changeK: numeric, gradientBasis: optional(choices("face-delta-k", "gradient-k-per-m")),
+    deltaY: optional(numeric), deltaZ: optional(numeric), spanBasis }),
   shape({ type: choices("displacement"), translationM: optional(vector), rotationRad: optional(vector) }),
-  shape({ type: choices("self-weight"), accelerationMS2: vector }),
+  shape({ type: choices("self-weight"), accelerationMS2: vector, factor: optional(numeric), spanBasis,
+    scope: optional(either(shape({ mode: choices("all-members") }), shape({ mode: choices("members"), memberIds: list(id) }))) }),
 );
 const diagnostic = shape({
   code: choices("invalid-position", "invalid-reference", "short-member", "isolated-node", "coincident-nodes", "duplicate-member",
     "invalid-frame", "missing-section", "missing-material", "missing-section-properties", "missing-material-properties",
     "unknown-length-unit", "unsupported-representation", "unsupported-record", "unresolved-connection", "unassigned-items",
-    "ambiguous-assignment", "ambiguous-property", "physical-only", "partial-conditions",
+    "ambiguous-assignment", "ambiguous-property", "physical-only", "partial-conditions", "missing-load-units", "ambiguous-projected-load",
     "modified-from-ifc", "non-transferable-property", "conflicting-boundary-condition",
     "invalid-section-geometry", "unsupported-section-geometry", "missing-section-torsion", "invalid-section-orientation",
     "affected-adjacent-members", "apparent-crossing-rejected", ...materialDiagnosticCodes),
@@ -172,6 +182,7 @@ const model = shape({
     referenceZ: optional(vector), rollRad: optional(numeric), sectionId: optional(id), materialId: optional(id),
     sectionRotationRad: optional(numeric), sectionReflected: optional(choices(true, false)),
     endOffsetsM: optional(shape({ start: optional(vector), end: optional(vector) })),
+    unresolvedEndOffsets: optional(choices(true)),
     ifcMaterialAssociations: optional(list(reference)) })),
   surfaces: list(shape({ ...entity, type: choices("surface", "plate", "shell", "membrane"), contoursM: optional(list(list(vector))),
     placement: optional(frame), attributes: optional(attributes) })),
@@ -179,11 +190,15 @@ const model = shape({
   materials: list(materialSchema),
   connections: list(shape({ ...entity, memberId: id, nodeId: id, end: optional(end), status: choices("declared", "proposed"),
     conditions: optional(conditions), frame: optional(frame), eccentricityM: optional(vector) })),
-  supports: list(shape({ ...entity, target, conditions, frame: optional(frame) })),
-  releases: list(shape({ ...entity, memberId: id, end, conditions })),
-  loadCases: list(shape({ ...entity, category: optional(string) })),
-  loads: list(shape({ ...entity, target, caseId: optional(id), frame: either(choices("global", "local"), frame), action })),
-  combinations: list(shape({ ...entity, factors: list(shape({ caseId: id, factor: numeric })) })),
+  supports: list(shape({ ...entity, target, conditions, frame: optional(frame), notes: optional(string),
+    preset: optional(choices("fixed", "pinned", "roller-x", "roller-y", "roller-z", "roller-normal-z", "elastic", "oriented", "custom")) })),
+  releases: list(shape({ ...entity, memberId: id, end, conditions, notes: optional(string),
+    preset: optional(choices("pinned-bending", "pinned-ry", "pinned-rz", "axial-slider", "torsion-free", "partial-spring", "custom")) })),
+  loadCases: list(shape({ ...entity, category: optional(string), description: optional(string), unavailableActions: optional(list(reference)) })),
+  loads: list(shape({ ...entity, target: loadTarget, caseId: optional(id), frame: either(choices("global", "local"), frame),
+    action, sourceActionId: optional(id), notes: optional(string), declared: optional(record(declared)) })),
+  combinations: list(shape({ ...entity, factors: list(shape({ caseId: id, factor: numeric, reference: optional(reference) })),
+    method: optional(choices("linear-superposition")), limitState: optional(choices("uls", "sls", "custom")), notes: optional(string) })),
   physicalAssociations: list(shape({ analyticalId: id, physical: reference, relation: reference, method: choices("ifc-explicit") })),
   retained: list(shape({ ...entity, attributes, representationIds: list(express) })),
   importDiagnostics: list(diagnostic),
@@ -215,7 +230,7 @@ function referencesAreValid(project: StructuralProject) {
       ids.add(entity.id);
       local.set(entity.id, collection);
     }
-    const validTarget = (target: { kind: "node" | "member" | "surface"; id: string }) => local.get(target.id) === target.kind + "s";
+    const validTarget = (target: { kind: string; id: string }) => local.get(target.id) === target.kind + "s";
     const members = new Map(model.members.map((item) => [item.id, item]));
     if (model.members.some((m) => local.get(m.startNodeId) !== "nodes" || local.get(m.endNodeId) !== "nodes" ||
       (m.sectionId && local.get(m.sectionId) !== "sections") || (m.materialId && local.get(m.materialId) !== "materials"))) return false;
@@ -225,11 +240,16 @@ function referencesAreValid(project: StructuralProject) {
         (c.end === "end" && member.endNodeId !== c.nodeId);
     })) return false;
     if (model.supports.some(({ target }) => !validTarget(target)) || model.releases.some(({ memberId }) => !members.has(memberId))) return false;
-    if (model.loads.some(({ target, caseId }) => !validTarget(target) || (caseId && local.get(caseId) !== "loadCases")) ||
+    if (model.loads.some(({ target, caseId, action }) => (target.kind === "model"
+      ? target.id !== model.id || action.type !== "self-weight" : !validTarget(target)) || (caseId && local.get(caseId) !== "loadCases")
+      || (action.type === "self-weight" && action.scope?.mode === "members" && action.scope.memberIds.some((id) => !members.has(id)))) ||
       model.combinations.some(({ factors }) => factors.some(({ caseId }) => local.get(caseId) !== "loadCases"))) return false;
     if (model.physicalAssociations.some(({ analyticalId, physical, relation }) => !local.has(analyticalId) ||
       !sources.has(physical.sourceId) || physical.sourceId !== relation.sourceId)) return false;
     const validSource = (ref?: { sourceId: string }) => !ref || sources.has(ref.sourceId);
+    if (model.loads.some(({ declared }) => Object.values(declared ?? {}).some((value) => !validSource(value.reference) || !validSource(value.attachedTo)))
+      || model.loadCases.some(({ unavailableActions }) => unavailableActions?.some((ref) => !validSource(ref)))
+      || model.combinations.some(({ factors }) => factors.some(({ reference }) => !validSource(reference)))) return false;
     if (model.members.some(({ ifcMaterialAssociations }) => ifcMaterialAssociations?.some((ref) => !validSource(ref)))) return false;
     for (const material of model.materials) {
       // A portable copy retains citations to the external file. Imported identities remain project-local.

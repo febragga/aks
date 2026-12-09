@@ -124,9 +124,11 @@ export function ModelerToolbar({
 export function ModelerCommandBar({
   structure,
   onError,
+  onLoading,
 }: {
   structure: StructuralWorkspaceController;
   onError: (message: string | null) => void;
+  onLoading?: (action: import("../../../lib/aks/structural/command-bar").LoadingCommandId) => void;
 }) {
   const { locale } = useI18n();
   const c = structuralCopy[locale];
@@ -143,7 +145,7 @@ export function ModelerCommandBar({
   const promptText = m.prompts[structure.interaction.statusMessageKey] ?? m.prompts["prompt.idle"];
 
   function run(value: string) {
-    const err = structure.submitCommandBarInput(value);
+    const err = structure.submitCommandBarInput(value, onLoading);
     if (err) onError(c.errors[err] ?? err);
     else onError(null);
     setInput("");

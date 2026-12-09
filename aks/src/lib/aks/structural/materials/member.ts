@@ -3,7 +3,7 @@ import { rotateSectionInertia, type SectionEvaluation } from "../sections/engine
 import type { MaterialEvaluation } from "./engine.ts";
 
 export function evaluateMemberStiffness(section: SectionEvaluation, material: MaterialEvaluation,
-  occurrence: Pick<StructuralMember, "sectionRotationRad" | "sectionReflected" | "type" | "endOffsetsM">, lengthM?: number) {
+  occurrence: Pick<StructuralMember, "sectionRotationRad" | "sectionReflected" | "type" | "endOffsetsM" | "unresolvedEndOffsets">, lengthM?: number) {
   const sectionValid = section.status === "partial" || section.status === "valid";
   const placement = sectionValid ? section.placementRotationRad : 0;
   const reflected = occurrence.sectionReflected === true;
@@ -34,7 +34,8 @@ export function evaluateMemberStiffness(section: SectionEvaluation, material: Ma
     const area = section.declared[axis];
     return aligned && area.method === "catalog-declared" && area.value !== null && area.value > 0 ? area.value : null;
   };
-  const totalLength = lengthM !== undefined && Number.isFinite(lengthM) && lengthM > 0 && !occurrence.endOffsetsM ? lengthM : null;
+  const totalLength = lengthM !== undefined && Number.isFinite(lengthM) && lengthM > 0
+    && !occurrence.endOffsetsM && !occurrence.unresolvedEndOffsets ? lengthM : null;
   const result = {
     eaN: product(e, area),
     eiyNm2: product(e, inertia?.iy), eizNm2: product(e, inertia?.iz), eiyzNm2: product(e, inertia?.iyz),

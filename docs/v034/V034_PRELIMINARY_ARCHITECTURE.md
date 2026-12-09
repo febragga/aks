@@ -1,5 +1,8 @@
 # AKS V0.3.4 — Loads & Supports: Arquitetura Preliminar
 
+> [!NOTE]
+> **Consolidado na Phase A da V0.3.4:** Este rascunho preliminar foi auditado, criticado e consolidado nos documentos oficiais [`V034_AUDIT.md`](V034_AUDIT.md), [`V034_COORDINATE_CONVENTIONS.md`](V034_COORDINATE_CONVENTIONS.md), [`V034_MATHEMATICAL_SPECIFICATION.md`](V034_MATHEMATICAL_SPECIFICATION.md), [`V034_IFC_COMPATIBILITY_MATRIX.md`](V034_IFC_COMPATIBILITY_MATRIX.md), [`V034_UI_SPECIFICATION.md`](V034_UI_SPECIFICATION.md) e [`V034_IMPLEMENTATION_PLAN.md`](V034_IMPLEMENTATION_PLAN.md). Consulte as versões consolidadas como fonte normativa para a Phase B (especialmente quanto a `endOffsetsM` não colineares, separação `frame` vs `lengthMetric` e reflexão polar vs axial).
+
 - **Versão-alvo:** `V0.3.4 — Loads & Supports`
 - **Status:** Especificação preliminar produzida na Phase C da `V0.3.3` (**nenhum código de produção da V0.3.4 implementado nesta fase**)
 - **Pré-requisito obrigatório:** Aprovação das correções da `V0.3.3` ([`../v033/V033_FIX_LIST.md`](../v033/V033_FIX_LIST.md))
