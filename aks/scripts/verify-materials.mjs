@@ -86,7 +86,7 @@ try {
   await modal.getByRole("img", { name: /Tensão × deformação/ }).waitFor();
   await capture(page, "materials-catalog-pt");
   const catalog = await download(page, exact(modal, "Exportar material"));
-  assert.equal(catalog.materials[0].catalog.id, "aks-materials/1/c30");
+  assert.equal(catalog.materials[0].catalog.id, "aks-materials/2/c30");
   await exact(modal, "Novo material").click();
   const editor = modal.locator("form");
   await editor.getByLabel("Nome", { exact: true }).fill("Material de ensaio");

@@ -130,3 +130,36 @@ test("type and occurrence material conflict follows IFC precedence and retains b
   assert.deepEqual(column.ifcMaterialAssociations.map(({ expressId }) => expressId), [234, 312]);
   assert.ok(model.importDiagnostics.some(({ evidence }) => evidence?.includes("occurrence-material-overrides-type")));
 });
+
+test("IFC category, suggested names and confirmed isotropic models remain distinct", () => {
+  const legacy = createIfcFixture({ schema: "IFC2X3" }).replace("IFCUNITASSIGNMENT((#10))", "IFCUNITASSIGNMENT((#10,#301))");
+  const { model } = parse(add(legacy, `
+#301=IFCSIUNIT(*,.PRESSUREUNIT.,.MEGA.,.PASCAL.);
+#310=IFCMATERIAL('A36 Steel');
+#311=IFCMECHANICALMATERIALPROPERTIES(#310,$,200000.,$,0.3,$);
+`));
+  const unknown = materialsByExpressId(model).get(310);
+  assert.equal(unknown.category, "generic");
+  assert.equal(unknown.suggestedCategory, "steel");
+  assert.equal(unknown.elastic.ePa, 200e9);
+  assert.ok(evaluateMaterial(unknown).issues.some(({ code }) => code === "unconfirmed-constitutive-model"));
+  assert.equal(evaluateMaterial({ ...unknown, constitutiveModel: "linear-isotropic", idealizationSource: "user-confirmed" }).analysis.ePa, 200e9);
+
+  const data = add(sample, `
+#301=IFCSIUNIT(*,.PRESSUREUNIT.,.MEGA.,.PASCAL.);
+#302=IFCPROPERTYSINGLEVALUE('YoungModulus',$,IFCMODULUSOFELASTICITYMEASURE(33000.),#301);
+#303=IFCPROPERTYSINGLEVALUE('PoissonRatio',$,IFCRATIOMEASURE(0.2),$);
+#304=IFCMATERIALPROPERTIES('Pset_MaterialMechanical',$,(#302,#303),#30);
+`);
+  for (const [label, expected, supported] of [["Structural Steel", "steel", true], ["Concreto Armado", "concrete", true],
+    ["Béton armé", "concrete", true], ["Aço Estrutural", "steel", true], ["Madeira", "timber", false], ["Maçonnerie", "masonry", false]]) {
+    const { model: parsed } = parse(data.replace("$,'Concrete')", `$,'${label}')`));
+    const imported = materialsByExpressId(parsed).get(30);
+    assert.equal(imported.category, expected);
+    assert.equal(evaluateMaterial(imported).readiness.linearIsotropicElastic, supported);
+  }
+  const memberWithoutMaterial = parse(data.replace(/^#234=.*\r?\n/m, "")).model;
+  assert.ok(memberWithoutMaterial.importDiagnostics.some(({ code, severity }) =>
+    code === "physical-material-without-analytical-assignment" && severity === "info"));
+  assert.equal(memberWithoutMaterial.members[0].materialId, undefined);
+});

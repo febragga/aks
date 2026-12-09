@@ -18,3 +18,7 @@ O caso de 10.000 barras com 50 definições teve leitura em cache de 0,239 ms, s
 Os valores de heap são a diferença entre a leitura após GC e a leitura ao fim da repetição, com objetos temporários e JSON ainda em memória. O Playwright cobre a cena de prismas, o canvas e a seleção por ID.
 
 [Resultados por cenário e ambiente](v033/evidence/materials-benchmark.json)
+
+## FIX-M05
+
+A atualização incremental dos buffers de prismas para alterações de material ou cor está programada para a V0.3.5. As operações de câmera e seleção mantêm os IDs atuais. A V0.3.4 separa os símbolos de carga dos buffers de prismas e verifica a troca de caso com captura de métricas de cena.

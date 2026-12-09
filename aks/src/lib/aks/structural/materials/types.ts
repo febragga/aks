@@ -30,5 +30,6 @@ export interface MaterialCatalogReference {
 }
 
 export const materialDiagnosticCodes = ["invalid-material-properties", "inconsistent-material-constants",
-  "unusual-material-range", "unsupported-material-model", "material-idealization", "material-numerical-range"] as const;
+  "unusual-material-range", "unsupported-material-model", "material-idealization", "material-numerical-range",
+  "unconfirmed-constitutive-model", "physical-material-without-analytical-assignment"] as const;
 export type MaterialDiagnosticCode = typeof materialDiagnosticCodes[number];

@@ -1,11 +1,11 @@
 import { materialPropertyUnits, type MaterialPropertyKey } from "./types.ts";
 
 const conversions = {
-  Pa: { Pa: 1, kPa: 1e3, MPa: 1e6, GPa: 1e9 },
+  Pa: { Pa: 1, kPa: 1e3, MPa: 1e6, GPa: 1e9, psi: 6894.757293168, ksi: 6894757.293168 },
   "1": { "1": 1 },
-  "kg/m³": { "kg/m³": 1, "g/cm³": 1e3 },
+  "kg/m³": { "kg/m³": 1, "g/cm³": 1e3, "t/m³": 1e3 },
   "N/m³": { "N/m³": 1, "kN/m³": 1e3 },
-  "1/K": { "1/K": 1, "µm/(m·K)": 1e-6 },
+  "1/K": { "1/K": 1, "1/°C": 1, "µm/(m·K)": 1e-6 },
 } as const;
 
 export function materialUnits(key: MaterialPropertyKey): readonly string[] {

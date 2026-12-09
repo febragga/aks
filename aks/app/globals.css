@@ -1715,6 +1715,9 @@ a {
 .aks-material-editor > :is(.aks-material-actions, p) { grid-column: 1 / -1; }
 .aks-material-input { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
 .aks-material-input > :is(details, button) { grid-column: 1 / -1; }
+.aks-material-fieldset { grid-column: 1 / -1; min-inline-size: 0; margin: 0; padding: 8px; display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; border: 1px solid var(--gg-border-subtle); border-radius: var(--gg-radius-md); }
+.aks-material-fieldset legend { padding-inline: 4px; font-weight: 600; }
 .aks-material-input details label { margin-block-start: 6px; }
 .aks-material-table { inline-size: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12px; text-align: start; }
 .aks-material-table :is(th, td) { padding: 6px 4px; border-block-end: 1px solid var(--gg-border-subtle); text-align: start; vertical-align: top; overflow-wrap: anywhere; }
@@ -1739,12 +1742,12 @@ a {
 @media (max-width: 780px) {
   .aks-material-dialog .aks-section-workspace { grid-template-columns: minmax(0, 1fr); }
   .aks-material-shelf { border-inline-end: 0; border-block-end: 1px solid var(--gg-border-subtle); padding: 0 0 12px; }
-  .aks-material-list { max-block-size: 126px; }
+  .aks-material-list { max-block-size: 150px; }
   .aks-material-dialog :is(button, select, input:not([type="file"])) { min-block-size: 44px; }
 }
 
 @media (max-width: 460px) {
-  .aks-material-editor { grid-template-columns: minmax(0, 1fr); }
+  .aks-material-editor, .aks-material-fieldset { grid-template-columns: minmax(0, 1fr); }
   .aks-material-dialog .aks-section-workspace { padding: 10px; }
 }
 

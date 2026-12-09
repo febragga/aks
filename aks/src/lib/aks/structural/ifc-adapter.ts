@@ -121,7 +121,7 @@ export function structuralProjectFromIfc(ifc: IfcInput, options: {
     const modelScope = model.id;
     const sharedPlacement = stepId(group?.item.attributes.SharedPlacement);
     const addDiagnostic = (code: StructuralDiagnostic["code"], entity?: Entity, evidence?: StructuralDiagnostic["evidence"]) =>
-      diagnostics.push({ code, category: "import", severity: code === "physical-only" ? "info" : "warning",
+      diagnostics.push({ code, category: "import", severity: code === "physical-only" || code === "physical-material-without-analytical-assignment" ? "info" : "warning",
         entityId: entity?.id, evidence, provenance: entity?.provenance ?? model.provenance });
 
     function retain(item: IfcEntity, depth = 0) {
@@ -338,6 +338,7 @@ export function structuralProjectFromIfc(ifc: IfcInput, options: {
       }
     }
 
+    const membersWithoutMaterial = new Set(members.filter(({ materialId }) => !materialId).map(({ id }) => id));
     for (const [id, analyticalEntity] of objects) {
       for (const edge of index.incoming.get(id) ?? []) {
         if (!/^IfcRel(?:AssignsToProduct|ConnectsStructuralElement)$/i.test(edge.className)) continue;
@@ -345,6 +346,11 @@ export function structuralProjectFromIfc(ifc: IfcInput, options: {
         if (!physical || physical.kind !== "product" || isItem(physical) || !relation) continue;
         retain(relation);
         physicalAssociations.push({ analyticalId: analyticalEntity.id, physical: reference(physical), relation: reference(relation), method: "ifc-explicit" });
+        if (membersWithoutMaterial.has(analyticalEntity.id)) {
+          const assignment = index.materialAssignment(physical.expressId).effective;
+          if (assignment.length) addDiagnostic("physical-material-without-analytical-assignment", analyticalEntity,
+            [physical.expressId, ...assignment.map(({ expressId }) => expressId)]);
+        }
       }
     }
     const loadedBy = stepIds(group?.item.attributes.LoadedBy).flatMap((id) => get(id) ?? []);

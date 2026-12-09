@@ -26,7 +26,12 @@ function fromYoungPoisson(ePa: number, poisson: number): Record<ElasticKey, numb
 function isotropic(values: Values) {
   const { ePa: e, poisson: v, gPa: g, bulkPa: k } = values;
   if (e !== undefined && v !== undefined) return fromYoungPoisson(e, v);
-  if (e !== undefined && g !== undefined) return fromYoungPoisson(e, (e / g) / 2 - 1);
+  if (e !== undefined && g !== undefined) {
+    const ratio = e / g;
+    // Near E = 3G these two subtractions are exact for binary64 operands.
+    const gap = ratio > 2 && g <= Number.MAX_VALUE / 2 ? (g - (e - 2 * g)) / g : 3 - ratio;
+    return { ePa: e, gPa: g, poisson: ratio / 2 - 1, bulkPa: e / (3 * gap) };
+  }
   if (g !== undefined && v !== undefined) return fromYoungPoisson(g * (2 * (1 + v)), v);
   if (k !== undefined && g !== undefined) {
     // Scale first to avoid overflow in 9KG. Preserve the independently declared moduli.
@@ -35,6 +40,14 @@ function isotropic(values: Values) {
     const denominator = 3 * a + b;
     return { gPa: g, bulkPa: k, ePa: Math.min(k, g) * (9 * Math.max(a, b) / denominator),
       poisson: (1.5 * a - b) / denominator };
+  }
+  if (e !== undefined && k !== undefined) {
+    const ratio = e / k;
+    return { ePa: e, bulkPa: k, poisson: 0.5 - ratio / 6, gPa: e / (3 - ratio / 3) };
+  }
+  if (k !== undefined && v !== undefined) {
+    const factor = 3 * (1 - 2 * v);
+    return { ePa: k * factor, bulkPa: k, poisson: v, gPa: k * (factor / (2 * (1 + v))) };
   }
   return null;
 }
@@ -47,7 +60,7 @@ function validScalar(key: MaterialPropertyKey, value: number) {
 }
 
 export interface MaterialEvaluation {
-  readonly status: "valid" | "incomplete" | "unsupported" | "invalid";
+  readonly status: "valid" | "incomplete" | "unsupported" | "inconsistent" | "invalid";
   readonly declared: Values;
   /** Coherent values allowed for calculations. The declared input remains separately inspectable. */
   readonly analysis: Values;
@@ -100,6 +113,10 @@ function calculateMaterial(material: StructuralMaterial, gravity: number): Mater
   }
   let lambdaPa: number | null = null;
   const elastic = supported && !elasticKeys.some((key) => invalid.has(key)) ? isotropic(declared) : null;
+  if (!material.composition && material.imported && material.constitutiveModel === "unspecified"
+    && elasticKeys.some((key) => declared[key] !== undefined && !invalid.has(key))) {
+    issues.push({ code: "unconfirmed-constitutive-model", severity: "warning" });
+  }
   if (elastic) {
     const { poisson, bulkPa, gPa } = elastic;
     // λ = 3Kν/(1+ν) avoids cancellation near ν=0. Order the factors to avoid 3K overflow.
@@ -110,9 +127,8 @@ function calculateMaterial(material: StructuralMaterial, gravity: number): Mater
       issues.push({ code: "material-numerical-range", severity: "error" });
     } else {
       if (poisson < 0 || poisson >= 0.49) issues.push({ code: "unusual-material-range", severity: "warning", property: "poisson" });
-      const gConflict = mismatch("gPa", declared.gPa, gPa, 0.005);
-      const kConflict = mismatch("bulkPa", declared.bulkPa, bulkPa, 0.005);
-      if (!gConflict && !kConflict) {
+      const conflicts = elasticKeys.map((key) => mismatch(key, declared[key], elastic[key], 0.005));
+      if (!conflicts.some(Boolean)) {
         Object.assign(analysis, elastic);
         lambdaPa = lambdaSafe;
       }
@@ -143,7 +159,9 @@ function calculateMaterial(material: StructuralMaterial, gravity: number): Mater
   const linearIsotropicElastic = lambdaPa !== null;
   return {
     declared, analysis, lambdaPa, issues,
-    status: issues.some(({ severity }) => severity === "error") ? "invalid" : linearIsotropicElastic ? "valid"
+    status: issues.some(({ severity }) => severity === "error") ? "invalid"
+      : issues.some(({ code, severity }) => code === "inconsistent-material-constants" && severity === "warning") ? "inconsistent"
+      : linearIsotropicElastic ? "valid"
       : material.composition || (material.constitutiveModel && material.constitutiveModel !== "unspecified" && !supported) ? "unsupported" : "incomplete",
     readiness: { linearIsotropicElastic, selfWeight: analysis.densityKgM3 !== undefined,
       thermal: analysis.thermalExpansionPerK !== undefined,

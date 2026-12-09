@@ -4,14 +4,16 @@ import type { MaterialEvaluation } from "./engine.ts";
 
 export function evaluateMemberStiffness(section: SectionEvaluation, material: MaterialEvaluation,
   occurrence: Pick<StructuralMember, "sectionRotationRad" | "sectionReflected" | "type" | "endOffsetsM">, lengthM?: number) {
-  const orient = occurrence.sectionRotationRad ?? 0;
   const sectionValid = section.status === "partial" || section.status === "valid";
+  const placement = sectionValid ? section.placementRotationRad : 0;
+  const reflected = occurrence.sectionReflected === true;
+  const orient = (occurrence.sectionRotationRad ?? 0) + (reflected ? -placement : placement);
   const values = sectionValid ? section.calculated : undefined;
   const usable = Number.isFinite(orient) && !["cable", "rigid-link", "spring"].includes(occurrence.type) && values;
   const area = usable && values ? values.area.value : null;
   const iy = values?.iy.value, iz = values?.iz.value, iyz = values?.iyz.value;
   const inertia = usable && iy != null && iz != null && iyz != null
-    ? rotateSectionInertia(iy, iz, occurrence.sectionReflected ? -iyz : iyz, orient) : null;
+    ? rotateSectionInertia(iy, iz, reflected ? -iyz : iyz, orient) : null;
   const e = material.analysis.ePa, g = material.analysis.gPa;
   let numericalIssue = false;
   function product(a: number | undefined | null, b: number | undefined | null) {

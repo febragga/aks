@@ -12,6 +12,7 @@ import { structuralQuery } from "../src/lib/aks/structural/query.ts";
 import { evaluateSection } from "../src/lib/aks/structural/sections/engine.ts";
 import { deserializeStructuralProject, serializeStructuralProject } from "../src/lib/aks/structural/serialization.ts";
 import { applyProjectChangeSet } from "../src/lib/aks/structural/transactions.ts";
+import { structuralMaterialColor } from "../src/features/viewer/scene/physical-sections-layer.ts";
 
 const material = { id: "steel-reference", label: "Aço sintético", provenance: { origin: "user" }, category: "steel",
   constitutiveModel: "linear-isotropic", elastic: { ePa: 200e9, poisson: 0.3 }, densityKgM3: 7850 };
@@ -27,7 +28,8 @@ function section(family, dimensionsM) {
 
 test("independent E–ν, E–G, G–ν and K–G fixtures recover stable isotropic constants", () => {
   const g = 1000e9 / 13, k = 500e9 / 3;
-  for (const pair of [{ ePa: 200e9, poisson: .3 }, { ePa: 200e9, gPa: g }, { gPa: g, poisson: .3 }, { bulkPa: k, gPa: g }]) {
+  for (const pair of [{ ePa: 200e9, poisson: .3 }, { ePa: 200e9, gPa: g }, { gPa: g, poisson: .3 },
+    { bulkPa: k, gPa: g }, { ePa: 200e9, bulkPa: k }, { bulkPa: k, poisson: .3 }]) {
     const result = evaluate(pair);
     assert.equal(result.status, "valid");
     close(result.analysis.ePa, 200e9);
@@ -42,7 +44,8 @@ test("independent E–ν, E–G, G–ν and K–G fixtures recover stable isotro
   assert.ok(auxetic.lambdaPa < 0);
   assert.equal(evaluate({ ePa: 10e9, poisson: .495 }).status, "valid");
   assert.equal(evaluate({ ePa: 10e9, poisson: .5 - Number.EPSILON }).status, "invalid");
-  assert.equal(evaluate({ ePa: 200e9, bulkPa: k }).status, "incomplete");
+  assert.equal(evaluate({ ePa: 9e9, bulkPa: 1e9 }).status, "invalid");
+  close(evaluate({ ePa: 299_999_999_400, gPa: 100e9 }).analysis.bulkPa, 16_666_666_633_333_333_333, 1e-12);
 });
 
 test("redundant declared values survive; rounded inputs and unresolved conflicts have distinct behavior", () => {
@@ -57,6 +60,7 @@ test("redundant declared values survive; rounded inputs and unresolved conflicts
     assert.equal(result.issues[0].severity, severity);
     assert.equal(result.analysis.gPa, undefined);
     assert.equal(result.readiness.linearIsotropicElastic, false);
+    assert.equal(result.status, severity === "warning" ? "inconsistent" : "invalid");
   }
   assert.equal(evaluate({ ...material.elastic, bulkPa: 250e9 }).status, "invalid");
   assert.equal(evaluateMaterial({ ...material, importConflicts: ["gPa"] }).analysis.ePa, undefined);
@@ -82,6 +86,9 @@ test("input/display dimensions round-trip, and gravity and density remain indepe
   assert.equal(convertMaterialValue("poisson", .3, "MPa", "1"), null);
   assert.equal(convertMaterialValue("ePa", Number.MAX_VALUE, "GPa", "Pa"), null);
   assert.equal(convertMaterialValue("ePa", Number.MIN_VALUE, "Pa", "GPa"), null);
+  close(convertMaterialValue("ePa", 1, "ksi", "Pa"), 6_894_757.293168);
+  assert.equal(convertMaterialValue("densityKgM3", 2.5, "t/m³", "kg/m³"), 2500);
+  assert.equal(convertMaterialValue("thermalExpansionPerK", .00001, "1/°C", "1/K"), .00001);
   close(evaluateMaterial(material).analysis.unitWeightNPerM3, 76_982.2025);
   close(evaluateMaterial(material, 10).analysis.unitWeightNPerM3, 78_500);
   const weightOnly = { ...material, densityKgM3: undefined, unitWeightNPerM3: 24_516.625 };
@@ -195,6 +202,9 @@ test("native persistence validates old and V0.3.3 data, portable provenance and 
   assert.deepEqual(deserializeStructuralProject(serializeStructuralProject(legacy)), JSON.parse(JSON.stringify(legacy)));
   const malformed = native.replace('"materialId": "aks-example-beam/manual/material-reference"', '"materialId": "orphan"');
   assert.throws(() => deserializeStructuralProject(malformed), /project-references/);
+  for (const [field, value] of [["category", "generic"], ["constitutiveModel", "linear-isotropic"]]) {
+    assert.throws(() => deserializeStructuralProject(native.replace(`"${field}": "${value}"`, `"${field}": "invalid-enum"`)), /project-schema/);
+  }
   const library = serializeMaterialLibrary(materialCatalog);
   assert.equal(serializeMaterialLibrary(deserializeMaterialLibrary(library)), library);
   assert.throws(() => deserializeMaterialLibrary(library.replace('"units": "SI"', '"units": "US"')), /invalid-material-library/);
@@ -208,4 +218,49 @@ test("native persistence validates old and V0.3.3 data, portable provenance and 
   assert.deepEqual(copy.declared, original.declared);
   assert.equal(copy.imported, undefined);
   assert.doesNotThrow(() => serializeMaterialLibrary([copy]));
+});
+
+test("placement, reflection and occurrence rotation agree with integration of transformed triangles", () => {
+  const evaluation = evaluateMaterial(material);
+  const base = { id: "p", label: "profile", category: "catalog", provenance: material.provenance,
+    definition: { family: "i", dimensionsM: { b: .15, h: .30, tw: .008, tf: .012 } },
+    properties: { shearAreaYM2: .003, shearAreaZM2: .005 } };
+  const at = (p) => evaluateSection({ ...base, placement: { originM: [2, -3], rotationRad: p } });
+  const at90 = evaluateMemberStiffness(at(Math.PI / 2), evaluation, member);
+  const occurrence90 = evaluateMemberStiffness(at(0), evaluation, { ...member, sectionRotationRad: Math.PI / 2 });
+  assert.deepEqual(at90, occurrence90);
+  assert.ok(Object.is(at90.eiyzNm2, 0));
+  assert.ok(Object.is(evaluateMemberStiffness(at(0), evaluation, member).eiyzNm2, 0));
+  close(at90.gayN, evaluation.analysis.gPa * .005);
+  close(at90.gazN, evaluation.analysis.gPa * .003);
+  const a = Math.PI / 6, b = Math.PI / 4;
+  const triangle = [[0, 0], [.23, .002], [.02, .41]];
+  const transformed = triangle.map(([y, z]) => {
+    const u = -(y * Math.cos(a) - z * Math.sin(a) + .1), v = y * Math.sin(a) + z * Math.cos(a) - .2;
+    return [u * Math.cos(b) - v * Math.sin(b), u * Math.sin(b) + v * Math.cos(b)];
+  });
+  const center = [0, 1].map((axis) => transformed.reduce((sum, p) => sum + p[axis], 0) / 3);
+  const centered = transformed.map(([y, z]) => [y - center[0], z - center[1]]);
+  const area = (.23 * .41 - .002 * .02) / 2;
+  // Exact second moments over a triangle from its three edge midpoints.
+  const samples = centered.map((p, i) => p.map((v, axis) => (v + centered[(i + 1) % 3][axis]) / 2));
+  const expected = (f) => area * samples.reduce((sum, [y, z]) => sum + f(y, z), 0) / 3 * material.elastic.ePa;
+  const custom = evaluateSection({ ...base, category: "custom", definition: undefined,
+    geometry: { outer: [triangle], holes: [], toleranceM: 1e-8 }, placement: { originM: [.1, -.2], rotationRad: a } });
+  const result = evaluateMemberStiffness(custom, evaluation, { ...member, sectionReflected: true, sectionRotationRad: b });
+  close(result.eiyNm2, expected((_, z) => z*z));
+  close(result.eizNm2, expected((y) => y*y));
+  close(result.eiyzNm2, expected((y, z) => y*z));
+  assert.equal(result.gayN, null);
+  const tiny = evaluateMemberStiffness(at(0), evaluation, { ...member, sectionRotationRad: 1e-14 });
+  assert.notEqual(tiny.eiyzNm2, 0);
+});
+
+test("material colors respect explicit appearance in either theme", () => {
+  for (const dark of [false, true]) {
+    assert.equal(structuralMaterialColor({ ...material, appearance: { colorHex: "#123456" } }, dark), "#123456");
+    assert.equal(structuralMaterialColor({ ...material, appearance: { colorHex: "invalid" } }, dark), structuralMaterialColor(material, dark));
+  }
+  assert.equal(evaluateMaterial(materialCatalog.find(({ id }) => id === "catalog/timber-c20")).status, "unsupported");
+  assert.equal(evaluateMaterial(materialCatalog.find(({ id }) => id === "catalog/masonry")).readiness.linearIsotropicElastic, false);
 });

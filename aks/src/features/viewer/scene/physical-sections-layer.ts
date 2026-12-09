@@ -29,6 +29,8 @@ export function structuralSectionColor(sectionId: string | undefined, dark: bool
 const materialPalette = sectionPalette.slice(1);
 export function structuralMaterialColor(material: StructuralMaterial | undefined, dark: boolean) {
   if (!material) return structuralSectionColor(undefined, dark);
+  const color = material.appearance?.colorHex;
+  if (color && /^#[0-9a-f]{6}$/i.test(color)) return color;
   let hash = 0;
   for (const char of material.id) hash = (Math.imul(hash, 31) + char.charCodeAt(0)) | 0;
   return materialPalette[Math.abs(hash) % materialPalette.length][dark ? 1 : 0];

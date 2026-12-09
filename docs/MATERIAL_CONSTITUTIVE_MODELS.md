@@ -1,6 +1,6 @@
 # Modelos constitutivos
 
-A V0.3.3 calcula elasticidade linear isotrópica em dupla precisão. Os pares, em ordem de precedência, são `(E, ν)`, `(E, G)`, `(G, ν)` e `(K, G)`. Pares `(E, K)` e `(K, ν)` permanecem incompletos nesta versão.
+A V0.3.3 calcula elasticidade linear isotrópica em dupla precisão. Após o checkpoint, os pares em ordem de precedência são `(E, ν)`, `(E, G)`, `(G, ν)`, `(K, G)`, `(E, K)` e `(K, ν)`. A expansão mantém a verificação dos limites físicos e de constantes redundantes.
 
 | Quantidade | Relação |
 |---|---|
@@ -10,6 +10,8 @@ A V0.3.3 calcula elasticidade linear isotrópica em dupla precisão. Os pares, e
 | $\nu$ de $E,G$ | $(E/G)/2-1$ |
 | $E$ de $G,\nu$ | $2G(1+\nu)$ |
 | $E,\nu$ de $K,G$ | $9KG/(3K+G)$, $(3K-2G)/(2(3K+G))$, calculados com razões escaladas |
+| $\nu,G$ de $E,K$ | $(3K-E)/(6K)$, $3KE/(9K-E)$ com $0 < E < 9K$ |
+| $E$ de $K,\nu$ | $3K(1-2\nu)$ |
 | $\gamma$ | $\rho g$ |
 
 O gráfico representa $\sigma=E\varepsilon$ entre −2 e +2 ‰. Os valores de resistência permanecem declarados e podem registrar a base média, nominal, característica ou de cálculo. A conversão de bases e os fatores normativos exigem métodos futuros. [Relações de elasticidade de A. F. Bower](https://solidmechanics.org/Text/Chapter3_2/Chapter3_2.php)

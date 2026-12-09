@@ -192,6 +192,9 @@ export interface DeclaredValue {
 
 export interface StructuralMaterial extends Entity {
   readonly category?: string;
+  readonly suggestedCategory?: string;
+  readonly ifcConstitutiveModel?: string;
+  readonly idealizationSource?: "ifc-category-and-mechanical-pset" | "user-confirmed";
   readonly structuralClass?: string;
   readonly constitutiveModel?: string;
   readonly elastic?: Readonly<{ ePa?: number; gPa?: number; poisson?: number; bulkPa?: number }>;

@@ -1,5 +1,5 @@
 import type { StructuralMaterial, StructuralProject, StructuralSection } from "./model.ts";
-import { materialDiagnosticCodes, materialPropertyUnits } from "./materials/types.ts";
+import { constitutiveModels, materialCategories, materialDiagnosticCodes, materialPropertyUnits } from "./materials/types.ts";
 import { entityCollections } from "./query.ts";
 import { sectionFamilies } from "./sections/geometry.ts";
 
@@ -144,7 +144,9 @@ const propertySource = shape({
   original: optional(shape({ value: numeric, unit: id })),
 });
 const materialSchema = shape({
-  ...entity, category: optional(string), structuralClass: optional(string), constitutiveModel: optional(string),
+  ...entity, category: optional(choices(...materialCategories)), structuralClass: optional(string),
+  constitutiveModel: optional(choices(...constitutiveModels)), suggestedCategory: optional(choices(...materialCategories)),
+  ifcConstitutiveModel: optional(string), idealizationSource: optional(choices("ifc-category-and-mechanical-pset", "user-confirmed")),
   elastic: optional(shape({ ePa: optional(numeric), gPa: optional(numeric), poisson: optional(numeric), bulkPa: optional(numeric) })),
   strength: optional(shape({ compressionPa: optional(numeric), tensionPa: optional(numeric), yieldPa: optional(numeric), ultimatePa: optional(numeric) })),
   densityKgM3: optional(numeric), unitWeightNPerM3: optional(numeric), thermalExpansionPerK: optional(numeric),

@@ -20,6 +20,11 @@ import { defaultMaterialUnits, MaterialProperties, materialKeys } from "./materi
 const shelves = ["project", "standard", "ifc", "personal"] as const;
 type Shelf = typeof shelves[number];
 const button = "gg-btn gg-btn--secondary";
+const propertyGroups = {
+  elasticFields: ["ePa", "poisson", "gPa", "bulkPa"],
+  physicalFields: ["densityKgM3", "unitWeightNPerM3", "thermalExpansionPerK"],
+  strength: ["compressionPa", "tensionPa", "yieldPa", "ultimatePa"],
+} as const;
 type Field = { text: string; unit: string };
 type Draft = { material: StructuralMaterial; target: "new" | "project" | "personal"; fields: Partial<Record<MaterialPropertyKey, Field>>;
   sources: Partial<Record<MaterialPropertyKey, MaterialPropertySource>>; resolved: readonly MaterialPropertyKey[] };
@@ -117,10 +122,11 @@ export function MaterialLibrary({ initialId, materials, imported, query, memberI
   function choose(id: string, nextShelf = shelf) {
     setSelected(id); setShelf(nextShelf); setSearch(""); setCategory(""); setDraft(undefined); setError(""); setReplacement("");
   }
-  function start(item?: StructuralMaterial, target: Draft["target"] = "new", duplicate = false) {
+  function start(item?: StructuralMaterial, target: Draft["target"] = "new", duplicate = false, idealize = false) {
     const material = item ? duplicate ? copyMaterial(item, crypto.randomUUID(), item.label + " · " + c("copy")) : item
       : { id: crypto.randomUUID(), label: "", provenance: { origin: "user" } as const, category: "generic", constitutiveModel: "unspecified" };
-    setDraft({ material, target, fields: {}, sources: {}, resolved: [] });
+    setDraft({ material: idealize ? { ...material, constitutiveModel: "linear-isotropic", idealizationSource: "user-confirmed" } : material,
+      target, fields: {}, sources: {}, resolved: [] });
     setError(""); setStatus("");
   }
   function store(next: readonly StructuralMaterial[]) {
@@ -217,11 +223,13 @@ export function MaterialLibrary({ initialId, materials, imported, query, memberI
           <label>{c("structuralClass")}<input value={draft.material.structuralClass ?? ""}
             onChange={(event) => updateMaterial({ structuralClass: event.target.value || undefined })} /></label>
           <label>{c("model")}<select aria-label={c("model")} value={draft.material.constitutiveModel ?? "unspecified"}
-            onChange={(event) => updateMaterial({ constitutiveModel: event.target.value })}>
+            onChange={(event) => updateMaterial({ constitutiveModel: event.target.value, idealizationSource:
+              event.target.value === "linear-isotropic" && draft.material.provenance.method === "copy-from-ifc-material" ? "user-confirmed" : undefined })}>
             {draft.material.constitutiveModel && !(constitutiveModels as readonly string[]).includes(draft.material.constitutiveModel) &&
               <option value={draft.material.constitutiveModel}>{localizedModel(draft.material.constitutiveModel, locale)}</option>}
             {constitutiveModels.map((key) => <option key={key} value={key}>{localizedModel(key, locale)}</option>)}</select></label>
-          {materialKeys.map((key) => {
+          {(Object.keys(propertyGroups) as (keyof typeof propertyGroups)[]).map((group) => <fieldset className="aks-material-fieldset" key={group}>
+            <legend>{c(group)}</legend>{propertyGroups[group].map((key) => {
             const original = declaredMaterialValues(draft.material)[key];
             const unit = units[key];
             const inUnit = original === undefined ? null : convertMaterialValue(key, original, materialPropertyUnits[key], unit);
@@ -248,7 +256,7 @@ export function MaterialLibrary({ initialId, materials, imported, query, memberI
                     <option key={basis} value={basis}>{c(basis === "unspecified" ? "unspecifiedBasis" : basis)}</option>)}</select></label>
               </details>
             </div>;
-          })}
+          })}</fieldset>)}
           <label>{c("color")}<input placeholder="#285c90" value={draft.material.appearance?.colorHex ?? ""}
             onChange={(event) => updateMaterial({ appearance: event.target.value ? { colorHex: event.target.value } : undefined })} /></label>
           <label>{c("notes")}<textarea value={draft.material.notes ?? ""} onChange={(event) => updateMaterial({ notes: event.target.value })} /></label>
@@ -260,6 +268,9 @@ export function MaterialLibrary({ initialId, materials, imported, query, memberI
           <div className="aks-material-overview"><h3>{active.label}</h3><p>{categoryLabel(active.category)}
             {active.structuralClass && " · " + active.structuralClass} · {localizedModel(active.constitutiveModel, locale)}</p>
             {active.catalog && <p>{active.catalog.standard} · {active.catalog.edition}</p>}
+            {active.idealizationSource && <p>{c(active.idealizationSource === "user-confirmed" ? "confirmedIsotropy" : "inferredIsotropy")}</p>}
+            {active.suggestedCategory && active.suggestedCategory !== active.category &&
+              <p>{c("suggestedCategory")} · {categoryLabel(active.suggestedCategory)}</p>}
             {active.revision !== undefined && <p>{c("revision")} {number.format(active.revision)}</p>}
             {active.appearance && <p className="aks-material-swatch"><span style={{ backgroundColor: active.appearance.colorHex }} aria-hidden="true" />
               {c("color")} · {active.appearance.colorHex}</p>}
@@ -284,6 +295,9 @@ export function MaterialLibrary({ initialId, materials, imported, query, memberI
             {(shelf === "project" || shelf === "personal") && <button type="button" className={button}
               onClick={() => start(active, shelf)}>{c("edit")}</button>}
             <button type="button" className={button} onClick={() => start(active, shelf === "personal" ? "personal" : "new", true)}>{c("copy")}</button>
+            {shelf === "ifc" && !active.composition && active.constitutiveModel !== "linear-isotropic" && active.elastic &&
+              Object.values(active.elastic).filter((value) => value !== undefined).length >= 2 &&
+              <button type="button" className={button} onClick={() => start(active, "new", true, true)}>{c("confirmIsotropy")}</button>}
             {shelf !== "personal" && <button type="button" className={button}
               onClick={() => store([...personal, copyMaterial(active, crypto.randomUUID())])}>{c("remember")}</button>}
             <button type="button" className={button} onClick={() => exportItems([active], active.label.replace(/[^\p{L}\p{N}_-]+/gu, "-").slice(0, 90))}>{c("export")}</button>

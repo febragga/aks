@@ -25,8 +25,17 @@ export function MaterialProperties({ material, comparison, units, locale }: {
   const other = comparison && evaluateMaterial(comparison);
   const number = new Intl.NumberFormat(locale, { maximumSignificantDigits: 6 });
   const stressUnit = units.ePa;
-  const points = sampleStressStrainCurve(result);
+  const references = [{ label: "fy", stress: result.declared.yieldPa }, { label: "fc", stress: -(result.declared.compressionPa ?? 0) }]
+    .filter(({ stress }) => stress !== undefined && Number.isFinite(stress) && stress !== 0);
+  const referenceStress = Math.max(0, ...references.map(({ stress }) => Math.abs(stress!)));
+  const strain = Math.min(0.002, result.analysis.ePa && referenceStress
+    ? 1.25 * (referenceStress / result.analysis.ePa) || 0.002 : 0.002);
+  const points = sampleStressStrainCurve(result, strain);
   const plotStress = points && convertMaterialValue("ePa", points[2].stressPa, "Pa", stressUnit);
+  const markers = points ? references.flatMap(({ label, stress }) => {
+    const ratio = stress! / points[2].stressPa;
+    return Math.abs(ratio) <= 1 ? [{ label, y: 73 - 46 * ratio }] : [];
+  }) : [];
   const status = [
     [c("elastic"), result.readiness.linearIsotropicElastic], [c("selfWeight"), result.readiness.selfWeight],
     [c("thermal"), result.readiness.thermal], [c("strength"), result.readiness.strengthDeclared],
@@ -69,11 +78,13 @@ export function MaterialProperties({ material, comparison, units, locale }: {
       {plotStress ? <svg viewBox="0 0 320 148" role="img" aria-label={c("chart") + " · " + c("chartNote")}>
         <path d="M22 73H301 M155 10V134" fill="none" stroke="currentColor" />
         <path d="M43 119L267 27" fill="none" stroke="var(--gg-accent)" strokeWidth="2.5" />
+        {markers.map(({ label, y }) => <g key={label}><path d={`M43 ${y}H267`} fill="none" stroke="currentColor" strokeDasharray="3 4" />
+          <text x="273" y={y + 4}>{label}</text></g>)}
         <text x="166" y="16">σ ({stressUnit})</text><text x="253" y="89">ε (‰)</text>
-        <text x="171" y="42">{number.format(plotStress)}</text><text x="33" y="89">−2</text>
-        <text x="268" y="68">2</text><text x="163" y="88">0</text>
+        <text x="166" y="26">{number.format(plotStress)}</text><text x="33" y="89">−{number.format(strain * 1000)}</text>
+        <text x="268" y="68">{number.format(strain * 1000)}</text><text x="163" y="88">0</text>
       </svg> : <p>{c("chart")} · {c("unavailable")}</p>}
-      {plotStress ? <figcaption>{c("chartNote")}</figcaption> : null}
+      {plotStress ? <figcaption>{c("chartNote")} {markers.length > 0 && c("plotReferences")}</figcaption> : null}
     </figure></div>
     {(Object.keys(material.declared ?? {}).length > 0 || material.composition || material.ifcAttributes) &&
       <details className="aks-material-evidence"><summary>{c("raw")}</summary>

@@ -600,6 +600,8 @@ export const memberTypeCopy = {
 } as const;
 
 export const diagnosticCopy: Record<DiagnosticCode, readonly [string, string, string]> = {
+  "unconfirmed-constitutive-model": ["O material IFC tem constantes elásticas. Confirme a idealização para calcular a rigidez.", "The IFC material has elastic constants. Confirm the idealization to calculate stiffness.", "Le matériau IFC a des constantes élastiques. Confirmez l’idéalisation pour calculer la rigidité."],
+  "physical-material-without-analytical-assignment": ["Material declarado apenas no elemento físico associado", "Material declared only on the associated physical element", "Matériau déclaré uniquement sur l’élément physique associé"],
   "invalid-material-properties": ["Propriedades de material inválidas", "Invalid material properties", "Propriétés du matériau invalides"],
   "inconsistent-material-constants": ["Constantes redundantes divergentes", "Conflicting redundant constants", "Constantes redondantes contradictoires"],
   "unusual-material-range": ["Faixa física incomum", "Unusual physical range", "Plage physique inhabituelle"],

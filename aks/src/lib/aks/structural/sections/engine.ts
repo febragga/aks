@@ -31,6 +31,7 @@ export type SectionEvaluation =
       contours: SectionContours;
       centroid: Point2;
       insertion: Point2;
+      placementRotationRad: number;
       approximatedContour: boolean;
       principal: { angleRad: number; major: Point2; minor: Point2 } | null;
       calculated: Values;
@@ -82,6 +83,10 @@ function integrate(loops: readonly (readonly Point2[])[], anchor: Point2) {
 }
 
 export function rotateSectionInertia(iy: number, iz: number, iyz: number, angle: number) {
+  const turns = angle / (Math.PI / 2);
+  if (Number.isSafeInteger(turns) && turns * (Math.PI / 2) === angle) {
+    return turns % 2 === 0 ? { iy, iz, iyz: iyz || 0 } : { iy: iz, iz: iy, iyz: -iyz || 0 };
+  }
   const c = Math.cos(angle), s = Math.sin(angle);
   return { iy: c*c*iy + s*s*iz + 2*c*s*iyz, iz: c*c*iz + s*s*iy - 2*c*s*iyz,
     iyz: c*s*(iz - iy) + (c*c - s*s)*iyz };
@@ -176,6 +181,8 @@ function computeSection(section: StructuralSection): SectionEvaluation {
     const relativeLoops = loops.map((loop) => loop.map(([u, v]): Point2 => [u - anchor[0], v - anchor[1]]));
     [, , , iy, iz, iyz] = integrate(relativeLoops, scaleCentroid);
     const definition = section.definition;
+    // Generated I and box profiles have reflection symmetry in both centroidal axes.
+    if (definition && ["i", "rhs", "shs"].includes(definition.family)) iyz = 0;
     if (definition?.family === "rectangle" || definition?.family === "square") {
       const { b, h = b } = definition.dimensionsM;
       area = b * h;
@@ -210,6 +217,7 @@ function computeSection(section: StructuralSection): SectionEvaluation {
   }
   const centroid: Point2 = [y, z];
   return { status: torsion === undefined ? "partial" : "valid", centroid, contours,
+    placementRotationRad: section.placement?.rotationRad ?? 0,
     approximatedContour: Boolean(ellipse) || profile.approximation,
     insertion: section.insertionM ?? (section.category === "ifc" || section.useSourceOrigin ? [0, 0] : centroid),
     principal: angle === undefined ? null : { angleRad: angle, major: [Math.cos(angle), Math.sin(angle)], minor: [-Math.sin(angle), Math.cos(angle)] },
