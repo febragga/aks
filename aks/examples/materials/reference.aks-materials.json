@@ -1,0 +1,47 @@
+{
+  "kind": "aks-material-library",
+  "schemaVersion": 1,
+  "units": "SI",
+  "materials": [
+    {
+      "id": "aks-example-beam/manual/material-reference",
+      "label": "E = 200 GPa · ν = 0.30 · ρ = 7850 kg/m³",
+      "provenance": {
+        "origin": "user",
+        "method": "educational-example"
+      },
+      "category": "generic",
+      "constitutiveModel": "linear-isotropic",
+      "elastic": {
+        "ePa": 200000000000,
+        "poisson": 0.3
+      },
+      "densityKgM3": 7850,
+      "revision": 1,
+      "notes": "Synthetic mathematical fixture.",
+      "propertySources": {
+        "ePa": {
+          "method": "entered",
+          "original": {
+            "value": 200,
+            "unit": "GPa"
+          }
+        },
+        "poisson": {
+          "method": "entered",
+          "original": {
+            "value": 0.3,
+            "unit": "1"
+          }
+        },
+        "densityKgM3": {
+          "method": "entered",
+          "original": {
+            "value": 7850,
+            "unit": "kg/m³"
+          }
+        }
+      }
+    }
+  ]
+}

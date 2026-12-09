@@ -1,0 +1,134 @@
+{
+  "id": "aks-example-beam",
+  "revisionId": "aks-example-beam/1",
+  "schemaVersion": 1,
+  "name": "AKS V0.3.3 - SI reference beam",
+  "units": "SI",
+  "displayLength": "m",
+  "coordinateSystem": "right-handed-z-up",
+  "toleranceM": 1e-8,
+  "sources": [],
+  "models": [
+    {
+      "id": "aks-example-beam/manual",
+      "label": "AKS V0.3.3 - SI reference beam",
+      "provenance": {
+        "origin": "user"
+      },
+      "nodes": [
+        {
+          "id": "aks-example-beam/manual/node-1",
+          "label": "N1",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          }
+        },
+        {
+          "id": "aks-example-beam/manual/node-2",
+          "label": "N2",
+          "position": [
+            3,
+            0,
+            0
+          ],
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          }
+        }
+      ],
+      "members": [
+        {
+          "id": "aks-example-beam/manual/member-1",
+          "label": "M1",
+          "startNodeId": "aks-example-beam/manual/node-1",
+          "endNodeId": "aks-example-beam/manual/node-2",
+          "type": "beam",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "sectionId": "aks-example-beam/manual/section-rectangle",
+          "materialId": "aks-example-beam/manual/material-reference"
+        }
+      ],
+      "surfaces": [],
+      "sections": [
+        {
+          "id": "aks-example-beam/manual/section-rectangle",
+          "label": "RECTANGLE",
+          "category": "parametric",
+          "revision": 1,
+          "provenance": {
+            "origin": "parametric",
+            "method": "educational-example"
+          },
+          "definition": {
+            "family": "rectangle",
+            "dimensionsM": {
+              "b": 0.1,
+              "h": 0.2
+            }
+          }
+        }
+      ],
+      "materials": [
+        {
+          "id": "aks-example-beam/manual/material-reference",
+          "label": "E = 200 GPa · ν = 0.30 · ρ = 7850 kg/m³",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "category": "generic",
+          "constitutiveModel": "linear-isotropic",
+          "elastic": {
+            "ePa": 200000000000,
+            "poisson": 0.3
+          },
+          "densityKgM3": 7850,
+          "revision": 1,
+          "notes": "Synthetic mathematical fixture.",
+          "propertySources": {
+            "ePa": {
+              "method": "entered",
+              "original": {
+                "value": 200,
+                "unit": "GPa"
+              }
+            },
+            "poisson": {
+              "method": "entered",
+              "original": {
+                "value": 0.3,
+                "unit": "1"
+              }
+            },
+            "densityKgM3": {
+              "method": "entered",
+              "original": {
+                "value": 7850,
+                "unit": "kg/m³"
+              }
+            }
+          }
+        }
+      ],
+      "connections": [],
+      "supports": [],
+      "releases": [],
+      "loadCases": [],
+      "loads": [],
+      "combinations": [],
+      "physicalAssociations": [],
+      "retained": [],
+      "importDiagnostics": []
+    }
+  ]
+}
