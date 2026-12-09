@@ -17,7 +17,7 @@ import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js
 import { buildCPlaneGridSegments, type ConstructionPlane } from "../../../lib/aks/structural/cplane";
 import type { PreviewOverlayData } from "../../../lib/aks/structural/interaction";
 import type { StructuralGridSettings, Vector } from "../../../lib/aks/structural/model";
-import { structuralSectionColor, visibleStructuralLines } from "./physical-sections-layer";
+import { structuralLineVisible, structuralMaterialColor, structuralSectionColor, visibleStructuralLines } from "./physical-sections-layer";
 import { viewPosition, type StructuralScene, type StructuralViewOptions } from "./structural-scene";
 
 function segments(coords: number[], color: string, width: number, opacity = 1) {
@@ -87,7 +87,7 @@ export function buildStructuralLayer(data: StructuralScene, visibility: Structur
   const byColor = new Map<string, typeof data.lines>();
   for (const line of visibility.members ? lines : []) {
     if (fallback && !fallback.has(line.id)) continue;
-    const color = fallback ? structuralSectionColor(undefined, dark)
+    const color = visibility.materialColors ? structuralMaterialColor(line.material, dark) : fallback ? structuralSectionColor(undefined, dark)
       : visibility.sectionColors ? structuralSectionColor(line.section?.id, dark) : main;
     const rows = byColor.get(color);
     if (rows) rows.push(line);
@@ -201,7 +201,7 @@ export function structuralHighlightMany(
     const node = visibility.nodes ? data.byId.get(id) : undefined;
     if (node) nodePositions.push(node.position);
     const member = visibility.members ? data.linesById.get(id) : undefined;
-    if (member && (visibility.sectionFilter === undefined || (member.section?.id ?? "") === visibility.sectionFilter)) {
+    if (member && structuralLineVisible(member, visibility)) {
       memberCoords.push(...member.start, ...member.end);
     }
   }

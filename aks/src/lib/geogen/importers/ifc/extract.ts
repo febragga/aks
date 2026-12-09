@@ -1,7 +1,7 @@
 import type * as WebIfc from "web-ifc";
 import type { ImportLimits } from "../../../akg/import.ts";
 import type { Matrix4, Vec3 } from "../../../akg/model.ts";
-import { attributes, label, readSet, readUnit, ref, refs, type Line, type ReadLine } from "./properties.ts";
+import { attributes, label, legacyMaterialPropertyTypes, readSet, readUnit, ref, refs, type Line, type ReadLine } from "./properties.ts";
 import { validateIfc, type IfcDocument, type IfcEdge, type IfcEntity, type IfcPart, type IfcResource, type IfcRelationshipIssue, type IfcUnit } from "./types.ts";
 
 const edgeTypes: Record<string, [string, string, IfcEdge["kind"]]> = {
@@ -80,7 +80,8 @@ export function extractIfc(api: WebIfc.IfcAPI, runtime: typeof WebIfc, bytes: Ar
     const propertyIds = new Set(ids("IFCPROPERTYSETDEFINITION"));
     const systemIds = new Set(ids("IFCSYSTEM"));
     const groupIds = new Set(ids("IFCGROUP"));
-    const entityIds = new Set([...ids("IFCROOT"), ...extraTypes.flatMap(ids)]);
+    const materialPropertyIds = new Set(["IFCMATERIALPROPERTIES", ...legacyMaterialPropertyTypes.map((name) => name.toUpperCase())].flatMap(ids));
+    const entityIds = new Set([...ids("IFCROOT"), ...extraTypes.flatMap(ids), ...materialPropertyIds]);
     if (entityIds.size > 150_000) exceeds("entidades semânticas");
     let semanticBytes = 0, propertyCount = 0;
     function debit(value: object) {
@@ -183,7 +184,6 @@ export function extractIfc(api: WebIfc.IfcAPI, runtime: typeof WebIfc, bytes: Ar
       }
     }
     for (const type of typeIds) for (const set of refs(read(type)?.HasPropertySets)) addEdge(type, set, type, "IfcTypeObject.HasPropertySets", "properties");
-    const materialPropertyIds = ids("IFCMATERIALPROPERTIES");
     for (const id of materialPropertyIds) {
       const material = ref(read(id)?.Material);
       if (material !== null) addEdge(material, id, id, "IfcMaterialProperties.Material", "properties");
@@ -198,7 +198,7 @@ export function extractIfc(api: WebIfc.IfcAPI, runtime: typeof WebIfc, bytes: Ar
         }
       }
     }
-    const sets = [...propertyIds, ...materialPropertyIds].flatMap((id) => {
+    const sets = [...new Set([...propertyIds, ...materialPropertyIds])].flatMap((id) => {
       const row = read(id);
       const set = row && readSet(read, row, units, (amount) => {
         propertyCount += amount;

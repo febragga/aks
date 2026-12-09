@@ -1,3 +1,5 @@
+import type { MaterialCatalogReference, MaterialDiagnosticCode, MaterialPropertyKey, MaterialPropertySource } from "./materials/types.ts";
+
 export type Vector = readonly [number, number, number];
 export type Point2 = readonly [number, number];
 
@@ -63,6 +65,7 @@ export interface StructuralMember extends Entity {
   readonly sectionReflected?: boolean;
   readonly materialId?: string;
   readonly endOffsetsM?: Readonly<{ start?: Vector; end?: Vector }>;
+  readonly ifcMaterialAssociations?: readonly SourceReference[];
 }
 
 export type SourceAttributes = Readonly<Record<string, string | number | boolean | null | readonly (string | number | boolean | null)[]>>;
@@ -183,16 +186,32 @@ export interface DeclaredValue {
   readonly unit: string;
   readonly siValue?: number;
   readonly reference?: SourceReference;
+  readonly attachedTo?: SourceReference;
+  readonly unitSource?: "explicit" | "project" | "dimensionless";
 }
 
 export interface StructuralMaterial extends Entity {
   readonly category?: string;
+  readonly structuralClass?: string;
   readonly constitutiveModel?: string;
-  readonly elastic?: Readonly<{ ePa?: number; gPa?: number; poisson?: number }>;
-  readonly strength?: Readonly<{ compressionPa?: number; tensionPa?: number; yieldPa?: number }>;
+  readonly elastic?: Readonly<{ ePa?: number; gPa?: number; poisson?: number; bulkPa?: number }>;
+  readonly strength?: Readonly<{ compressionPa?: number; tensionPa?: number; yieldPa?: number; ultimatePa?: number }>;
   readonly densityKgM3?: number;
+  readonly unitWeightNPerM3?: number;
   readonly thermalExpansionPerK?: number;
   readonly declared?: Readonly<Record<string, DeclaredValue>>;
+  readonly propertySources?: Readonly<Partial<Record<MaterialPropertyKey, MaterialPropertySource>>>;
+  readonly catalog?: MaterialCatalogReference;
+  readonly appearance?: Readonly<{ colorHex: string }>;
+  readonly revision?: number;
+  readonly notes?: string;
+  readonly extendedParameters?: Readonly<Record<string, number | string | boolean>>;
+  /** Identity of the imported definition, independent of editable copies and property provenance. */
+  readonly imported?: true;
+  readonly composition?: Readonly<{ root: SourceReference; constituents: readonly SourceReference[];
+    attributes: SourceAttributes; records?: readonly { readonly reference: SourceReference; readonly attributes: SourceAttributes }[] }>;
+  readonly importConflicts?: readonly MaterialPropertyKey[];
+  readonly ifcAttributes?: SourceAttributes;
 }
 
 export type DegreeOfFreedom = "tx" | "ty" | "tz" | "rx" | "ry" | "rz";
@@ -251,7 +270,7 @@ export interface RetainedRecord extends Entity {
   readonly representationIds: readonly number[];
 }
 
-export type DiagnosticCode =
+export type DiagnosticCode = MaterialDiagnosticCode
   | "invalid-position" | "invalid-reference" | "short-member" | "isolated-node" | "coincident-nodes"
   | "duplicate-member" | "invalid-frame" | "missing-section" | "missing-material" | "missing-section-properties"
   | "missing-material-properties" | "unknown-length-unit" | "unsupported-representation" | "unsupported-record"
@@ -285,6 +304,7 @@ export interface EntitySnapshot {
   readonly referenceZ?: Vector;
   readonly rollRad?: number;
   readonly sectionAssignment?: Readonly<{ sectionId?: string; rotationRad?: number; reflected?: boolean }>;
+  readonly materialAssignment?: Readonly<{ materialId?: string }>;
 }
 
 export interface EntityModification {

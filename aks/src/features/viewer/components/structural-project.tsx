@@ -17,6 +17,8 @@ import type { SelectionFilter } from "../../../lib/aks/structural/selection";
 import { diagnosticCopy, memberTypeCopy, structuralCopy } from "../structural-copy";
 import { categoryLabels, getSectionCopy } from "../section-copy";
 import { SectionPropertyTable } from "./section-preview";
+import { materialCopy } from "../material-copy";
+import { defaultMaterialUnits, MaterialProperties, MemberMechanicalSummary } from "./material-properties";
 
 type Selection = (id: string | null, multi?: boolean) => void;
 type Collection = typeof entityCollections[number] | "groups" | "sources" | "diagnostics";
@@ -40,6 +42,7 @@ export function ProjectExplorer({
   onDiagnostic,
   onCommand,
   onSection,
+  onMaterial,
 }: {
   project: StructuralProject;
   model: StructuralModel;
@@ -53,6 +56,7 @@ export function ProjectExplorer({
   onDiagnostic: (diagnostic: StructuralDiagnostic) => void;
   onCommand: (command: StructuralCommand) => boolean;
   onSection?: (id?: string) => void;
+  onMaterial?: (id?: string) => void;
 }) {
   const { copy: c, language, locale } = useCopy();
   const opt = c.modeler.options;
@@ -97,6 +101,9 @@ export function ProjectExplorer({
       <CreateForms model={model} unit={project.displayLength} onCommand={onCommand} />
       {onSection && <button type="button" className="gg-btn gg-btn--secondary aks-section-explorer" onClick={() => onSection()}>
         {getSectionCopy(locale).copy.library}
+      </button>}
+      {onMaterial && <button type="button" className="gg-btn gg-btn--secondary aks-section-explorer" onClick={() => onMaterial()}>
+        {materialCopy(locale)("library")}
       </button>}
       <div className="aks-explorer-quick">
         {onFilterChange && (
@@ -374,6 +381,7 @@ export function ProjectInspector({
   onIfcRecord,
   sourceAvailable,
   onSection,
+  onMaterial,
 }: {
   model: StructuralModel;
   query: StructuralQuery;
@@ -392,6 +400,7 @@ export function ProjectInspector({
   onIfcRecord: (ref: SourceReference) => void;
   sourceAvailable: (ref: SourceReference) => boolean;
   onSection?: (id?: string) => void;
+  onMaterial?: (id?: string) => void;
 }) {
   const { copy: c, format, language, locale } = useCopy();
   const { copy: sc } = getSectionCopy(locale);
@@ -403,6 +412,8 @@ export function ProjectInspector({
   const frame = query.getMemberFrame(id), length = query.getMemberLength(id);
   const section = query.getMemberSection(id) ?? query.getSection(id);
   const material = query.getMemberMaterial(id);
+  const inspectedMaterial = query.getMaterial(id);
+  const mechanics = query.getMemberStiffness(id);
   const physical = query.getPhysicalAssociations(id);
   const modification = id ? isEntityModifiedFromIfc(model, id) : undefined;
   const entityGroups = id ? query.getGroupsForEntity(id) : [];
@@ -509,11 +520,18 @@ export function ProjectInspector({
           {(member || section) && onSection && <div className="aks-inspector-actions">
             <button type="button" className="gg-btn gg-btn--secondary" onClick={() => onSection(section?.id)}>{sc.library}</button>
           </div>}
+          {(member || inspectedMaterial) && onMaterial && <div className="aks-inspector-actions">
+            <button type="button" className="gg-btn gg-btn--secondary" onClick={() => onMaterial((material ?? inspectedMaterial)?.id)}>
+              {materialCopy(locale)("library")}
+            </button>
+          </div>}
+          {mechanics && <MemberMechanicalSummary values={mechanics} locale={locale} />}
+          {inspectedMaterial && <MaterialProperties material={inspectedMaterial} units={defaultMaterialUnits} locale={locale} />}
           {section && <>
             <p className="aks-project-meta">{categoryLabels[section.category][language]} · {sc.assigned} {query.getSectionMembers(section.id).length}</p>
             <SectionPropertyTable section={section} unit="mm" compact />
           </>}
-          {other && !section && (
+          {other && !section && !inspectedMaterial && (
             <dl className="aks-project-facts">
               {Object.entries(other)
                 .filter(([key, value]) => !["id", "label", "provenance"].includes(key) && value !== undefined)

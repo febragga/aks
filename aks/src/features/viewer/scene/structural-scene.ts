@@ -15,6 +15,8 @@ export interface StructuralViewOptions {
   sectionColors?: boolean;
   sectionLabels?: boolean;
   sectionFilter?: string;
+  materialColors?: boolean;
+  materialFilter?: string;
   unassignedLabel?: string;
 }
 
@@ -83,6 +85,7 @@ export function structuralScene(model: StructuralModel, query: StructuralQuery, 
       id: member.id,
       label: member.label,
       section: query.getMemberSection(member.id),
+      material: query.getMemberMaterial(member.id),
       sectionRotationRad: member.sectionRotationRad ?? 0,
       sectionReflected: member.sectionReflected ?? false,
       length,

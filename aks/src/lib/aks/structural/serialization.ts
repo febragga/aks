@@ -1,4 +1,5 @@
-import type { StructuralProject, StructuralSection } from "./model.ts";
+import type { StructuralMaterial, StructuralProject, StructuralSection } from "./model.ts";
+import { materialDiagnosticCodes, materialPropertyUnits } from "./materials/types.ts";
 import { entityCollections } from "./query.ts";
 import { sectionFamilies } from "./sections/geometry.ts";
 
@@ -37,7 +38,8 @@ const sectionProps = shape({
   elasticModulusYM3: optional(numeric), elasticModulusZM3: optional(numeric), shearAreaYM2: optional(numeric),
   shearAreaZM2: optional(numeric), warpingM6: optional(numeric),
 });
-const declared = shape({ value: numeric, unit: string, siValue: optional(numeric), reference: optional(reference) });
+const declared = shape({ value: numeric, unit: string, siValue: optional(numeric), reference: optional(reference),
+  attachedTo: optional(reference), unitSource: optional(choices("explicit", "project", "dimensionless")) });
 const condition = either(shape({ type: choices("free", "fixed", "unknown") }), shape({ type: choices("spring"), stiffness: positive }));
 const conditions = shape({ tx: optional(condition), ty: optional(condition), tz: optional(condition),
   rx: optional(condition), ry: optional(condition), rz: optional(condition) });
@@ -58,7 +60,7 @@ const diagnostic = shape({
     "ambiguous-assignment", "ambiguous-property", "physical-only", "partial-conditions",
     "modified-from-ifc", "non-transferable-property", "conflicting-boundary-condition",
     "invalid-section-geometry", "unsupported-section-geometry", "missing-section-torsion", "invalid-section-orientation",
-    "affected-adjacent-members", "apparent-crossing-rejected"),
+    "affected-adjacent-members", "apparent-crossing-rejected", ...materialDiagnosticCodes),
   category: choices("integrity", "geometry", "import", "readiness", "authoring"), severity: choices("error", "warning", "info"),
   entityId: optional(id), evidence: optional(list(either(string, numeric))), provenance,
 });
@@ -78,6 +80,7 @@ const snapshotSchema = shape({
   referenceZ: optional(vector),
   rollRad: optional(numeric),
   sectionAssignment: optional(shape({ sectionId: optional(id), rotationRad: optional(numeric), reflected: optional(choices(true, false)) })),
+  materialAssignment: optional(shape({ materialId: optional(id) })),
 });
 const modificationSchema = shape({
   entityId: id,
@@ -135,20 +138,43 @@ export function isSectionDocument(value: unknown): value is StructuralSection {
   return sectionSchema(value);
 }
 
+const propertySource = shape({
+  method: choices("entered", "catalog", "ifc"), source: optional(string), standard: optional(string), edition: optional(string),
+  conditions: optional(string), basis: optional(choices("mean", "characteristic", "nominal", "design", "unspecified")),
+  original: optional(shape({ value: numeric, unit: id })),
+});
+const materialSchema = shape({
+  ...entity, category: optional(string), structuralClass: optional(string), constitutiveModel: optional(string),
+  elastic: optional(shape({ ePa: optional(numeric), gPa: optional(numeric), poisson: optional(numeric), bulkPa: optional(numeric) })),
+  strength: optional(shape({ compressionPa: optional(numeric), tensionPa: optional(numeric), yieldPa: optional(numeric), ultimatePa: optional(numeric) })),
+  densityKgM3: optional(numeric), unitWeightNPerM3: optional(numeric), thermalExpansionPerK: optional(numeric),
+  declared: optional(record(declared)), revision: optional(express), notes: optional(string), imported: optional(choices(true)),
+  ifcAttributes: optional(attributes),
+  catalog: optional(shape({ id, standard: id, edition: id, source: id, license: id })),
+  appearance: optional(shape({ colorHex: (v) => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) })),
+  extendedParameters: optional(record(either(numeric, string, choices(true, false)))),
+  composition: optional(shape({ root: reference, constituents: list(reference), attributes,
+    records: optional(list(shape({ reference, attributes }))) })),
+  importConflicts: optional(list(choices(...Object.keys(materialPropertyUnits)))),
+  propertySources: optional(shape(Object.fromEntries(Object.keys(materialPropertyUnits).map((key) => [key, optional(propertySource)])))),
+});
+
+export function isMaterialDocument(value: unknown): value is StructuralMaterial {
+  return materialSchema(value);
+}
+
 const model = shape({
   ...entity,
   nodes: list(shape({ ...entity, position: vector })),
   members: list(shape({ ...entity, startNodeId: id, endNodeId: id, type: memberType, declaredType: optional(string),
     referenceZ: optional(vector), rollRad: optional(numeric), sectionId: optional(id), materialId: optional(id),
     sectionRotationRad: optional(numeric), sectionReflected: optional(choices(true, false)),
-    endOffsetsM: optional(shape({ start: optional(vector), end: optional(vector) })) })),
+    endOffsetsM: optional(shape({ start: optional(vector), end: optional(vector) })),
+    ifcMaterialAssociations: optional(list(reference)) })),
   surfaces: list(shape({ ...entity, type: choices("surface", "plate", "shell", "membrane"), contoursM: optional(list(list(vector))),
     placement: optional(frame), attributes: optional(attributes) })),
   sections: list(sectionSchema),
-  materials: list(shape({ ...entity, category: optional(string), constitutiveModel: optional(string),
-    elastic: optional(shape({ ePa: optional(numeric), gPa: optional(numeric), poisson: optional(numeric) })),
-    strength: optional(shape({ compressionPa: optional(numeric), tensionPa: optional(numeric), yieldPa: optional(numeric) })),
-    densityKgM3: optional(numeric), thermalExpansionPerK: optional(numeric), declared: optional(record(declared)) })),
+  materials: list(materialSchema),
   connections: list(shape({ ...entity, memberId: id, nodeId: id, end: optional(end), status: choices("declared", "proposed"),
     conditions: optional(conditions), frame: optional(frame), eccentricityM: optional(vector) })),
   supports: list(shape({ ...entity, target, conditions, frame: optional(frame) })),
@@ -201,7 +227,16 @@ function referencesAreValid(project: StructuralProject) {
       model.combinations.some(({ factors }) => factors.some(({ caseId }) => local.get(caseId) !== "loadCases"))) return false;
     if (model.physicalAssociations.some(({ analyticalId, physical, relation }) => !local.has(analyticalId) ||
       !sources.has(physical.sourceId) || physical.sourceId !== relation.sourceId)) return false;
-    if (model.materials.some(({ declared }) => Object.values(declared ?? {}).some(({ reference }) => reference && !sources.has(reference.sourceId)))) return false;
+    const validSource = (ref?: { sourceId: string }) => !ref || sources.has(ref.sourceId);
+    if (model.members.some(({ ifcMaterialAssociations }) => ifcMaterialAssociations?.some((ref) => !validSource(ref)))) return false;
+    for (const material of model.materials) {
+      // A portable copy retains citations to the external file. Imported identities remain project-local.
+      if (!material.imported && material.provenance.method === "copy-from-ifc-material") continue;
+      if (Object.values(material.declared ?? {}).some(({ reference, attachedTo }) => !validSource(reference) || !validSource(attachedTo))) return false;
+      const composition = material.composition;
+      if (composition && (!validSource(composition.root) || composition.constituents.some((ref) => !validSource(ref))
+        || composition.records?.some(({ reference }) => !validSource(reference)))) return false;
+    }
     if (model.importDiagnostics.some((item) => !validProvenance(item.provenance) || (item.entityId && !local.has(item.entityId)))) return false;
     for (const group of model.groups ?? []) {
       if (ids.has(group.id) || !validProvenance(group.provenance)) return false;
@@ -210,7 +245,9 @@ function referencesAreValid(project: StructuralProject) {
     }
     for (const mod of model.modifications ?? []) {
       const sectionId = mod.original.sectionAssignment?.sectionId;
-      if (!local.has(mod.entityId) || (sectionId && local.get(sectionId) !== "sections")) return false;
+      const materialId = mod.original.materialAssignment?.materialId;
+      if (!local.has(mod.entityId) || (sectionId && local.get(sectionId) !== "sections")
+        || (materialId && local.get(materialId) !== "materials")) return false;
     }
   }
   return true;

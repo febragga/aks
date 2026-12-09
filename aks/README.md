@@ -1,4 +1,4 @@
-# AKS — aplicação web V0.3.2
+# AKS — aplicação web V0.3.3
 
 Aplicação Next.js independente do AKG. O workspace oferece autoria de nós e barras, seções paramétricas e importadas de DXF, inspeção IFC e visualização analítica e física derivada.
 

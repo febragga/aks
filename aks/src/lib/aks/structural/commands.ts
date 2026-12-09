@@ -24,6 +24,7 @@ import {
   type SectionDefinition,
   type StructuralDiagnostic,
   type StructuralGroup,
+  type StructuralMaterial,
   type StructuralMember,
   type StructuralModel,
   type StructuralNode,
@@ -33,6 +34,8 @@ import {
 } from "./model.ts";
 import { structuralQuery } from "./query.ts";
 import { evaluateSection, hasSectionGeometry } from "./sections/engine.ts";
+import { copyMaterial, isImportedMaterial, materialCanBeAuthored } from "./materials/library.ts";
+import { isMaterialDocument } from "./serialization.ts";
 import {
   computeModelChangeSet,
   type StructuralChangeSet,
@@ -95,6 +98,12 @@ export interface PolylinePointInput {
 }
 
 export type StructuralCommand =
+  | { readonly type: "create-material"; readonly material: StructuralMaterial }
+  | { readonly type: "update-material" | "replace-material-definition"; readonly id: string; readonly expectedRevision: number; readonly material: StructuralMaterial }
+  | { readonly type: "duplicate-material"; readonly id: string; readonly newId: string; readonly label: string }
+  | { readonly type: "delete-material"; readonly id: string; readonly replacementId?: string }
+  | { readonly type: "assign-material"; readonly memberIds: readonly string[]; readonly materialId?: string }
+  | { readonly type: "restore-imported-material"; readonly memberIds: readonly string[] }
   | { readonly type: "create-section"; readonly section: StructuralSection }
   | { readonly type: "update-section"; readonly id: string; readonly label: string; readonly definition?: SectionDefinition;
       readonly customGeometry?: Pick<StructuralSection, "customImport" | "insertionM"> & { readonly geometry: NonNullable<StructuralSection["geometry"]> };
@@ -113,6 +122,7 @@ export type StructuralCommand =
       readonly label: string;
       readonly memberType?: MemberType;
       readonly sectionId?: string;
+      readonly materialId?: string;
     }
   | {
       readonly type: "create-polyline";
@@ -120,6 +130,7 @@ export type StructuralCommand =
       readonly closed?: boolean;
       readonly memberType?: MemberType;
       readonly sectionId?: string;
+      readonly materialId?: string;
     }
   | { readonly type: "delete-node" | "delete-member"; readonly id: string }
   | {
@@ -219,6 +230,7 @@ export type StructuralCommand =
       readonly type: "generate-structure";
       readonly spec: GeneratorSpec;
       readonly sectionId?: string;
+      readonly materialId?: string;
     };
 
 export type CommandError =
@@ -238,7 +250,7 @@ export type CommandError =
   | "conflicting-boundary-condition"
   | "merge-creates-degenerate-member"
   | "not-modified"
-  | "stale-section";
+  | "stale-section" | "stale-material";
 
 export type CommandResult =
   | { readonly project: StructuralProject; readonly error?: never }
@@ -325,14 +337,17 @@ function recordIfcMemberModification(
 ) {
   if (!isIfcProvenance(originalMember.provenance)) return;
   const earlier = modifications.get(originalMember.id);
-  if (earlier?.original.sectionAssignment) return;
   const sectionAssignment = {
     ...(originalMember.sectionId !== undefined && { sectionId: originalMember.sectionId }),
     ...(originalMember.sectionRotationRad !== undefined && { rotationRad: originalMember.sectionRotationRad }),
     ...(originalMember.sectionReflected !== undefined && { reflected: originalMember.sectionReflected }),
   };
+  const materialAssignment = { ...(originalMember.materialId !== undefined && { materialId: originalMember.materialId }) };
   if (earlier) {
-    modifications.set(originalMember.id, { ...earlier, original: { ...earlier.original, sectionAssignment } });
+    if (earlier.original.sectionAssignment && earlier.original.materialAssignment) return;
+    modifications.set(originalMember.id, { ...earlier, original: { ...earlier.original,
+      sectionAssignment: earlier.original.sectionAssignment ?? sectionAssignment,
+      materialAssignment: earlier.original.materialAssignment ?? materialAssignment } });
     return;
   }
   modifications.set(originalMember.id, {
@@ -346,6 +361,7 @@ function recordIfcMemberModification(
       referenceZ: originalMember.referenceZ ? [...originalMember.referenceZ] : undefined,
       rollRad: originalMember.rollRad,
       sectionAssignment,
+      materialAssignment,
     },
     modifiedAt: new Date().toISOString(),
     reason,
@@ -477,6 +493,10 @@ export function executeStructuralCommand(
   );
   const diagnostics: StructuralDiagnostic[] = [];
   if ((command.type === "create-member" || command.type === "create-polyline" || command.type === "generate-structure")
+    && command.materialId !== undefined && !query.getMaterial(command.materialId)) {
+    return { ok: false, error: "missing-entity", diagnostics };
+  }
+  if ((command.type === "create-member" || command.type === "create-polyline" || command.type === "generate-structure")
     && command.sectionId) {
     const section = query.getSection(command.sectionId);
     if (!section || !hasSectionGeometry(evaluateSection(section))) return { ok: false, error: "invalid-parameters", diagnostics };
@@ -493,6 +513,81 @@ export function executeStructuralCommand(
   };
 
   switch (command.type) {
+    case "create-material":
+    case "update-material":
+    case "replace-material-definition":
+    case "duplicate-material": {
+      const existing = command.type === "create-material" ? undefined : query.getMaterial(command.id);
+      if (command.type !== "create-material" && !existing) return { ok: false, error: "missing-entity", diagnostics };
+      const editing = command.type === "update-material" || command.type === "replace-material-definition";
+      let material: StructuralMaterial;
+      if (command.type === "duplicate-material") {
+        material = copyMaterial(existing!, command.newId, command.label.trim());
+      } else if (editing) {
+        if ((existing!.revision ?? 0) !== command.expectedRevision) return { ok: false, error: "stale-material", diagnostics };
+        if (isImportedMaterial(existing!)) return { ok: false, error: "read-only", diagnostics };
+        const replacement = command.type === "replace-material-definition" ? copyMaterial(command.material, existing!.id) : command.material;
+        material = { ...replacement, id: existing!.id, label: replacement.label.trim(), revision: command.expectedRevision + 1,
+          ...(command.type === "update-material" && { provenance: existing!.provenance, declared: existing!.declared,
+            composition: existing!.composition, ifcAttributes: existing!.ifcAttributes }) };
+      } else {
+        material = { ...command.material, label: command.material.label.trim(), revision: 1 };
+      }
+      if (!editing && usedIds.has(material.id)) return { ok: false, error: "duplicate-id", diagnostics };
+      if (!isMaterialDocument(material) || isImportedMaterial(material)
+        || (command.type !== "duplicate-material" && !materialCanBeAuthored(material)
+          && !(command.type === "create-material" && material.provenance.method === "copy-from-ifc-material"))) {
+        return { ok: false, error: "invalid-parameters", diagnostics };
+      }
+      const safe = structuredClone(material);
+      const materials = editing ? model.materials.map((item) => item.id === safe.id ? safe : item) : [...model.materials, safe];
+      return finalizeModel(project, model, { ...model, materials }, command.type, command.type,
+        { label: safe.label }, editing ? [] : [safe.id], [safe.id, ...query.getMaterialMembers(safe.id).map(({ id }) => id)], diagnostics);
+    }
+    case "delete-material":
+    case "assign-material":
+    case "restore-imported-material": {
+      const deleting = command.type === "delete-material";
+      const restoring = command.type === "restore-imported-material";
+      const existing = deleting ? query.getMaterial(command.id) : undefined;
+      if (deleting && !existing) return { ok: false, error: "missing-entity", diagnostics };
+      if (existing && isImportedMaterial(existing)) return { ok: false, error: "read-only", diagnostics };
+      const replacement = deleting ? command.replacementId : command.type === "assign-material" ? command.materialId : undefined;
+      if (replacement !== undefined && (!query.getMaterial(replacement) || replacement === existing?.id)) {
+        return { ok: false, error: "invalid-parameters", diagnostics };
+      }
+      const ids = new Set(deleting ? query.getMaterialMembers(command.id).map(({ id }) => id) : command.memberIds);
+      if (deleting && ((!replacement && ids.size) || model.modifications?.some((mod) => mod.original.materialAssignment?.materialId === command.id)
+        || [...ids].some((id) => isIfcProvenance(query.getMember(id)!.provenance) && !modifications.get(id)?.original.materialAssignment))) {
+        return { ok: false, error: "has-dependencies", diagnostics };
+      }
+      if (!deleting && !ids.size) return { ok: false, error: "empty-selection", diagnostics };
+      for (const id of ids) {
+        if (!query.getMember(id)) return { ok: false, error: "missing-entity", diagnostics };
+        if (restoring && !modifications.get(id)?.original.materialAssignment) return { ok: false, error: "not-modified", diagnostics };
+      }
+      const members = ids.size ? model.members.map((member) => {
+        if (!ids.has(member.id)) return member;
+        if (restoring) {
+          const modification = modifications.get(member.id)!;
+          const { materialAssignment, ...original } = modification.original;
+          const section = original.sectionAssignment;
+          if (member.label === original.label && member.startNodeId === original.startNodeId && member.endNodeId === original.endNodeId
+            && member.type === original.type && member.rollRad === original.rollRad
+            && JSON.stringify(member.referenceZ) === JSON.stringify(original.referenceZ)
+            && (!section || (member.sectionId === section.sectionId && member.sectionRotationRad === section.rotationRad
+              && member.sectionReflected === section.reflected))) modifications.delete(member.id);
+          else modifications.set(member.id, { ...modification, original });
+          return { ...member, materialId: materialAssignment!.materialId };
+        }
+        if (member.materialId === replacement) return member;
+        recordIfcMemberModification(modifications, member, command.type);
+        return { ...member, materialId: replacement };
+      }) : model.members;
+      const materials = deleting ? model.materials.filter(({ id }) => id !== command.id) : model.materials;
+      return finalizeModel(project, model, withModifications({ ...model, materials, members }), command.type, command.type, undefined,
+        [], deleting ? [command.id, ...ids] : [...ids], diagnostics);
+    }
     case "create-section":
     case "update-section":
     case "duplicate-section": {
@@ -660,6 +755,7 @@ export function executeStructuralCommand(
         endNodeId: end.id,
         type: command.memberType ?? "generic",
         ...(command.sectionId && { sectionId: command.sectionId }),
+        ...(command.materialId && { materialId: command.materialId }),
         provenance: userProvenance,
       };
       const after: StructuralModel = { ...model, members: [...model.members, newMember] };
@@ -713,6 +809,7 @@ export function executeStructuralCommand(
           endNodeId: eId,
           type: command.memberType ?? "generic",
           ...(command.sectionId && { sectionId: command.sectionId }),
+          ...(command.materialId && { materialId: command.materialId }),
           provenance: userProvenance,
         });
       }
@@ -1689,6 +1786,7 @@ export function executeStructuralCommand(
                 type: mod.original.type ?? m.type,
                 referenceZ: mod.original.referenceZ,
                 rollRad: mod.original.rollRad,
+                ...(mod.original.materialAssignment ? { materialId: mod.original.materialAssignment.materialId } : {}),
                 ...(mod.original.sectionAssignment ? {
                   sectionId: mod.original.sectionAssignment.sectionId,
                   sectionRotationRad: mod.original.sectionAssignment.rotationRad,
@@ -1728,7 +1826,9 @@ export function executeStructuralCommand(
       const after: StructuralModel = {
         ...model,
         nodes: [...model.nodes, ...generated.nodes],
-        members: [...model.members, ...(command.sectionId ? generated.members.map((member) => ({ ...member, sectionId: command.sectionId })) : generated.members)],
+        members: [...model.members, ...(command.sectionId || command.materialId ? generated.members.map((member) => ({
+          ...member, sectionId: command.sectionId, materialId: command.materialId,
+        })) : generated.members)],
       };
       const createdIds = [...generated.nodes.map((n) => n.id), ...generated.members.map((m) => m.id)];
       return finalizeModel(

@@ -1,6 +1,6 @@
 {
     "name": "aks",
-    "version": "0.3.2",
+    "version": "0.3.3",
     "private": true,
     "description": "AKS — Architecture, Knowledge & Structures · Structural modeling and OpenBIM inspection.",
     "scripts": {
@@ -18,10 +18,13 @@
         "test:modeler:browser": "node scripts/verify-modeler.mjs",
         "test:sections:browser": "node scripts/verify-sections.mjs",
         "test:custom-sections:browser": "node scripts/verify-dxf-sections.mjs",
+        "test:roadmap:browser": "node scripts/verify-roadmap.mjs",
+        "test:materials:browser": "node scripts/verify-materials.mjs",
         "benchmark:structural": "node --expose-gc --experimental-strip-types scripts/benchmark-structural.mjs",
         "benchmark:modeler": "node --expose-gc --experimental-strip-types scripts/benchmark-modeler.mjs",
         "benchmark:sections": "node --expose-gc --experimental-strip-types scripts/benchmark-sections.mjs",
         "benchmark:custom-sections": "node --expose-gc --experimental-strip-types scripts/benchmark-dxf-sections.mjs",
+        "benchmark:materials": "node --expose-gc --experimental-strip-types scripts/benchmark-materials.mjs",
         "brand:svg": "node scripts/build-brand-svgs.mjs",
         "brand:assets": "node scripts/build-brand-svgs.mjs && node scripts/generate-brand-assets.mjs"
     },

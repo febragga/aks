@@ -64,7 +64,7 @@ export function indexIfc({ entities, edges, sets, relationshipIssues }: Pick<Ifc
       return set ? [{ set, source, inherited: source !== id || byId.get(source)?.kind === "type" }] : [];
     }));
   }
-  function materialDetails(id: number) {
+  function materialTree(roots: readonly IfcEntity[]) {
     const visited = new Set<number>();
     const result: IfcEntity[] = [];
     function visit(entity: IfcEntity, depth: number) {
@@ -81,10 +81,20 @@ export function indexIfc({ entities, edges, sets, relationshipIssues }: Pick<Ifc
         }
       }
     }
-    for (const entity of association(id, "material")) visit(entity, 0);
+    for (const entity of roots) visit(entity, 0);
     return result;
   }
-  return { byId, setById, sourceTables: { entities, edges, sets, relationshipIssues }, persistentGuid, parent, path, inconsistentSpatial: invalidParents, incident, incoming, outgoing, typeIds, association, materialDetails, properties };
+  function materialAssignment(id: number) {
+    const edgesAt = (source: number) => (outgoing.get(source) ?? []).filter(({ kind }) => kind === "material");
+    const occurrence = edgesAt(id);
+    const type = typeIds(id).flatMap(edgesAt);
+    const roots = (edges: IfcEdge[]) => [...new Set(edges.map(({ to }) => to))].flatMap((to) => byId.get(to) ?? []);
+    return { effective: roots(occurrence.length ? occurrence : type), relations: [...occurrence, ...type],
+      overridden: occurrence.length ? roots(type) : [] };
+  }
+  const materialDetails = (id: number) => materialTree(association(id, "material"));
+  return { byId, setById, sourceTables: { entities, edges, sets, relationshipIssues }, persistentGuid, parent, path, inconsistentSpatial: invalidParents,
+    incident, incoming, outgoing, typeIds, association, materialDetails, materialTree, materialAssignment, properties };
 }
 
 export function effectiveIfcProperties(groups: ReturnType<ReturnType<typeof indexIfc>["properties"]>) {

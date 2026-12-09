@@ -92,6 +92,7 @@ export function useStructuralWorkspace() {
   const [view, setView] = useState<"analytical" | "physical">("physical");
   const [options, setOptions] = useState(defaultOptions);
   const [activeSection, setActiveSection] = useState<{ modelId?: string; sectionId: string } | null>(null);
+  const [activeMaterial, setActiveMaterial] = useState<{ modelId?: string; materialId: string } | null>(null);
   const [history, setHistory] = useState<StructuralHistoryState>(() => createStructuralHistory(100));
   const [cplane, setCPlaneState] = useState<ConstructionPlane>(defaultCPlane);
   const [grid, setGridState] = useState<StructuralGridSettings>(defaultGridSettings);
@@ -105,6 +106,8 @@ export function useStructuralWorkspace() {
   const model = project?.models.find(({ id }) => id === modelId);
   const activeSectionId = activeSection && activeSection.modelId === modelId &&
     model?.sections.some(({ id }) => id === activeSection.sectionId) ? activeSection.sectionId : undefined;
+  const activeMaterialId = activeMaterial && activeMaterial.modelId === modelId &&
+    model?.materials.some(({ id }) => id === activeMaterial.materialId) ? activeMaterial.materialId : undefined;
   const tolerance = project?.toleranceM;
   const query = useMemo(() => (model ? structuralQuery(model, tolerance) : undefined), [model, tolerance]);
   const diagnostics = useMemo(() => query?.getDiagnostics() ?? [], [query]);
@@ -191,6 +194,7 @@ export function useStructuralWorkspace() {
       setOrigin(nextOrigin);
       setModelId(preferred?.id);
       setActiveSection(null);
+      setActiveMaterial(null);
       setOptions(defaultOptions);
       setView(physical ? "physical" : "analytical");
       setSelectionIds([]);
@@ -215,7 +219,8 @@ export function useStructuralWorkspace() {
     (id: string) => {
       setModelId(id);
       setActiveSection(null);
-      setOptions((current) => ({ ...current, sectionFilter: undefined }));
+      setActiveMaterial(null);
+      setOptions((current) => ({ ...current, sectionFilter: undefined, materialFilter: undefined }));
       setSelectionIds([]);
       setHovered(null);
       setDiagnosticId(null);
@@ -250,17 +255,17 @@ export function useStructuralWorkspace() {
     []
   );
 
-  const withActiveSection = useCallback((input: StructuralCommand): StructuralCommand => {
-    if (activeSectionId && (input.type === "create-member" || input.type === "create-polyline" || input.type === "generate-structure")) {
-      return { ...input, sectionId: input.sectionId ?? activeSectionId };
+  const withAuthoringDefaults = useCallback((input: StructuralCommand): StructuralCommand => {
+    if ((activeSectionId || activeMaterialId) && (input.type === "create-member" || input.type === "create-polyline" || input.type === "generate-structure")) {
+      return { ...input, sectionId: input.sectionId ?? activeSectionId, materialId: input.materialId ?? activeMaterialId };
     }
     return input;
-  }, [activeSectionId]);
+  }, [activeSectionId, activeMaterialId]);
 
   const execute = useCallback(
     (input: StructuralCommand): CommandExecutionResult => {
       if (!project || !model) return { ok: false, error: "unknown-model", diagnostics: [] };
-      const result = executeStructuralCommand(project, model.id, withActiveSection(input));
+      const result = executeStructuralCommand(project, model.id, withAuthoringDefaults(input));
       if (!result.ok) {
         setLastDiagnostics(result.diagnostics);
         return result;
@@ -279,13 +284,13 @@ export function useStructuralWorkspace() {
       }
       return commitExecution(result, nextSelection);
     },
-    [commitExecution, model, project, selectionIds, withActiveSection]
+    [commitExecution, model, project, selectionIds, withAuthoringDefaults]
   );
 
   const executeTransaction = useCallback(
     (commands: readonly StructuralCommand[], summaryKey = "cmd.transaction"): CommandExecutionResult => {
       if (!project || !model) return { ok: false, error: "unknown-model", diagnostics: [] };
-      const result = runStructuralTransaction(project, model.id, commands.map(withActiveSection), summaryKey);
+      const result = runStructuralTransaction(project, model.id, commands.map(withAuthoringDefaults), summaryKey);
       if (!result.ok) {
         setLastDiagnostics(result.diagnostics);
         return result;
@@ -294,7 +299,7 @@ export function useStructuralWorkspace() {
         ? [result.createdIds[result.createdIds.length - 1]] : undefined;
       return commitExecution(result, nextSelection);
     },
-    [commitExecution, model, project, withActiveSection]
+    [commitExecution, model, project, withAuthoringDefaults]
   );
 
   /** Backward-compatible V0.2 command helper */
@@ -903,6 +908,8 @@ export function useStructuralWorkspace() {
     setOptions,
     activeSectionId,
     setActiveSectionId: (sectionId: string) => setActiveSection(sectionId ? { modelId, sectionId } : null),
+    activeMaterialId,
+    setActiveMaterialId: (materialId: string) => setActiveMaterial(materialId ? { modelId, materialId } : null),
     initialBounds,
     open,
     chooseModel,

@@ -45,6 +45,7 @@ const ptBR = {
     "merge-creates-degenerate-member": "A união colapsaria uma barra existente para comprimento nulo.",
     "not-modified": "Esta entidade não possui alterações em relação à origem IFC.",
     "stale-section": "A seção foi alterada. Reabra o editor para revisar a revisão atual.",
+    "stale-material": "O material foi alterado. Reabra o editor para consultar a revisão atual.",
     "project-json": "O arquivo não contém JSON válido.",
     "project-version": "A versão do projeto AKS é incompatível.",
     "project-schema": "A estrutura do arquivo AKS é inválida.",
@@ -239,6 +240,7 @@ const en: typeof ptBR = {
     "merge-creates-degenerate-member": "Merging would collapse an existing member to zero length.",
     "not-modified": "This entity has no modifications relative to its IFC source.",
     "stale-section": "The section changed. Reopen the editor to review the current revision.",
+    "stale-material": "The material changed. Reopen the editor to review the current revision.",
     "project-json": "The file does not contain valid JSON.",
     "project-version": "This AKS project version is incompatible.",
     "project-schema": "The AKS file structure is invalid.",
@@ -433,6 +435,7 @@ const fr: typeof ptBR = {
     "merge-creates-degenerate-member": "La fusion réduirait une barre existante à une longueur nulle.",
     "not-modified": "Cette entité n’a pas été modifiée par rapport à la source IFC.",
     "stale-section": "La section a changé. Rouvrez l’éditeur pour consulter la révision actuelle.",
+    "stale-material": "Le matériau a changé. Rouvrez l’éditeur pour consulter la révision actuelle.",
     "project-json": "Le fichier ne contient pas de JSON valide.",
     "project-version": "La version du projet AKS est incompatible.",
     "project-schema": "La structure du fichier AKS est invalide.",
@@ -597,6 +600,12 @@ export const memberTypeCopy = {
 } as const;
 
 export const diagnosticCopy: Record<DiagnosticCode, readonly [string, string, string]> = {
+  "invalid-material-properties": ["Propriedades de material inválidas", "Invalid material properties", "Propriétés du matériau invalides"],
+  "inconsistent-material-constants": ["Constantes redundantes divergentes", "Conflicting redundant constants", "Constantes redondantes contradictoires"],
+  "unusual-material-range": ["Faixa física incomum", "Unusual physical range", "Plage physique inhabituelle"],
+  "unsupported-material-model": ["Modelo constitutivo indisponível para cálculo", "Constitutive model unavailable for calculation", "Modèle constitutif indisponible pour le calcul"],
+  "material-idealization": ["A idealização isotrópica desconsidera direções, camadas e fases.", "The isotropic idealization omits material directions, layers and phases.", "L’idéalisation isotrope omet les directions, les couches et les phases."],
+  "material-numerical-range": ["Limite numérico ou proximidade da singularidade", "Numerical limit or near singularity", "Limite numérique ou proximité d’une singularité"],
   "invalid-position": ["Coordenadas inválidas", "Invalid coordinates", "Coordonnées invalides"],
   "invalid-reference": ["Referência inválida", "Invalid reference", "Référence invalide"],
   "short-member": ["Comprimento abaixo da tolerância", "Length below tolerance", "Longueur sous la tolérance"],

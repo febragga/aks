@@ -6,6 +6,7 @@ import type {
   StructuralGroup,
   StructuralLoad,
   StructuralMember,
+  StructuralMaterial,
   StructuralModel,
   StructuralNode,
   StructuralProject,
@@ -29,6 +30,10 @@ export interface StructuralChangeSet {
   readonly sectionsAdded?: readonly StructuralSection[];
   readonly sectionsRemoved?: readonly StructuralSection[];
   readonly sectionsUpdated?: readonly EntityUpdate<StructuralSection>[];
+  readonly materialsAdded?: readonly StructuralMaterial[];
+  readonly materialsRemoved?: readonly StructuralMaterial[];
+  readonly materialsUpdated?: readonly EntityUpdate<StructuralMaterial>[];
+  readonly materialOrder?: Readonly<{ before: readonly string[]; after: readonly string[] }>;
   readonly groupsAdded?: readonly StructuralGroup[];
   readonly groupsRemoved?: readonly StructuralGroup[];
   readonly groupsUpdated?: readonly EntityUpdate<StructuralGroup>[];
@@ -53,6 +58,7 @@ export function isEmptyChangeSet(change: StructuralChangeSet): boolean {
     change.sectionsAdded?.length ||
     change.sectionsRemoved?.length ||
     change.sectionsUpdated?.length ||
+    change.materialsAdded?.length || change.materialsRemoved?.length || change.materialsUpdated?.length ||
     change.groupsAdded?.length ||
     change.groupsRemoved?.length ||
     change.groupsUpdated?.length ||
@@ -82,6 +88,10 @@ export function invertChangeSet(change: StructuralChangeSet): StructuralChangeSe
     sectionsAdded: change.sectionsRemoved,
     sectionsRemoved: change.sectionsAdded,
     sectionsUpdated: invertUpdates(change.sectionsUpdated),
+    materialsAdded: change.materialsRemoved,
+    materialsRemoved: change.materialsAdded,
+    materialsUpdated: invertUpdates(change.materialsUpdated),
+    materialOrder: change.materialOrder && { before: change.materialOrder.after, after: change.materialOrder.before },
     groupsAdded: change.groupsRemoved?.length ? [...change.groupsRemoved] : undefined,
     groupsRemoved: change.groupsAdded?.length ? [...change.groupsAdded] : undefined,
     groupsUpdated: invertUpdates(change.groupsUpdated),
@@ -180,12 +190,15 @@ export function applyModelChangeSet(model: StructuralModel, change: StructuralCh
   const nextReleases = patchCollection(model.releases, undefined, undefined, change.releasesUpdated);
   const nextConnections = patchCollection(model.connections, undefined, undefined, change.connectionsUpdated);
   const nextPhysical = patchAssociations(model.physicalAssociations, change.physicalAssociationsUpdated);
+  const materials = patchCollection(model.materials, change.materialsAdded, change.materialsRemoved, change.materialsUpdated);
+  const materialsById = change.materialOrder && new Map(materials.map((material) => [material.id, material]));
 
   const result: StructuralModel = {
     ...model,
     nodes: nextNodes,
     members: nextMembers,
     sections: patchCollection(model.sections, change.sectionsAdded, change.sectionsRemoved, change.sectionsUpdated),
+    materials: materialsById && change.materialOrder ? change.materialOrder.after.map((id) => materialsById.get(id)!) : materials,
     supports: nextSupports,
     loads: nextLoads,
     releases: nextReleases,
@@ -244,6 +257,7 @@ export function computeModelChangeSet(before: StructuralModel, after: Structural
   const nodes = diffById(before.nodes, after.nodes);
   const members = diffById(before.members, after.members);
   const sections = diffById(before.sections, after.sections);
+  const materials = before.materials === after.materials ? undefined : diffById(before.materials, after.materials);
   const groups = diffById(before.groups ?? [], after.groups ?? []);
   const supports = diffById(before.supports, after.supports);
   const loads = diffById(before.loads, after.loads);
@@ -285,6 +299,10 @@ export function computeModelChangeSet(before: StructuralModel, after: Structural
     sectionsAdded: sections.added,
     sectionsRemoved: sections.removed,
     sectionsUpdated: sections.updated,
+    materialsAdded: materials?.added,
+    materialsRemoved: materials?.removed,
+    materialsUpdated: materials?.updated,
+    materialOrder: materials?.removed?.length ? { before: before.materials.map(({ id }) => id), after: after.materials.map(({ id }) => id) } : undefined,
     groupsAdded: groups.added,
     groupsRemoved: groups.removed,
     groupsUpdated: groups.updated,

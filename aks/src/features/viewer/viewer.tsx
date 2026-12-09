@@ -66,9 +66,12 @@ import { downloadFile } from "./components/download-file";
 import { structuralCopy } from "./structural-copy";
 import { getSectionCopy } from "./section-copy";
 import { SectionLibrary } from "./components/section-library";
+import { MaterialLibrary } from "./components/material-library";
+import { materialCopy } from "./material-copy";
+import { isImportedMaterial } from "../../lib/aks/structural/materials/library";
 import { useStructuralWorkspace } from "./state/structural-workspace";
 import { projectViewport } from "./scene/structural-scene";
-import { structuralSectionColor } from "./scene/physical-sections-layer";
+import { structuralMaterialColor, structuralSectionColor } from "./scene/physical-sections-layer";
 import { evaluateSection, hasSectionGeometry } from "../../lib/aks/structural/sections/engine";
 import type { StructuralCommand } from "../../lib/aks/structural/commands";
 import { exampleIds, structuralExample, type StructuralExample } from "../../lib/aks/structural/examples";
@@ -164,9 +167,11 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
   const { locale, format, messages } = useI18n();
   const { copy: sc } = getSectionCopy(locale);
   const [sectionDialog, setSectionDialog] = useState<{ modelId: string; sectionId?: string } | null>(null);
+  const [materialDialog, setMaterialDialog] = useState<{ modelId: string; materialId?: string } | null>(null);
   const [physicalSource, setPhysicalSource] = useState<{ modelId?: string; source: "original" | "derived" | "overlay" }>();
   const ui = AKS_UI_COPY[locale];
   const c = structuralCopy[locale];
+  const mat = materialCopy(locale);
   const structure = useStructuralWorkspace();
   const openStructure = structure.open;
   const { view: structuralViewType, selection: structuralSelection, setSelection: setStructuralSelection } = structure;
@@ -259,7 +264,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     }
     useInspection.getState().setTool("selection");
     triggerCamera({ kind: "reset" });
-  }, [triggerCamera]);
+  }, [triggerCamera, setErrorMessage]);
 
   const openNative = useCallback((project: StructuralProject) => {
     activeAbortRef.current?.abort();
@@ -271,7 +276,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
       setLeftOpen(false);
       setRightOpen(false);
     }
-  }, [bindLoadedScene, openStructure]);
+  }, [bindLoadedScene, openStructure, setLeftOpen, setRightOpen]);
 
   const createProject = useCallback(() => {
     manuallyToggled.current = true;
@@ -354,7 +359,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
         }
       }
     },
-    [bindLoadedScene, openStructure]
+    [bindLoadedScene, openStructure, setErrorMessage]
   );
 
   const handleFiles = useCallback(
@@ -381,7 +386,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
         }
       }
     },
-    [openIfcBuffer, ui.unsupportedFormat]
+    [openIfcBuffer, ui.unsupportedFormat, setErrorMessage]
   );
 
   const handleLoadSampleIfc = useCallback(async (sample: keyof typeof IFC_SAMPLES = "frame") => {
@@ -404,7 +409,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     } finally {
       if (activeAbortRef.current === abort) activeAbortRef.current = null;
     }
-  }, [openIfcBuffer]);
+  }, [openIfcBuffer, setErrorMessage]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -412,12 +417,13 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     const mode = params.get("project");
     const example = params.get("example") as StructuralExample | null;
     const withSections = params.get("sections") === "1";
-    const key = JSON.stringify([querySample, mode, example, withSections]);
+    const withMaterials = params.get("materials") === "1";
+    const key = JSON.stringify([querySample, mode, example, withSections, withMaterials]);
     if (startedQuery.current === key || manuallyToggled.current) return;
     const timer = window.setTimeout(() => {
       startedQuery.current = key;
       if (mode === "new") createProject();
-      else if (example && exampleIds.includes(example)) openNative(structuralExample(example, c.examples[example], withSections));
+      else if (example && exampleIds.includes(example)) openNative(structuralExample(example, c.examples[example], withSections, withMaterials));
       else if (querySample && Object.hasOwn(IFC_SAMPLES, querySample)) void handleLoadSampleIfc(querySample as keyof typeof IFC_SAMPLES);
     }, 0);
     return () => window.clearTimeout(timer);
@@ -583,9 +589,11 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     ...structure.options,
     sectionFilter: structure.options.sectionFilter === "" || structure.model?.sections.some(({ id }) => id === structure.options.sectionFilter)
       ? structure.options.sectionFilter : undefined,
+    materialFilter: structure.options.materialFilter === "" || structure.model?.materials.some(({ id }) => id === structure.options.materialFilter)
+      ? structure.options.materialFilter : undefined,
     unassignedLabel: sc.unassigned,
     ...(derivedPhysical ? { nodes: false, references: false, axes: false } : {}),
-  }), [structure.options, structure.model?.sections, sc.unassigned, derivedPhysical]);
+  }), [structure.options, structure.model?.sections, structure.model?.materials, sc.unassigned, derivedPhysical]);
   const activePhysical = selectedIds.length === 1 ? loaded?.ifc?.componentToExpress.get(selectedIds[0]) : undefined;
   const models = structure.project?.models;
   const boundSourceId = structure.sourceId;
@@ -681,11 +689,14 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     }
     setSectionDialog({ modelId: structure.model.id, sectionId });
   }
+  function openMaterials(materialId?: string) {
+    if (structure.model) setMaterialDialog({ modelId: structure.model.id, materialId });
+  }
   const explorer = structure.project && structure.model && <ProjectExplorer key={structure.model.id}
     project={structure.project} model={structure.model} diagnostics={structure.diagnostics}
     selected={structure.selection} selectedIds={structure.selectionIds} selectionFilter={structure.selectionFilter}
     select={(id, multi) => selectStructural(id, multi || multiSelectMode)} onSelectGroup={structure.selectGroupEntities}
-    onFilterChange={structure.setSelectionFilter} onCommand={applyCommand} onSection={openSections}
+    onFilterChange={structure.setSelectionFilter} onCommand={applyCommand} onSection={openSections} onMaterial={openMaterials}
     onDiagnostic={(item) => {
       structure.setSelection(item.entityId ?? null);
       structure.setDiagnosticId(item.entityId ?? null);
@@ -695,7 +706,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     diagnostics={structure.diagnostics} unit={structure.project.displayLength} select={(id) => selectStructural(id)}
     onSelectComponent={structure.selectConnectedComponent} onSelectIncident={structure.selectIncidentMembers}
     onInvertSelection={structure.invertSelection} onClearSelection={() => structure.setSelection(null)}
-    onCommand={applyCommand} onFit={(id) => handleFrameIds([id])} onSection={openSections}
+    onCommand={applyCommand} onFit={(id) => handleFrameIds([id])} onSection={openSections} onMaterial={openMaterials}
     onPhysical={(ref) => inspectIfc(ref, true)} onIfcRecord={(ref) => inspectIfc(ref, false)}
     sourceAvailable={(ref) => ref.sourceId === structure.sourceId && Boolean(loaded?.ifc?.index.byId.has(ref.expressId))} />;
   const analyticalLinks = mapped.length > 0 && <div className="aks-physical-links" aria-label={c.physicalRefs}>
@@ -706,7 +717,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
   </div>;
   const visibilityLabels = {
     nodes: c.categories.nodes, members: c.categories.members, labels: c.labels, axes: c.frame, references: c.references, diagnostics: c.diagnostics,
-    sectionColors: sc.sectionColor, sectionLabels: sc.sectionNames,
+    sectionColors: sc.sectionColor, sectionLabels: sc.sectionNames, materialColors: mat("byMaterial"),
   };
   const manual = structure.model?.provenance.origin === "user";
   const formatLabel = loaded?.ifc?.schema ?? (loaded ? "IFC" : undefined);
@@ -807,7 +818,12 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
                   const key = raw as keyof typeof visibilityLabels;
                   if (derivedPhysical && ["nodes", "axes", "references"].includes(key)) return null;
                   return <label key={key}><input type="checkbox" checked={Boolean(structure.options[key])}
-                    onChange={(event) => structure.setOptions({ ...structure.options, [key]: event.target.checked })} />{label}</label>;
+                    onChange={(event) => {
+                      const checked = event.target.checked;
+                      structure.setOptions({ ...structure.options, [key]: checked,
+                        ...(checked && key === "materialColors" && { sectionColors: false }),
+                        ...(checked && key === "sectionColors" && { materialColors: false }) });
+                    }} />{label}</label>;
                 })}
                   <label>{sc.library}<select value={structuralViewOptions.sectionFilter ?? "@all"} onChange={(event) =>
                     structure.setOptions({ ...structure.options, sectionFilter: event.target.value === "@all" ? undefined : event.target.value })}>
@@ -822,6 +838,21 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
                         {section?.label ?? sc.unassigned}{section && " · " + (structure.query?.getSectionMembers(section.id).length ?? 0)}
                       </button>
                     </li>)}
+                  </ul>}
+                  <label>{mat("library")}<select value={structuralViewOptions.materialFilter ?? "@all"} onChange={(event) =>
+                    structure.setOptions({ ...structure.options, materialFilter: event.target.value === "@all" ? undefined : event.target.value })}>
+                    <option value="@all">{mat("allMaterials")}</option><option value="">{mat("noMaterial")}</option>
+                    {structure.model?.materials.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+                  </select></label>
+                  {structure.options.materialColors && <ul className="aks-section-legend" aria-label={mat("byMaterial")}>
+                    {[undefined, ...structure.model?.materials ?? []].filter((item) => !item || structure.query?.getMaterialMembers(item.id).length)
+                      .map((material) => <li key={material?.id ?? ""}>
+                        <i style={{ backgroundColor: `light-dark(${structuralMaterialColor(material, false)}, ${structuralMaterialColor(material, true)})` }} />
+                        <button type="button" className="gg-btn gg-btn--ghost" onClick={() => structure.setOptions({ ...structure.options,
+                          materialFilter: structure.options.materialFilter === (material?.id ?? "") ? undefined : material?.id ?? "" })}>
+                          {material?.label ?? mat("noMaterial")}
+                        </button>
+                      </li>)}
                   </ul>}
                 </div>
               </details>
@@ -838,9 +869,18 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
                     .map((section) => <option value={section.id} key={section.id}>{section.label}</option>)}
                 </select>
               </label>}
+              {analytical && Boolean(structure.model?.materials.length) && <label className="aks-view-field">
+                <span className="visually-hidden">{mat("active")}</span>
+                <select value={structure.activeMaterialId ?? ""} onChange={(event) => structure.setActiveMaterialId(event.target.value)} title={mat("active")}>
+                  <option value="">{mat("active")} · {mat("noMaterial")}</option>
+                  {structure.model?.materials.map(({ id, label }) => <option value={id} key={id}>{label}</option>)}
+                </select>
+              </label>}
             </>}
             {structuralView && !isDesktop && <button className="gg-btn gg-btn--ghost" type="button"
               onClick={() => openSections()}>{sc.library}</button>}
+            {structuralView && !isDesktop && <button className="gg-btn gg-btn--ghost" type="button"
+              onClick={() => openMaterials()}>{mat("library")}</button>}
             <button className="gg-btn gg-btn--ghost aks-save-project" type="button" onClick={saveProject}>{c.save}</button>
           </div>}
           <Group orientation="horizontal" className="gg-panel-group">
@@ -1168,6 +1208,17 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
             }}
             close={() => setSectionDialog(null)} selectMembers={(ids) => structure.selectEntities(ids)}
             isolate={(id) => structure.setOptions({ ...structure.options, sectionFilter: id })} />}
+        {materialDialog && structure.model?.id === materialDialog.modelId && structure.query &&
+          <MaterialLibrary initialId={materialDialog.materialId} materials={structure.model.materials} query={structure.query}
+            imported={[...structure.model.materials, ...structure.project?.models.filter(({ id }) => id !== structure.model?.id)
+              .flatMap(({ materials }) => materials) ?? []].filter(isImportedMaterial)}
+            memberIds={structure.selectionIds.filter((id) => Boolean(structure.query?.getMember(id)))}
+            execute={(commands) => {
+              const result = commands.length === 1 ? structure.execute(commands[0]) : structure.executeTransaction(commands, "assign-material");
+              return result.ok ? undefined : result.error;
+            }}
+            close={() => setMaterialDialog(null)} selectMembers={(ids) => structure.selectEntities(ids)}
+            isolate={(id) => structure.setOptions({ ...structure.options, materialFilter: id, sectionFilter: undefined })} />}
         <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
         {contextMenu && (
           <ViewerContextMenu

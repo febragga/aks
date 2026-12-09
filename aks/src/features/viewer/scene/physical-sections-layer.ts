@@ -1,13 +1,17 @@
 import { Color, Group, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, Vector3, type Raycaster } from "three";
-import type { StructuralSection } from "../../../lib/aks/structural/model.ts";
+import type { StructuralMaterial, StructuralSection } from "../../../lib/aks/structural/model.ts";
 import type { StructuralScene, StructuralViewOptions } from "./structural-scene.ts";
 import { sectionPrism } from "./section-prism.ts";
 
 type Line = StructuralScene["lines"][number];
 
 export function visibleStructuralLines(data: Pick<StructuralScene, "lines">, options: StructuralViewOptions) {
-  return options.sectionFilter === undefined ? data.lines
-    : data.lines.filter((line) => (line.section?.id ?? "") === options.sectionFilter);
+  return options.sectionFilter === undefined && options.materialFilter === undefined
+    ? data.lines : data.lines.filter((line) => structuralLineVisible(line, options));
+}
+export function structuralLineVisible(line: Line, options: StructuralViewOptions) {
+  return (options.sectionFilter === undefined || (line.section?.id ?? "") === options.sectionFilter)
+    && (options.materialFilter === undefined || (line.material?.id ?? "") === options.materialFilter);
 }
 
 const sectionPalette = [
@@ -22,6 +26,14 @@ export function structuralSectionColor(sectionId: string | undefined, dark: bool
   return sectionPalette[Math.abs(hash) % sectionPalette.length][dark ? 1 : 0];
 }
 
+const materialPalette = sectionPalette.slice(1);
+export function structuralMaterialColor(material: StructuralMaterial | undefined, dark: boolean) {
+  if (!material) return structuralSectionColor(undefined, dark);
+  let hash = 0;
+  for (const char of material.id) hash = (Math.imul(hash, 31) + char.charCodeAt(0)) | 0;
+  return materialPalette[Math.abs(hash) % materialPalette.length][dark ? 1 : 0];
+}
+
 export function buildPhysicalSectionsLayer(
   data: Pick<StructuralScene, "lines">,
   options: StructuralViewOptions,
@@ -32,7 +44,7 @@ export function buildPhysicalSectionsLayer(
   const batches = new Map<StructuralSection, { regular: Line[]; reflected: Line[] }>();
   const missing = new Set<string>();
   const color = new Color(appearance.color);
-  const params = { color: options.sectionColors ? 0xffffff : color, wireframe: appearance.wireframe,
+  const params = { color: options.sectionColors || options.materialColors ? 0xffffff : color, wireframe: appearance.wireframe,
     opacity: appearance.opacity, transparent: appearance.opacity < 1, depthWrite: appearance.opacity >= 1 };
   const material = appearance.unlit ? new MeshBasicMaterial(params) : new MeshStandardMaterial({ ...params, roughness: .78 });
   for (const line of options.members ? visibleStructuralLines(data, options) : []) {
@@ -61,7 +73,8 @@ export function buildPhysicalSectionsLayer(
         rotatedZ.copy(z).multiplyScalar(c).addScaledVector(y, -s);
         matrix.makeBasis(x, rotatedY, rotatedZ).setPosition(...start);
         mesh.setMatrixAt(index, matrix);
-        if (options.sectionColors) mesh.setColorAt(index, category);
+        if (options.materialColors) mesh.setColorAt(index, color.set(structuralMaterialColor(rows[index].material, appearance.dark)));
+        else if (options.sectionColors) mesh.setColorAt(index, category);
       }
       mesh.computeBoundingSphere();
       entries.set(mesh, rows);

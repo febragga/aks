@@ -3,9 +3,10 @@ import type { IfcEntity, IfcUnit } from "../../geogen/importers/ifc/types.ts";
 import { distance, memberGeometry, transformDirection } from "./geometry.ts";
 import { ifcClass, ifcGeometry, stepId, stepIds } from "./ifc-geometry.ts";
 import { interpretIfcProfile } from "./sections/ifc-profile.ts";
+import { interpretIfcMaterial } from "./materials/ifc-material.ts";
 import {
   emptyStructuralModel, geometryToleranceM, importedId, type DofCondition, type DofConditions, type Entity,
-  type DeclaredValue, type Provenance, type SourceReference, type StructuralDiagnostic, type StructuralLoad, type StructuralMaterial,
+  type Provenance, type SourceReference, type StructuralDiagnostic, type StructuralLoad, type StructuralMaterial,
   type StructuralModel, type StructuralNode, type StructuralProject, type StructuralSection, type StructuralSource, type Vector,
 } from "./model.ts";
 
@@ -139,8 +140,19 @@ export function structuralProjectFromIfc(ifc: IfcInput, options: {
       return record;
     }
 
+    function registerMaterial(root: IfcEntity) {
+      const existing = materials.get(root.expressId);
+      if (existing) return existing;
+      const { material, missingUnits, conflicts, ambiguousClass } = interpretIfcMaterial(index, root, modelScope, sourceId);
+      materials.set(root.expressId, material);
+      if (missingUnits.length) addDiagnostic("missing-material-properties", material, missingUnits);
+      if (conflicts.length || ambiguousClass) addDiagnostic("ambiguous-property", material, conflicts);
+      return material;
+    }
+
     function propertyAssignments(item: IfcEntity) {
-      const details = index.materialDetails(item.expressId);
+      const assignment = index.materialAssignment(item.expressId);
+      const details = index.materialTree(assignment.effective);
       const profileRelations = (index.outgoing.get(item.expressId) ?? []).filter(({ className }) => className === "IfcRelAssociatesProfileProperties");
       const additionalProfiles = profileRelations.flatMap(({ to }) => {
         const properties = get(to);
@@ -155,10 +167,25 @@ export function structuralProjectFromIfc(ifc: IfcInput, options: {
         return profile ? [profile] : [];
       }));
       const profiles = [...new Set([...details.filter(({ className }) => /ProfileDef$/i.test(className)), ...additionalProfiles, ...sweptProfiles])];
-      const materialRecords = details.filter((entry) => named(entry, "IfcMaterial"));
-      if (profiles.length > 1 || materialRecords.length > 1) addDiagnostic("ambiguous-property", base(modelScope, item));
+      if (profiles.length > 1) addDiagnostic("ambiguous-property", base(modelScope, item));
+      if (assignment.effective.length > 1) addDiagnostic("ambiguous-assignment", base(modelScope, item),
+        assignment.effective.map(({ expressId }) => expressId));
+      if (assignment.overridden.some((root) => !assignment.effective.includes(root))) {
+        addDiagnostic("ambiguous-property", base(modelScope, item),
+          ["occurrence-material-overrides-type", ...assignment.overridden.map(({ expressId }) => expressId)]);
+      }
       const profile = profiles.length === 1 ? profiles[0] : undefined;
-      const material = materialRecords.length === 1 ? materialRecords[0] : undefined;
+      for (const root of [...details, ...assignment.overridden]) {
+        if (named(root, "IfcMaterial") || assignment.effective.includes(root) || assignment.overridden.includes(root)) registerMaterial(root);
+      }
+      const root = assignment.effective.length === 1 ? assignment.effective[0] : undefined;
+      const profileSet = named(root, "IfcMaterialProfileSet") ? root
+        : root && named(root, "IfcMaterialProfileSetUsage") ? from(root, "ForProfileSet") : undefined;
+      const profileItems = stepIds(profileSet?.attributes.MaterialProfiles);
+      const profileItem = profileItems.length === 1 && !profileSet?.attributes.CompositeProfile ? get(profileItems[0]) : undefined;
+      const homogeneous = profileItem && profile && from(profileItem, "Profile") === profile ? from(profileItem, "Material") : undefined;
+      const material = homogeneous && named(homogeneous, "IfcMaterial") ? materials.get(homogeneous.expressId)
+        : root ? materials.get(root.expressId) : undefined;
       if (profile && !sections.has(profile.expressId)) {
         const dimensionsM: Record<string, number> = {};
         const fields = /(?:Dim|Radius|Width|Depth|Thickness|SemiAxis\d)$/i;
@@ -180,32 +207,13 @@ export function structuralProjectFromIfc(ifc: IfcInput, options: {
           category: "ifc", profileType: profile.className, attributes: profile.attributes, dimensionsM, properties,
           ...interpretIfcProfile(profile, get, lengthFactor, legacy) });
       }
-      if (material && !materials.has(material.expressId)) {
-        const declared: Record<string, DeclaredValue> = {};
-        const values = { ePa: new Set<number>(), gPa: new Set<number>(), poisson: new Set<number>(), density: new Set<number>() };
-        for (const { set } of index.properties(material.expressId)) for (const property of set.properties) {
-          if (typeof property.value !== "number") continue;
-          const info = property.unitInfo;
-          const siValue = info ? convert(property.value, info) : undefined;
-          declared[set.name + "." + property.name + " #" + property.expressId] = {
-            value: property.value, unit: info?.label ?? "", siValue,
-            reference: { sourceId, expressId: property.expressId, className: property.propertyClass ?? property.ifcType },
-          };
-          if (siValue !== undefined && ["MODULUSOFELASTICITYUNIT", "PRESSUREUNIT"].includes(info?.dimension ?? "")) {
-            if (property.name === "YoungModulus" && siValue > 0) values.ePa.add(siValue);
-            if (property.name === "ShearModulus" && siValue > 0) values.gPa.add(siValue);
-          }
-          if (siValue === undefined) continue;
-          if (property.name === "PoissonRatio" && info?.dimension === "NUMBERUNIT") values.poisson.add(siValue);
-          if (property.name === "MassDensity" && info?.dimension === "MASSDENSITYUNIT" && siValue > 0) values.density.add(siValue);
-        }
-        const result = base(modelScope, material);
-        const unique = (candidates: Set<number>) => candidates.size === 1 ? [...candidates][0] : undefined;
-        if (Object.values(values).some((candidates) => candidates.size > 1)) addDiagnostic("ambiguous-property", result);
-        materials.set(material.expressId, { ...result, category: text(material.attributes.Category), declared,
-          elastic: { ePa: unique(values.ePa), gPa: unique(values.gPa), poisson: unique(values.poisson) }, densityKgM3: unique(values.density) });
-      }
-      return { sectionId: profile && sections.get(profile.expressId)?.id, materialId: material && materials.get(material.expressId)?.id };
+      const ifcMaterialAssociations = assignment.relations.map(({ expressId, className }) => {
+        const relation = get(expressId);
+        if (relation) retain(relation);
+        return relation ? reference(relation) : { sourceId, expressId, className };
+      });
+      return { sectionId: profile && sections.get(profile.expressId)?.id, materialId: material?.id,
+        ...(ifcMaterialAssociations.length && { ifcMaterialAssociations }) };
     }
 
     if (group) {
@@ -381,6 +389,10 @@ export function structuralProjectFromIfc(ifc: IfcInput, options: {
         addDiagnostic("unresolved-connection", retained.get(issue.expressId) ?? retain(relation),
           [issue.expressId, issue.field, ...(issue.target ? [issue.target] : [])]);
       }
+    }
+    if (group?.item === assignments[0]?.item || !group && !assignments.length) {
+      const roots = new Set(index.sourceTables.edges.filter(({ kind }) => kind === "material").map(({ to }) => to));
+      for (const entry of index.byId.values()) if (named(entry, "IfcMaterial") || roots.has(entry.expressId)) registerMaterial(entry);
     }
     return { ...model, nodes: [...nodes.values()], members, surfaces, sections: [...sections.values()], materials: [...materials.values()],
       supports, connections, physicalAssociations, loadCases: [...cases.values()], loads, retained: [...retained.values()], importDiagnostics: diagnostics };

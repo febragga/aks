@@ -3,6 +3,19 @@ import type { IfcProperty, IfcScalar, IfcSet, IfcUnit } from "./types.ts";
 export type Line = Record<string, unknown> & { expressID: number; type: number };
 export type ReadLine = (id: number) => Line | undefined;
 
+export const legacyMaterialPropertyTypes = ["IfcGeneralMaterialProperties", "IfcMechanicalMaterialProperties",
+  "IfcMechanicalConcreteMaterialProperties", "IfcMechanicalSteelMaterialProperties", "IfcExtendedMaterialProperties"];
+const legacyMaterialMeasures: Record<string, string> = {
+  MassDensity: "IfcMassDensityMeasure", YoungModulus: "IfcModulusOfElasticityMeasure", ShearModulus: "IfcModulusOfElasticityMeasure",
+  PoissonRatio: "IfcRatioMeasure", ThermalExpansionCoefficient: "IfcThermalExpansionCoefficientMeasure",
+  CompressiveStrength: "IfcPressureMeasure", YieldStress: "IfcPressureMeasure", UltimateStress: "IfcPressureMeasure",
+};
+
+function materialProjectUnit(dimension: string, units: Record<string, IfcUnit>) {
+  if (dimension === "MODULUSOFELASTICITYUNIT") return units[dimension] ?? units.PRESSUREUNIT;
+  return Object.hasOwn(units, dimension) ? units[dimension] : undefined;
+}
+
 export function ref(value: unknown): number | null {
   if (value && typeof value === "object" && "type" in value && value.type === 5 && "value" in value
     && typeof value.value === "number" && Number.isSafeInteger(value.value) && value.value > 0) return value.value;
@@ -115,7 +128,7 @@ function measureDimension(type: string) {
 }
 
 export function readSet(read: ReadLine, line: Line, units: Record<string, IfcUnit>, debit: (amount: number) => void): IfcSet | null {
-  const materialProperties = "Material" in line && "Properties" in line;
+  const materialProperties = "Material" in line && ("Properties" in line || legacyMaterialPropertyTypes.includes(line.constructor.name));
   if (!("HasProperties" in line) && !("Quantities" in line) && !materialProperties) return null;
   const quantity = "Quantities" in line;
   const visiting = new Set<number>();
@@ -135,7 +148,8 @@ export function readSet(read: ReadLine, line: Line, units: Record<string, IfcUni
     const dimension = quantityField ? quantityDimensions[quantityField] : measureDimension(dataType);
     const dimensionless = dimension === "COUNTUNIT" || dimension === "NUMBERUNIT";
     const unitInfo = unitId !== null ? readUnit(read, unitId) : dimensionless
-      ? { label: dimension === "COUNTUNIT" ? "un" : "1", dimension, siFactor: 1 } : units[dimension];
+      ? { label: dimension === "COUNTUNIT" ? "un" : "1", dimension, siFactor: 1 }
+      : materialProperties ? materialProjectUnit(dimension, units) : units[dimension];
     const children = refs(row.HasProperties ?? row.HasQuantities).flatMap((child) => property(child, depth + 1) ?? []);
     visiting.delete(id);
     return {
@@ -150,7 +164,18 @@ export function readSet(read: ReadLine, line: Line, units: Record<string, IfcUni
         "Formula" in row || "EnumerationValues" in row || "ListValues" in row ? { fields: attributes(row) } : {}),
     };
   }
+  const properties = refs(line.Quantities ?? line.HasProperties ?? line.Properties ?? line.ExtendedProperties)
+    .flatMap((id) => property(id, 0) ?? []);
+  if (materialProperties) for (const [name, ifcType] of Object.entries(legacyMaterialMeasures)) {
+    const value = scalar(line[name]);
+    if (typeof value !== "number") continue;
+    debit(1);
+    const dimension = measureDimension(ifcType);
+    const unitInfo = dimension === "NUMBERUNIT" ? { dimension, label: "1", siFactor: 1 } : materialProjectUnit(dimension, units);
+    properties.push({ expressId: line.expressID, name, value, origin: "declared", ifcType, propertyClass: line.constructor.name,
+      valueState: "value", unit: unitInfo?.label, unitInfo,
+      unitSource: unitInfo ? dimension === "NUMBERUNIT" ? "dimensionless" : "project" : undefined });
+  }
   return { expressId: line.expressID, kind: quantity ? "quantities" : "properties",
-    name: label(line.Name) || "#" + line.expressID,
-    properties: refs(line.Quantities ?? line.HasProperties ?? line.Properties).flatMap((id) => property(id, 0) ?? []) };
+    name: label(line.Name) || (materialProperties ? line.constructor.name : "#" + line.expressID), properties };
 }

@@ -1,5 +1,7 @@
 import { distance, finiteVector, memberGeometry } from "./geometry.ts";
 import { evaluateSection, hasSectionGeometry } from "./sections/engine.ts";
+import { evaluateMaterial } from "./materials/engine.ts";
+import { evaluateMemberStiffness } from "./materials/member.ts";
 import { geometryToleranceM, type Entity, type PhysicalAssociation, type StructuralDiagnostic, type StructuralMember, type StructuralModel, type Vector } from "./model.ts";
 
 export const entityCollections = ["nodes", "members", "surfaces", "sections", "materials", "connections", "supports",
@@ -18,6 +20,7 @@ export function structuralQuery(model: StructuralModel, toleranceM = geometryTol
   for (const kind of entityCollections) for (const entity of model[kind]) entities.set(entity.id, entity);
   const adjacency = new Map(model.nodes.map((node) => [node.id, [] as StructuralMember[]]));
   const sectionMembers = new Map<string, StructuralMember[]>();
+  const materialMembers = new Map<string, StructuralMember[]>();
   const geometry = new Map<string, ReturnType<typeof memberGeometry>>();
   const physical = new Map<string, PhysicalAssociation[]>();
   const analytical = new Map<string, PhysicalAssociation[]>();
@@ -27,6 +30,7 @@ export function structuralQuery(model: StructuralModel, toleranceM = geometryTol
   }
   for (const member of model.members) {
     if (member.sectionId) append(sectionMembers, member.sectionId, member);
+    if (member.materialId) append(materialMembers, member.materialId, member);
     adjacency.get(member.startNodeId)?.push(member);
     if (member.endNodeId !== member.startNodeId) adjacency.get(member.endNodeId)?.push(member);
     const start = nodes.get(member.startNodeId), end = nodes.get(member.endNodeId);
@@ -118,7 +122,13 @@ export function structuralQuery(model: StructuralModel, toleranceM = geometryTol
         report("invalid-section-orientation", "integrity", "error", member);
       }
       if (!material) report(member.materialId ? "invalid-reference" : "missing-material", member.materialId ? "integrity" : "readiness", member.materialId ? "error" : "info", member);
-      else if (!material.elastic?.ePa) report("missing-material-properties", "readiness", "info", member, [material.id]);
+      else if (!evaluateMaterial(material).readiness.linearIsotropicElastic) {
+        report("missing-material-properties", "readiness", "info", member, [material.id]);
+      }
+    }
+    for (const material of model.materials) for (const issue of evaluateMaterial(material).issues) {
+      report(issue.code, "readiness", issue.severity, material,
+        [...(issue.property ? [issue.property] : []), ...(issue.relativeDifference !== undefined ? [issue.relativeDifference] : [])]);
     }
     for (const section of model.sections) {
       const evaluation = evaluateSection(section);
@@ -154,6 +164,16 @@ export function structuralQuery(model: StructuralModel, toleranceM = geometryTol
     getSection: (id: string) => sections.get(id),
     getSectionMembers: (id: string): readonly StructuralMember[] => sectionMembers.get(id) ?? [],
     getMemberMaterial: (id: string) => materials.get(members.get(id)?.materialId ?? ""),
+    getMaterial: (id: string) => materials.get(id),
+    getMaterialMembers: (id: string): readonly StructuralMember[] => materialMembers.get(id) ?? [],
+    getMemberStiffness: (id: string, gravityMS2?: number) => {
+      const member = members.get(id);
+      const section = sections.get(member?.sectionId ?? "");
+      const material = materials.get(member?.materialId ?? "");
+      const shape = geometry.get(id);
+      return member && section && material && shape?.frame && shape.lengthM > toleranceM
+        ? evaluateMemberStiffness(evaluateSection(section), evaluateMaterial(material, gravityMS2), member, shape.lengthM) : undefined;
+    },
     getSourceReferences: (id: string) => entities.get(id)?.provenance.references ?? [],
     getPhysicalAssociations: (id: string): readonly PhysicalAssociation[] => physical.get(id) ?? [],
     getAnalyticalAssociations: (sourceId: string, expressId: number): readonly PhysicalAssociation[] =>
