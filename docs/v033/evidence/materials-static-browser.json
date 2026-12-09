@@ -1,0 +1,29 @@
+{
+  "staticExport": true,
+  "runs": [
+    "PT-BR desktop: catalog, comparison, input, validation, batch assign, undo/redo, inspector, colors, physical picking, personal persistence and portable import",
+    "fr dark touch 768×1024",
+    "en dark touch 375×812"
+  ],
+  "axe": {
+    "materials-catalog-pt": [],
+    "materials-editor-pt": [],
+    "materials-fr-768": [],
+    "materials-en-375": []
+  },
+  "errors": [],
+  "render": {
+    "physicalByMaterial": {
+      "fps": 3.0202355784294834,
+      "draws": 4,
+      "triangles": 1150,
+      "geometries": 5,
+      "materials": 0,
+      "textures": 1,
+      "frameMs": 331.09999999403954,
+      "canvasPreserved": true,
+      "cameraPreserved": true,
+      "picked": "M1"
+    }
+  }
+}

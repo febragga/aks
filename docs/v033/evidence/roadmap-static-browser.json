@@ -1,0 +1,15 @@
+{
+  "staticExport": true,
+  "runs": [
+    "Desktop PT-BR light: direct /#roadmap, 19 milestones, MEP phase filter & expansion, Escape close, navbar reopen, button close, 0 Axe violations.",
+    "Tablet FR dark (768x1024): direct /#roadmap, full FR translation, 0px overflow, 0 Axe violations.",
+    "Mobile EN dark (375x812): direct /#roadmap, full EN translation, 0px overflow, 0 Axe violations."
+  ],
+  "axe": {
+    "roadmapDesktopLightPT": [],
+    "homeDesktopLightPT": [],
+    "roadmapTabletDarkFR": [],
+    "roadmapMobileDarkEN": []
+  },
+  "errors": []
+}

@@ -28,3 +28,7 @@
 ## ADR 006 · DXF local e topologia explícita
 
 **Aceita na V0.3.2.** A alternativa de envolver um parser externo foi avaliada no handoff. Um parser ASCII focado permite registrar grupos, limites, cancelamento e cobertura sem adicionar dependências. O worker retém o desenho bruto e reconstrói o subconjunto escolhido. A política de reparo exige aprovação do ponto médio de pares inequívocos e a região material é escolhida antes da gravação. A alternativa de somar regiões desconectadas perderia a distinção entre área material e hipótese de ação composta. A mesma Section Engine valida e calcula as propriedades finais. [Pipeline](docs/DXF_IMPORT_PIPELINE.md) · [Topologia](docs/SECTION_TOPOLOGY_RECONSTRUCTION.md)
+
+## ADR 007 · Definição compartilhada e avaliação material em SI
+
+**Implementada na V0.3.3, revisão independente pendente.** A modelagem mantém `materialId` por barra e uma definição por ID em `StructuralModel.materials`. Avaliar propriedades a partir das definições evita duplicação no arquivo e permite revisão e undo em uma transação. O schema 1 ganha campos opcionais e o catálogo viaja no arquivo quando incorporado. Os valores declarados e as evidências IFC ficam disponíveis para inspeção. A avaliação usa constantes coerentes dentro da tolerância documentada e suspende o cálculo relevante quando a divergência exige intervenção. Projetos antigos continuam legíveis com modelo constitutivo não especificado quando não registrado. [Contrato](DATA_SCHEMA.md) · [Constitutivos](docs/MATERIAL_CONSTITUTIVE_MODELS.md)

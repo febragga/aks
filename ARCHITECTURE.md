@@ -1,14 +1,14 @@
 # AKS — Arquitetura
 
 - **Produto:** `AKS — Architecture, Knowledge & Structures`
-- **Versão:** `0.3.2` (Custom Sections)
+- **Versão:** `0.3.3` (Material Engine, revisão independente pendente)
 - **Origem da extração seletiva:** cópia independente de `AKG` (`V0.15.1` · base local IFC Knowledge Engine + Clash Detection Engine 2.0 sobre o commit `d349805`), localizada exclusivamente em `C:/Site-AKS` e desacoplada do repositório original, de `.vercel`, de links simbólicos e de formatos não-IFC.
 
 ---
 
 ## 1. Princípios Arquiteturais
 
-1. **Independência do AKG:** pacote `aks@0.3.2`, dependências e repositório próprios. A marca utiliza o símbolo complementar em espaço negativo.
+1. **Independência do AKG:** pacote `aks@0.3.3`, dependências e repositório próprios. A marca utiliza o símbolo complementar em espaço negativo.
 2. **Processamento local:** IFC externo usa Web Worker e `web-ifc 0.0.81` WASM. Projetos autorais iniciam no workspace e usam o formato JSON nativo. IFC2x3, IFC4 e IFC4.3 experimental seguem o pipeline existente.
 3. **Separação estrita de camadas:**
    - `aks/src/lib/geogen/importers/ifc/`: extração STEP/WASM, propriedades, unidades, perfis (`IfcProfileDef`), entidades `IfcStructural*` e montagem da cena 3D.
@@ -30,6 +30,14 @@ Projetos manuais e analíticos IFC usam o mesmo contrato. A cena analítica deri
 `sections/` é domínio puro TypeScript. Uma definição imutável alimenta propriedades, preview vetorial e geometria física prismática. O adaptador Three.js triangula os contornos da avaliação e cria instâncias unitárias agrupadas pela definição. `StructuralChangeSet` inclui as definições editadas e as referências afetadas. O IFC original usa a cena existente e a reprodução analítica usa uma camada derivada no mesmo viewport. [Section Engine](docs/SECTION_ENGINE.md)
 
 A V0.3.2 interpreta DXF ASCII em um worker local e normaliza os contornos antes de enviá-los à Section Engine. Um pipeline TypeScript isolado faz inventário, conversão OCS/WCS, tesselação, validação planar, reconstrução e classificação. O domínio recebe a definição somente após confirmação na biblioteca. [Pipeline DXF](docs/DXF_IMPORT_PIPELINE.md)
+
+### Materiais estruturais
+
+`StructuralMaterial` permanece no modelo canônico, com revisão e proveniência por campo. A engine em `structural/materials/` resolve constantes elásticas e deriva propriedades físicas de forma independente da UI. As propriedades de barra usam a Section Engine e o referencial da ocorrência. O cache `WeakMap` usa a identidade da definição imutável e a gravidade padrão. Uma revisão troca o objeto uma vez e os leitores reavaliam as barras vinculadas conforme necessário.
+
+Persistir cópias por barra tornaria ambíguas as revisões compartilhadas. Persistir resultados derivados exigiria invalidação e migração quando as fórmulas mudassem. O arquivo nativo conserva as entradas, os IDs e as evidências. O histórico existente trata as mudanças de definição e de associação na mesma transação.
+
+O extrator IFC normaliza unidades e estruturas STEP no worker. O adaptador estrutural resolve a associação efetiva, conserva a evidência dos tipos e das ocorrências e mantém as composições para inspeção. A camada de visualização usa a associação já resolvida, com coloração opcional para linhas e prismas derivados. [Material Engine](docs/MATERIAL_ENGINE.md) · [Interpretação IFC](docs/IFC_MATERIAL_INTERPRETATION.md)
 
 ## Decisões da V0.3.0
 

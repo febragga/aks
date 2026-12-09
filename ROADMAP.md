@@ -1,94 +1,155 @@
 # AKS — Roadmap (`Architecture, Knowledge & Structures`)
 
-- **Etapa atual:** `V0.3.2` — Custom Sections
+- **Etapa atual:** `V0.3.3` — Material Engine *(Phase C concluída: requer correções antes da aprovação)*
+- **Próxima etapa:** `V0.3.4` — Loads & Supports
 - **Responsável:** Fernando Braga
 - **Repositório independente:** `https://github.com/febragga/aks`
+- **Fonte estruturada sincronizada com o site:** [aks/src/lib/aks/roadmap.ts](aks/src/lib/aks/roadmap.ts) *(consistência verificada automaticamente por `aks/tests/roadmap.test.mjs`)*
+
+> A validação matemática acompanha cada etapa que introduz cálculo. A `V0.9.0` amplia a cobertura e a homologação independente. Nenhuma etapa utiliza datas de lançamento fictícias ou percentuais arbitrários.
 
 ---
 
-## V0.1.0 — Foundation & Structural Workspace (implementada)
+## 1. Foundation
+
+### V0.1.0 — Foundation & Structural Workspace *(implementada)*
 
 **Objetivo:** estabelecer a base independente do AKS derivada seletivamente do AKG, consolidar a identidade visual complementar em espaço negativo e entregar o Structural Workspace para modelos IFC.
 
-### Critérios de aceite
 - [x] Extração seletiva concluída: importação exclusivamente **IFC** (`IFC2x3`, `IFC4`, `IFC4.3` experimental), com remoção de GLB/glTF, 3DM, SKP, GeoGen, Assembly, Explode, Knolling, Catalog, CostGen, Fabrication Analytics, Walk, Presentation e UI de Clash Coordination.
 - [x] Infraestrutura core preservada: `web-ifc 0.0.81` Worker/WASM, IFC Knowledge Engine, Semantic Query Engine, núcleo matemático de proximidade/BVH (`clash/engine.ts`, `geometry-distance.ts`, `SpatialQuery`), cortes, precisão OSNAP, medições, cubo de orientação e i18n (`PT-BR`, `EN`, `FR`).
-- [x] Identidade complementar AKG & AKS concluída sem redesenhar o AKG: Proposta A (*Dual Complement*), Proposta B (*Triadic Structural Complement*, variações B1–B4), SVGs em `brand/` e `aks/public/brand/`, prancha digital e `AK_ECOSYSTEM_BRAND_IDENTITY.md`.
-- [x] Paleta institucional Vermelho Mineral (`#9E3B3E` claro / `#E5B2B3` escuro) derivada do eixo X do Cubo de Orientação do AKG, diferenciada de erros semânticos e calibrada WCAG AA/AAA.
-- [x] **Structural Information Explorer** operando sobre evidências declaradas (`LoadBearing`, materiais, perfis `IfcProfileDef`, quantitativos `Qto_*`, pavimento, proveniência).
-- [x] **Analytical Data Inventory** classificando modelos (`physical-only`, `partial-analytical`, `structured-analytical`, `unsupported-only`) sem declarar prontidão de cálculo (`solverReady: false`).
-- [x] **Geometry Diagnostics** exibindo schema, unidades SI, produtos/renderizados, falhas, GlobalIds e relações incompletas.
-- [x] Typecheck, lint, suíte de testes unitários, build padrão e verificação em navegador aprovados.
+- [x] Identidade complementar AKG & AKS concluída sem redesenhar o AKG: *Triadic Structural Complement* em `brand/` e `aks/public/brand/`, paleta institucional Vermelho Mineral (`#9E3B3E` claro / `#E5B2B3` escuro) diferenciada de erros semânticos.
+- [x] **Structural Information Explorer**, **Analytical Data Inventory** (`solverReady: false`) e **Geometry Diagnostics**.
+- Documentação: [Arquitetura](ARCHITECTURE.md) · [Auditoria V0.1.0](docs/STRUCTURAL_V010_AUDIT.md)
+
+### V0.2.0 — Unified Structural Analytical Core *(implementada)*
+
+- Modelo interno independente (`StructuralProject`, `schemaVersion: 1`, SI, Z-up) com identidade, nós, barras, topologia explícita, referenciais locais dextrógiros e proveniência.
+- Interpretação IFC pontual e linear com retenção de dados parciais, modelos analíticos distintos e vínculos físico–analíticos declarados.
+- Contratos de seções, materiais, superfícies, apoios, liberações e cargas; diagnósticos de integridade e persistência `*.aks.json`.
+- Vistas **Nós e barras** e **Modelo físico** compartilhando câmera e seleção em PT-BR, EN e FR.
+- Documentação: [Núcleo estrutural](docs/STRUCTURAL_CORE.md) · [Relatório técnico V0.2.0](docs/v02/TECHNICAL_REPORT.md)
 
 ---
 
-## V0.2.0 — Unified Structural Analytical Core
+## 2. Structural Authoring
 
-- Modelo interno independente com identidade, SI, nós, barras, topologia explícita, referenciais locais e proveniência.
-- Interpretação IFC pontual e linear com retenção de dados parciais, modelos analíticos distintos e vínculos físico–analíticos declarados.
-- Contratos de seções, materiais, superfícies, apoios, liberações e cargas.
-- Criação, edição e exclusão mínimas, diagnósticos de integridade e JSON versionado.
-- Vistas **Nós e barras** e **Modelo físico**, com Explorer, Inspector e idioma PT-BR, EN e FR.
-- Demonstrações sintéticas, regressão IFC, casos matemáticos e benchmarks descritos no [relatório da etapa](docs/v02/TECHNICAL_REPORT.md).
+### V0.3.0 — Structural Modeler *(implementada)*
 
-## V0.3.0 — Structural Modeler (implementada)
+- Arquitetura central de comandos tipados, transações atômicas com rollback, Undo/Redo reversível por `StructuralChangeSet` e índice espacial incremental (`IncrementalStructuralIndex`).
+- Planos de Construção (CPlane) predefinidos e customizados, grid estrutural alinhado, Structural OSNAP (rejeitando cruzamentos aparentes em projeção), política explícita de conectividade, restrições (`Ortho`, `Axis Lock`, `Plane Lock`, `Direction Lock`, `Polar Tracking`) e parser numérico sem `eval()`.
+- Criação interativa (`Node`, `Member`, `Polyline`), seleção avançada (Window/Crossing, filtros, incidentes, componente conexo), transformações (`Move`, `Copy`, `Rotate`, `Mirror`, `Array`), `Split Member`, `Merge Nodes`, `Delete` protegido, edição rastreada sobre IFC e Command Bar em PT-BR, EN e FR.
+- Documentação: [Structural Modeler](docs/STRUCTURAL_MODELER.md) · [Relatório técnico V0.3.0](docs/v03/TECHNICAL_REPORT.md)
 
-- Arquitetura central de comandos tipados, transações atômicas com rollback e Undo/Redo reversível por `StructuralChangeSet`.
-- Planos de Construção (CPlane) predefinidos e customizados, grid estrutural alinhado, Structural OSNAP (com rejeição de interseções 2D aparentes), política explícita de conectividade, restrições (`Ortho`, `Axis Lock`, `Plane Lock`, `Direction Lock`, `Polar Tracking`) e parser numérico sem `eval()`.
-- Criação interativa (`Node`, `Member`, `Polyline`), seleção avançada (filtros, Window vs Crossing, componente conexo, incidentes), engine compartilhada de transformações (`Move`, `Copy`, `Rotate`, `Mirror` dextrógiro, `Array` Linear/Retangular/Espacial/Polar), `Split Member`, `Merge Nodes` e `Delete` com guarda de dependências.
-- Edição de entidades derivadas de IFC com rastreio `modified-from-ifc` e restauração segura, grupos estruturais, renumeração sem mutação de IDs internos, geradores paramétricos complementares e Command Bar + Status Bar em PT-BR, EN e FR.
-- 87 testes automatizados, benchmarks em 100/1.000/10.000 entidades (índice espacial incremental ~608× mais rápido) e verificação Playwright + Axe WCAG 2.2 AA em builds normal e estático descritos no [relatório técnico V0.3.0](docs/v03/TECHNICAL_REPORT.md).
+### V0.3.1 — Section Engine *(implementada)*
 
-## V0.3.1 — Section Engine
+- Núcleo independente de 13 famílias paramétricas, validação de contornos e vazios, integração poligonal compensada, fórmulas analíticas, eixos principais e torção de Saint-Venant nas famílias verificadas.
+- Biblioteca de projeto, catálogo inicial IPE, biblioteca pessoal local, editor vetorial 2D, atribuição múltipla, edição compartilhada, rotação por ocorrência, extrusão prismática instanciada e interpretação de `IfcProfileDef`.
+- Documentação: [Section Engine](docs/SECTION_ENGINE.md) · [Relatório técnico V0.3.1](docs/v031/TECHNICAL_REPORT.md)
 
-- Núcleo independente de perfis paramétricos, validação de contornos e vazios, propriedades geométricas com método individual, biblioteca e editor local.
-- Atribuição e orientação por ocorrência, edição compartilhada, Undo/Redo, extrusão instanciada e inspeção de perfis IFC compatíveis.
-- Catálogo inicial IPE e biblioteca pessoal paramétrica. Limites de interpretação IFC, propriedades indisponíveis e critérios verificados estão no [relatório técnico](docs/v031/TECHNICAL_REPORT.md) e na [Section Engine](docs/SECTION_ENGINE.md).
+### V0.3.2 — Custom Sections *(implementada)*
 
-## V0.3.2 — Custom Sections
+- Importação local DXF ASCII em Web Worker (`LINE`, `LWPOLYLINE`, `POLYLINE` 2D, `ARC`, `CIRCLE`, `bulge`), confirmação explícita de unidades, normalização OCS/WCS, reconstrução topológica de contornos/vazios e reparo opt-in de gaps.
+- Revisão independente Phase C concluída com correções `REV-01`–`REV-07`, `130/130` testes, `5/5` corpus IFC independente e validação Playwright + Axe em builds normal e estático.
+- Documentação: [Custom Section Engine](docs/CUSTOM_SECTION_ENGINE.md) · [Relatório técnico V0.3.2](docs/v032/TECHNICAL_REPORT.md) · [Revisão V0.3.2](docs/v032/V032_REVIEW.md)
 
-- Importação DXF ASCII, unidades explícitas, normalização de planos, contornos, vazios e revisão de gaps.
-- Assistente local com inspeção de camadas e entidades, propriedades da Section Engine, biblioteca pessoal, seções atribuíveis e geometria física.
-- Compatibilidade, limites, demonstrações e evidências em [Custom Section Engine](docs/CUSTOM_SECTION_ENGINE.md) e [relatório V0.3.2](docs/v032/TECHNICAL_REPORT.md).
+### V0.3.3 — Material Engine *(Phase C: requer correções)*
 
-## V0.3.3 — Material Engine
+- Domínio independente de materiais estruturais: categorias iniciais (concreto, aço estrutural, aço de armadura, madeira, alumínio, alvenaria, genéricos e personalizados), propriedades elásticas isotrópicas ($E, G, \nu, K$), massa/peso específico, dilatação térmica, resistências, classe estrutural, modelo constitutivo e proveniência por propriedade.
+- Extração IFC (`IFC2x3`, `IFC4`, `IFC4.3` experimental), Material Library, gráfico elástico e visualização por material em barras e prismas derivados.
+- Revisão independente Phase C concluída com parecer **`Requires corrections`** (`REV-M01`–`REV-M09`); correções pendentes de aplicação antes da aprovação definitiva.
+- Extensibilidade planejada para ortotropia, anisotropia, não linearidade e efeitos diferidos sem declarar suporte de solver antes de implementação validada.
+- Documentação: [Auditoria V0.3.3](docs/v033/V033_AUDIT.md) · [Relatório técnico](docs/v033/TECHNICAL_REPORT.md) · [Revisão Phase C](docs/v033/V033_REVIEW.md) · [Fix List](docs/v033/V033_FIX_LIST.md)
 
-Bibliotecas, constituição, propriedades elásticas, resistências, densidade, materiais personalizados e atribuição.
+### V0.3.4 — Loads & Supports *(planejada)*
 
-## V0.3.4 — Loads & Supports
+- Apoios com seis graus de liberdade (fixo, livre, mola), liberações em extremidades de barras, cargas pontuais, distribuídas, momentos, variações térmicas, peso próprio derivado (exigindo $\rho$ e $A$ válidos), casos e combinações.
+- Documentação preliminar: [Arquitetura V0.3.4](docs/v034/V034_PRELIMINARY_ARCHITECTURE.md) · [Contrato de cargas](docs/v034/V034_LOADS_DATA_CONTRACT_DRAFT.md) · [Matriz de dependências](docs/v034/V034_DEPENDENCY_MATRIX.md)
 
-Apoios, graus de liberdade, liberações, cargas pontuais e distribuídas, momentos, casos e combinações.
+### V0.3.5 — Dual View System *(planejada)*
 
-## V0.3.5 — Dual View System
+- Integração completa entre Modelo Físico e Modelo Analítico, estilos por seção e por material, seleção sincronizada, sobreposição coordenada, inspeção simultânea e atualização incremental de buffers WebGL.
 
-Integração completa de vistas, geometria de seções, estilos, seleção sincronizada, visualização simultânea e inspeção.
+---
 
-## V0.4.0 — Structural Validation Engine
+## 3. Structural Analysis
 
-Conectividade, componentes isolados, duplicatas, integridade de propriedades, investigação de estabilidade e mecanismos.
+### V0.4.0 — Structural Validation Engine *(planejada)*
 
-## V0.5.0 — Structural Solver
+- Conectividade, componentes isolados, barras duplicadas, completude de seções, materiais e apoios, consistência elástica, investigação de estabilidade cinemática e mecanismos com bloqueio explícito pré-solver.
+- Documentação: [Diagnósticos estruturais](docs/STRUCTURAL_DIAGNOSTICS.md)
 
-Avaliar engines, validar o contrato e integrar análise elástica linear 3D inicial de reticulados. [Estratégias de integração](docs/AKS_SOLVER_ARCHITECTURE.md).
+### V0.5.0 — Structural Solver *(planejada)*
 
-## V0.6.0 — Structural Results
+- Avaliação de arquitetura (WASM local, API Python/PyNite ou híbrida), validação do contrato `SolverInput`/`SolverOutput` e integração inicial de análise elástica linear 3D de reticulados.
+- Documentação: [Arquitetura do Solver](docs/AKS_SOLVER_ARCHITECTURE.md)
 
-Reações, deslocamentos, esforços normais, cortantes, momentos fletores, torção, deformada e diagramas interativos.
+### V0.6.0 — Structural Results *(planejada)*
 
-## V0.7.0 — Surface & FEM Analysis
+- Reações de apoio, deslocamentos nodais, deformada escalada, esforços normais ($N$), cortantes ($V_y, V_z$), momentos fletores ($M_y, M_z$), torção ($T$), diagramas interativos e verificação de equilíbrio global.
 
-Discretização e modelagem de placas, cascas e outros elementos de superfície.
+### V0.7.0 — Surface & FEM Analysis *(planejada)*
 
-## V0.8.0 — Structural Interoperability
+- Discretização por elementos finitos, modelagem e análise de placas, cascas, paredes estruturais e outros elementos de superfície, preparando suporte a materiais ortotrópicos.
 
-Exportações, relatórios, intercâmbio analítico e integrações externas.
+---
 
-## V0.9.0 — Validation & Benchmarking
+## 4. Multidisciplinary Coordination
 
-Homologação ampliada com soluções analíticas, bibliografia, casos reproduzíveis e solvers independentes.
+> **Dependências arquiteturais registradas (não implementadas na V0.3.3):** as etapas `V0.7.1`–`V0.7.4` reutilizarão o núcleo geométrico BVH/distâncias já preservado em `aks/src/lib/akg/clash/`, o contrato `StructuralProject` (seções, materiais, resultados e malhas FEM de `V0.3.1`–`V0.7.0`) e o rastreio semântico IFC (`IfcOpeningElement`, `IfcRelVoidsElement`, `GlobalId`).
 
-## V1.0.0 — Structural Analysis
+### V0.7.1 — MEP Federation & Clash Coordination *(planejada)*
 
-Primeira versão estável, com escopo computacional validado, resultados reproduzíveis e limitações documentadas.
+- Federação IFC multidisciplinar (estrutura + instalações MEP).
+- Coordenadas compartilhadas e validação de alinhamento entre disciplinas.
+- Hard Clash e Soft Clash.
+- Clearance Analysis.
+- Reconhecimento de aberturas existentes (`IfcOpeningElement` / `IfcRelVoidsElement`).
+- Revisões e agrupamento de interferências.
+- Referência de núcleo preservado: [Clash Detection Engine](docs/CLASH_DETECTION_ENGINE.md)
 
-A validação matemática acompanha cada etapa que introduz cálculo. A V0.9.0 amplia a cobertura e a homologação.
+### V0.7.2 — Structural Openings Engine *(planejada)*
+
+- Propostas paramétricas de aberturas.
+- Furos circulares e retangulares.
+- Passagens em vigas, lajes e paredes.
+- Luvas, shafts e agrupamento de passagens próximas.
+- Operações booleanas não destrutivas sobre a geometria derivada.
+- Histórico transacional e associação semântica entre elementos MEP, aberturas e elementos estruturais.
+
+### V0.7.3 — Opening Analysis & Structural Verification *(planejada)*
+
+- Verificação estrutural e normativa aplicável.
+- Propriedades locais de seções reduzidas na região da abertura.
+- Interferência com armaduras e protensão.
+- Análise localizada por FEM quando aplicável.
+- Comparação quantitativa de resultados antes e depois das aberturas.
+- Fluxo de revisão e aprovação explícita por responsável técnico.
+
+### V0.7.4 — Intelligent MEP Resolution *(planejada)*
+
+- Otimização multiobjetivo.
+- Propostas alternativas de aberturas.
+- Sugestões de desvio de instalações.
+- Revisão assistida de soluções estruturais.
+- Indicação de necessidade de reforços.
+- Comparação estruturada de alternativas.
+
+---
+
+## 5. Interoperability & Release
+
+### V0.8.0 — Structural Interoperability *(planejada)*
+
+- Exportações e intercâmbio analítico estruturado com integrações externas.
+- Intercâmbio de solicitações e aberturas IFC (`IfcOpeningElement` / `VoidingFeature`).
+- BCF Issues para rastreamento de interferências e decisões de coordenação.
+- Relatórios de coordenação e engenharia com rastreabilidade ponta a ponta.
+
+### V0.9.0 — Validation & Benchmarking *(planejada)*
+
+- Homologação ampliada com soluções analíticas fechadas, bibliografia técnica, casos reproduzíveis, solvers independentes e verificação em dispositivos físicos.
+
+### V1.0.0 — Structural Analysis *(planejada)*
+
+- Primeira versão estável, com escopo computacional validado, resultados reproduzíveis, interoperabilidade consolidada e limitações documentadas.

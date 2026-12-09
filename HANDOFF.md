@@ -1,8 +1,33 @@
 # HANDOFF — AKS (`Architecture, Knowledge & Structures`)
 
-- **Estado atual** `V0.3.2 — Custom Sections`, pacote `aks@0.3.2`.
-- **Workspace** `C:/Site-AKS`, consolidado em `main` (incluindo V0.3.1 — Section Engine, V0.3.2 — Custom Sections e correções pós-revisão Phase C `REV-01`–`REV-07`).
-- **Relatórios técnicos e revisão** [V0.2.0](docs/v02/TECHNICAL_REPORT.md) · [V0.3.0](docs/v03/TECHNICAL_REPORT.md) · [V0.3.1](docs/v031/TECHNICAL_REPORT.md) · [V0.3.2](docs/v032/TECHNICAL_REPORT.md) · [Revisão Phase C](docs/v032/V032_REVIEW.md) · [Verificação matemática](docs/v032/V032_MATHEMATICAL_VERIFICATION.md)
+- **Estado atual** `V0.3.3 — Material Engine` (pacote `aks@0.3.3`) — **Phase C concluída com parecer `Requires corrections`** (2 achados `High`, 5 `Medium`, 2 `Low`; ver [`V033_FIX_LIST.md`](docs/v033/V033_FIX_LIST.md)).
+- **Workspace** `C:/Site-AKS`, branch `feat/material-engine` sobre `d7b4826b8642d43c427d45fc22336dc5e868b271`.
+- **Relatórios técnicos e revisão** [V0.2.0](docs/v02/TECHNICAL_REPORT.md) · [V0.3.0](docs/v03/TECHNICAL_REPORT.md) · [V0.3.1](docs/v031/TECHNICAL_REPORT.md) · [V0.3.2](docs/v032/TECHNICAL_REPORT.md) · [Phase C V0.3.2](docs/v032/V032_REVIEW.md) · [V0.3.3](docs/v033/TECHNICAL_REPORT.md) · [Phase C V0.3.3](docs/v033/V033_REVIEW.md) · [Fix List V0.3.3](docs/v033/V033_FIX_LIST.md)
+
+## O que mudou na V0.3.3 — Phase C (Gemini — Auditoria Independente & Preparação V0.3.4)
+
+- **Reprodução independente da baseline Phase B:** `npm run lint` (0 erros), `npm run typecheck` (0 erros), `npm test` (`146/146`, 0 falhas), `npm run test:ifc-reference` (`5/5` amostras buildingSMART com oráculo IfcOpenShell 0.8.5), builds normal e estático (`GEOGEN_STATIC_EXPORT=1`) e todas as suítes Playwright + Axe (`test:materials:browser`, `test:roadmap:browser`, `test:aks`, `test:sections:browser`, `test:custom-sections:browser`, mais testes estáticos de materiais e roadmap) passaram com `0` erros de console/página e `0` violações Axe.
+- **Auditoria matemática, corpus IFC de 13 casos e benchmarks:** Produzidos [V033_REVIEW.md](docs/v033/V033_REVIEW.md), [V033_MATHEMATICAL_VERIFICATION.md](docs/v033/V033_MATHEMATICAL_VERIFICATION.md) (oráculos independentes + 13 cenários STEP IFC2x3/IFC4/IFC4X3_ADD2) e [V033_FIX_LIST.md](docs/v033/V033_FIX_LIST.md) (com plano verificado de expansão do catálogo brasileiro/internacional).
+- **Parecer Phase C: `Requires corrections` (V0.3.3 mantida em `pending-review`, não aprovada):**
+  - `REV-M01` (**High**): `evaluateMemberStiffness` (`member.ts:5-14`) ignora `section.placement?.rotationRad` (perfis IFC rotacionados via `IfcParameterizedProfileDef.Position`), trocando silenciosamente $EI_y \leftrightarrow EI_z$ em divergência com a extrusão 3D.
+  - `REV-M02` (**High**): `interpretIfcMaterial` (`ifc-material.ts:71-85`) bloqueia 100% dos materiais IFC2x3 com `IfcMechanicalMaterialProperties` (pois IFC2x3 não tem `IfcMaterial.Category`) e categorias descritivas/localizadas IFC4 (`"Structural Steel"`, `"Concreto"`, etc.) como `constitutiveModel: "unspecified"` / `analysis.ePa = undefined`.
+  - `REV-M03`–`REV-M07` (**Medium**): `material.appearance.colorHex` ignorado na viewport (`physical-sections-layer.ts:30-35`); ruído numérico `EIyz = -3,64e-9 N·m²` exibido em perfil `I` simétrico; rebuild integral de buffers WebGL de prismas em edições apenas de material/cor (`viewport.tsx:862-869`); pares `(E, K)` e `(K, ν)` ausentes + status `"incomplete"` em aviso de inconsistência (`0,5% < δ ≤ 5%`); catálogo limitado a 3 materiais (zero normas brasileiras) e melhorias de UX no editor e gráfico linear.
+- **Preparação arquitetônica preliminar da V0.3.4 — Loads & Supports:** Criados [V034_PRELIMINARY_ARCHITECTURE.md](docs/v034/V034_PRELIMINARY_ARCHITECTURE.md), [V034_LOADS_DATA_CONTRACT_DRAFT.md](docs/v034/V034_LOADS_DATA_CONTRACT_DRAFT.md) e [V034_DEPENDENCY_MATRIX.md](docs/v034/V034_DEPENDENCY_MATRIX.md) (nenhum código de produção da V0.3.4 implementado).
+- **Próximo passo:** Codex aplicar [`docs/v033/V033_FIX_LIST.md`](docs/v033/V033_FIX_LIST.md) (`FIX-M01`–`FIX-M07`) e revalidar para aprovar a `V0.3.3` antes de iniciar a `V0.3.4`.
+
+## O que mudou na V0.3.3 — Phase B
+
+- A Material Engine avalia elasticidade isotrópica e calcula propriedades de barras prismáticas com as seções existentes. Materiais têm definições compartilhadas, revisão, histórico e evidência IFC. O arquivo de projeto permanece no schema 1, e a biblioteca portátil tem formato próprio.
+- IFC2x3 e IFC4 preservam unidade e valor de origem, associações e composições. IFC4.3 permanece experimental. A biblioteca em PT-BR, EN e FR inclui editor, comparação, gráfico elástico, atribuição múltipla e persistência local. A vista por material cobre linhas analíticas e prismas derivados.
+- O oráculo sintético correto de rigidez axial é `4e9 N`. O benchmark cobre 100, 1.000 e 10.000 membros. [Matemática](docs/v033/V033_MATHEMATICAL_VERIFICATION.md) · [Benchmark](docs/MATERIAL_BENCHMARKS.md)
+- Lint, TypeScript, 146 testes unitários, builds normal e estático e cinco referências IFC passaram. A verificação em navegador cobriu AKS, núcleo estrutural, modelador, seções, DXF, materiais e Roadmap. [Comandos e resultados](docs/v033/TECHNICAL_REPORT.md#verificações)
+- A Phase C deve revisar limites numéricos, casos IFC e comportamento em tablet físico. A V0.3.4 pode consumir massa e peso de barra para gerar cargas explícitas, com uma política de gravidade, offsets e identidade de cargas. [Handoff](docs/v033/V033_GEMINI_REVIEW_HANDOFF.md)
+
+## O que mudou na V0.3.3 — Phase A (Gemini)
+
+- **Auditoria, pesquisa e especificação completa (9 documentos em `docs/v033/`):** `V033_AUDIT.md`, `V033_RESEARCH.md`, `V033_IMPLEMENTATION_PLAN.md`, `V033_MATERIAL_DATA_CONTRACT.md`, `V033_MATHEMATICAL_SPECIFICATION.md`, `V033_IFC_COMPATIBILITY_MATRIX.md`, `V033_UI_SPECIFICATION.md`, `V033_ACCEPTANCE_TESTS.md` e `V033_CODEX_HANDOFF.md`. Núcleo matemático da Material Engine não foi implementado nesta fase (responsabilidade do Codex na Phase B).
+- **Roadmap oficial atualizada e Roadmap UI no site:** [ROADMAP.md](ROADMAP.md) e [aks/src/lib/aks/roadmap.ts](aks/src/lib/aks/roadmap.ts) unificados com verificação automática 1:1 ([aks/tests/roadmap.test.mjs](aks/tests/roadmap.test.mjs)), incorporando as 5 macrofases e 19 etapas (incluindo `V0.7.1`–`V0.7.4` coordenação MEP/aberturas e `V0.8.0` intercâmbio IFC/BCF). Modal nativo `<dialog>` acessível (`RoadmapDialog`) acionado pela navegação e por acesso direto `/#roadmap`, traduzido em PT-BR/EN/FR, temas claro/escuro e responsivo.
+- A especificação original da Phase A permanece em [V033_CODEX_HANDOFF.md](docs/v033/V033_CODEX_HANDOFF.md).
 
 ## O que mudou na V0.3.2
 

@@ -1,0 +1,572 @@
+{
+  "node": "v22.14.0",
+  "platform": "win32",
+  "cpu": "Intel(R) Core(TM) 7 240H",
+  "availableParallelism": 16,
+  "series": [
+    {
+      "count": 100,
+      "definitions": 1,
+      "median": {
+        "coldMs": 0.03,
+        "cachedLookupMs": 0.004,
+        "memberPropertiesMs": 0.162,
+        "assignMs": 0.214,
+        "editSharedMs": 0.364,
+        "serializeMs": 0.614,
+        "deserializeMs": 0.487,
+        "serializedBytes": 45846,
+        "heapDeltaMiB": 1.492
+      },
+      "passes": [
+        {
+          "coldMs": 0.372,
+          "cachedLookupMs": 0.065,
+          "memberPropertiesMs": 1.993,
+          "assignMs": 5.173,
+          "editSharedMs": 0.601,
+          "serializeMs": 1.786,
+          "deserializeMs": 0.942,
+          "serializedBytes": 45846,
+          "heapDeltaMiB": 1.315
+        },
+        {
+          "coldMs": 0.29,
+          "cachedLookupMs": 0.006,
+          "memberPropertiesMs": 0.225,
+          "assignMs": 0.219,
+          "editSharedMs": 0.732,
+          "serializeMs": 0.5,
+          "deserializeMs": 0.32,
+          "serializedBytes": 45846,
+          "heapDeltaMiB": 1.492
+        },
+        {
+          "coldMs": 0.032,
+          "cachedLookupMs": 0.004,
+          "memberPropertiesMs": 0.143,
+          "assignMs": 0.214,
+          "editSharedMs": 0.364,
+          "serializeMs": 0.695,
+          "deserializeMs": 0.537,
+          "serializedBytes": 45846,
+          "heapDeltaMiB": 1.956
+        },
+        {
+          "coldMs": 0.03,
+          "cachedLookupMs": 0.004,
+          "memberPropertiesMs": 0.162,
+          "assignMs": 0.157,
+          "editSharedMs": 0.412,
+          "serializeMs": 0.475,
+          "deserializeMs": 0.338,
+          "serializedBytes": 45846,
+          "heapDeltaMiB": 1.461
+        },
+        {
+          "coldMs": 0.027,
+          "cachedLookupMs": 0.004,
+          "memberPropertiesMs": 0.162,
+          "assignMs": 0.349,
+          "editSharedMs": 0.346,
+          "serializeMs": 0.728,
+          "deserializeMs": 0.515,
+          "serializedBytes": 45846,
+          "heapDeltaMiB": 1.984
+        },
+        {
+          "coldMs": 0.027,
+          "cachedLookupMs": 0.004,
+          "memberPropertiesMs": 0.173,
+          "assignMs": 0.158,
+          "editSharedMs": 0.344,
+          "serializeMs": 0.399,
+          "deserializeMs": 0.284,
+          "serializedBytes": 45846,
+          "heapDeltaMiB": 1.46
+        },
+        {
+          "coldMs": 0.021,
+          "cachedLookupMs": 0.004,
+          "memberPropertiesMs": 0.154,
+          "assignMs": 0.118,
+          "editSharedMs": 0.266,
+          "serializeMs": 0.614,
+          "deserializeMs": 0.487,
+          "serializedBytes": 45846,
+          "heapDeltaMiB": 1.943
+        }
+      ]
+    },
+    {
+      "count": 100,
+      "definitions": 50,
+      "median": {
+        "coldMs": 0.169,
+        "cachedLookupMs": 0.004,
+        "memberPropertiesMs": 0.175,
+        "assignMs": 0.132,
+        "editSharedMs": 0.291,
+        "serializeMs": 0.768,
+        "deserializeMs": 0.411,
+        "serializedBytes": 68720,
+        "heapDeltaMiB": 2.078
+      },
+      "passes": [
+        {
+          "coldMs": 0.199,
+          "cachedLookupMs": 0.005,
+          "memberPropertiesMs": 0.308,
+          "assignMs": 0.288,
+          "editSharedMs": 0.323,
+          "serializeMs": 0.828,
+          "deserializeMs": 0.449,
+          "serializedBytes": 68720,
+          "heapDeltaMiB": 2.5
+        },
+        {
+          "coldMs": 0.167,
+          "cachedLookupMs": 0.004,
+          "memberPropertiesMs": 0.175,
+          "assignMs": 0.126,
+          "editSharedMs": 0.291,
+          "serializeMs": 1.147,
+          "deserializeMs": 0.501,
+          "serializedBytes": 68720,
+          "heapDeltaMiB": 2.527
+        },
+        {
+          "coldMs": 0.172,
+          "cachedLookupMs": 0.005,
+          "memberPropertiesMs": 0.156,
+          "assignMs": 0.913,
+          "editSharedMs": 0.322,
+          "serializeMs": 0.596,
+          "deserializeMs": 0.4,
+          "serializedBytes": 68720,
+          "heapDeltaMiB": 2.269
+        },
+        {
+          "coldMs": 0.169,
+          "cachedLookupMs": 0.005,
+          "memberPropertiesMs": 0.173,
+          "assignMs": 0.132,
+          "editSharedMs": 0.249,
+          "serializeMs": 0.531,
+          "deserializeMs": 0.431,
+          "serializedBytes": 68720,
+          "heapDeltaMiB": 2.074
+        },
+        {
+          "coldMs": 0.165,
+          "cachedLookupMs": 0.004,
+          "memberPropertiesMs": 0.175,
+          "assignMs": 0.122,
+          "editSharedMs": 0.328,
+          "serializeMs": 0.739,
+          "deserializeMs": 0.371,
+          "serializedBytes": 68720,
+          "heapDeltaMiB": 2.078
+        },
+        {
+          "coldMs": 0.166,
+          "cachedLookupMs": 0.004,
+          "memberPropertiesMs": 0.175,
+          "assignMs": 0.111,
+          "editSharedMs": 0.23,
+          "serializeMs": 0.786,
+          "deserializeMs": 0.381,
+          "serializedBytes": 68720,
+          "heapDeltaMiB": 2.053
+        },
+        {
+          "coldMs": 0.17,
+          "cachedLookupMs": 0.004,
+          "memberPropertiesMs": 0.181,
+          "assignMs": 0.143,
+          "editSharedMs": 0.261,
+          "serializeMs": 0.768,
+          "deserializeMs": 0.411,
+          "serializedBytes": 68720,
+          "heapDeltaMiB": 2.069
+        }
+      ]
+    },
+    {
+      "count": 1000,
+      "definitions": 1,
+      "median": {
+        "coldMs": 0.032,
+        "cachedLookupMs": 0.048,
+        "memberPropertiesMs": 0.49,
+        "assignMs": 0.891,
+        "editSharedMs": 1.792,
+        "serializeMs": 3.435,
+        "deserializeMs": 2.464,
+        "serializedBytes": 440047,
+        "heapDeltaMiB": 11.317
+      },
+      "passes": [
+        {
+          "coldMs": 0.027,
+          "cachedLookupMs": 0.047,
+          "memberPropertiesMs": 1.969,
+          "assignMs": 2.369,
+          "editSharedMs": 2.783,
+          "serializeMs": 4.174,
+          "deserializeMs": 2.058,
+          "serializedBytes": 440047,
+          "heapDeltaMiB": 6.921
+        },
+        {
+          "coldMs": 0.029,
+          "cachedLookupMs": 0.048,
+          "memberPropertiesMs": 1.359,
+          "assignMs": 0.989,
+          "editSharedMs": 1.926,
+          "serializeMs": 3.83,
+          "deserializeMs": 3.501,
+          "serializedBytes": 440047,
+          "heapDeltaMiB": 4.898
+        },
+        {
+          "coldMs": 0.036,
+          "cachedLookupMs": 0.049,
+          "memberPropertiesMs": 0.659,
+          "assignMs": 1.231,
+          "editSharedMs": 1.254,
+          "serializeMs": 3.266,
+          "deserializeMs": 3.045,
+          "serializedBytes": 440047,
+          "heapDeltaMiB": 4.835
+        },
+        {
+          "coldMs": 0.041,
+          "cachedLookupMs": 0.068,
+          "memberPropertiesMs": 0.395,
+          "assignMs": 0.805,
+          "editSharedMs": 1.801,
+          "serializeMs": 3.401,
+          "deserializeMs": 2.59,
+          "serializedBytes": 440047,
+          "heapDeltaMiB": 11.333
+        },
+        {
+          "coldMs": 0.031,
+          "cachedLookupMs": 0.049,
+          "memberPropertiesMs": 0.422,
+          "assignMs": 0.767,
+          "editSharedMs": 1.412,
+          "serializeMs": 3.737,
+          "deserializeMs": 2.464,
+          "serializedBytes": 440047,
+          "heapDeltaMiB": 11.344
+        },
+        {
+          "coldMs": 0.034,
+          "cachedLookupMs": 0.02,
+          "memberPropertiesMs": 0.49,
+          "assignMs": 0.891,
+          "editSharedMs": 1.792,
+          "serializeMs": 3.435,
+          "deserializeMs": 2.095,
+          "serializedBytes": 440047,
+          "heapDeltaMiB": 11.317
+        },
+        {
+          "coldMs": 0.032,
+          "cachedLookupMs": 0.019,
+          "memberPropertiesMs": 0.365,
+          "assignMs": 0.734,
+          "editSharedMs": 1.095,
+          "serializeMs": 3.36,
+          "deserializeMs": 2.191,
+          "serializedBytes": 440047,
+          "heapDeltaMiB": 11.317
+        }
+      ]
+    },
+    {
+      "count": 1000,
+      "definitions": 50,
+      "median": {
+        "coldMs": 0.172,
+        "cachedLookupMs": 0.04,
+        "memberPropertiesMs": 0.431,
+        "assignMs": 0.775,
+        "editSharedMs": 1.36,
+        "serializeMs": 3.433,
+        "deserializeMs": 2.433,
+        "serializedBytes": 462921,
+        "heapDeltaMiB": 12.483
+      },
+      "passes": [
+        {
+          "coldMs": 0.194,
+          "cachedLookupMs": 0.04,
+          "memberPropertiesMs": 1.09,
+          "assignMs": 1.128,
+          "editSharedMs": 1.36,
+          "serializeMs": 3.433,
+          "deserializeMs": 2.587,
+          "serializedBytes": 462921,
+          "heapDeltaMiB": 14.286
+        },
+        {
+          "coldMs": 0.214,
+          "cachedLookupMs": 0.055,
+          "memberPropertiesMs": 0.431,
+          "assignMs": 0.75,
+          "editSharedMs": 1.288,
+          "serializeMs": 3.31,
+          "deserializeMs": 2.521,
+          "serializedBytes": 462921,
+          "heapDeltaMiB": 12.616
+        },
+        {
+          "coldMs": 0.16,
+          "cachedLookupMs": 0.053,
+          "memberPropertiesMs": 0.421,
+          "assignMs": 0.775,
+          "editSharedMs": 1.723,
+          "serializeMs": 3.425,
+          "deserializeMs": 2.168,
+          "serializedBytes": 462921,
+          "heapDeltaMiB": 12.48
+        },
+        {
+          "coldMs": 0.165,
+          "cachedLookupMs": 0.062,
+          "memberPropertiesMs": 0.44,
+          "assignMs": 0.847,
+          "editSharedMs": 1.268,
+          "serializeMs": 3.498,
+          "deserializeMs": 2.484,
+          "serializedBytes": 462921,
+          "heapDeltaMiB": 12.478
+        },
+        {
+          "coldMs": 0.233,
+          "cachedLookupMs": 0.035,
+          "memberPropertiesMs": 0.441,
+          "assignMs": 0.779,
+          "editSharedMs": 1.902,
+          "serializeMs": 3.532,
+          "deserializeMs": 2.231,
+          "serializedBytes": 462921,
+          "heapDeltaMiB": 12.483
+        },
+        {
+          "coldMs": 0.162,
+          "cachedLookupMs": 0.022,
+          "memberPropertiesMs": 0.413,
+          "assignMs": 0.77,
+          "editSharedMs": 1.094,
+          "serializeMs": 3.377,
+          "deserializeMs": 2.433,
+          "serializedBytes": 462921,
+          "heapDeltaMiB": 12.59
+        },
+        {
+          "coldMs": 0.172,
+          "cachedLookupMs": 0.023,
+          "memberPropertiesMs": 0.396,
+          "assignMs": 0.717,
+          "editSharedMs": 1.733,
+          "serializeMs": 3.662,
+          "deserializeMs": 2.284,
+          "serializedBytes": 462921,
+          "heapDeltaMiB": 12.465
+        }
+      ]
+    },
+    {
+      "count": 10000,
+      "definitions": 1,
+      "median": {
+        "coldMs": 0.04,
+        "cachedLookupMs": 0.218,
+        "memberPropertiesMs": 5.34,
+        "assignMs": 9.825,
+        "editSharedMs": 13.039,
+        "serializeMs": 30.266,
+        "deserializeMs": 21.844,
+        "serializedBytes": 4400048,
+        "heapDeltaMiB": 48.346
+      },
+      "passes": [
+        {
+          "coldMs": 0.036,
+          "cachedLookupMs": 0.215,
+          "memberPropertiesMs": 9.803,
+          "assignMs": 12.031,
+          "editSharedMs": 17.16,
+          "serializeMs": 32.497,
+          "deserializeMs": 22.534,
+          "serializedBytes": 4400048,
+          "heapDeltaMiB": 58.45
+        },
+        {
+          "coldMs": 0.041,
+          "cachedLookupMs": 0.213,
+          "memberPropertiesMs": 5.025,
+          "assignMs": 9.542,
+          "editSharedMs": 13.039,
+          "serializeMs": 32,
+          "deserializeMs": 21.844,
+          "serializedBytes": 4400048,
+          "heapDeltaMiB": 48.382
+        },
+        {
+          "coldMs": 0.039,
+          "cachedLookupMs": 0.218,
+          "memberPropertiesMs": 5.34,
+          "assignMs": 9.952,
+          "editSharedMs": 12.862,
+          "serializeMs": 30.266,
+          "deserializeMs": 21.895,
+          "serializedBytes": 4400048,
+          "heapDeltaMiB": 48.344
+        },
+        {
+          "coldMs": 0.041,
+          "cachedLookupMs": 0.211,
+          "memberPropertiesMs": 5.248,
+          "assignMs": 9.59,
+          "editSharedMs": 18.457,
+          "serializeMs": 29.835,
+          "deserializeMs": 21.013,
+          "serializedBytes": 4400048,
+          "heapDeltaMiB": 48.345
+        },
+        {
+          "coldMs": 0.039,
+          "cachedLookupMs": 0.246,
+          "memberPropertiesMs": 5.319,
+          "assignMs": 9.531,
+          "editSharedMs": 12.422,
+          "serializeMs": 29.886,
+          "deserializeMs": 21.818,
+          "serializedBytes": 4400048,
+          "heapDeltaMiB": 48.344
+        },
+        {
+          "coldMs": 0.044,
+          "cachedLookupMs": 0.222,
+          "memberPropertiesMs": 5.841,
+          "assignMs": 9.825,
+          "editSharedMs": 20.241,
+          "serializeMs": 30.061,
+          "deserializeMs": 21.663,
+          "serializedBytes": 4400048,
+          "heapDeltaMiB": 48.362
+        },
+        {
+          "coldMs": 0.04,
+          "cachedLookupMs": 0.226,
+          "memberPropertiesMs": 5.628,
+          "assignMs": 10.13,
+          "editSharedMs": 12.677,
+          "serializeMs": 30.913,
+          "deserializeMs": 22.54,
+          "serializedBytes": 4400048,
+          "heapDeltaMiB": 48.346
+        }
+      ]
+    },
+    {
+      "count": 10000,
+      "definitions": 50,
+      "median": {
+        "coldMs": 0.189,
+        "cachedLookupMs": 0.239,
+        "memberPropertiesMs": 5.349,
+        "assignMs": 9.521,
+        "editSharedMs": 15.492,
+        "serializeMs": 32.218,
+        "deserializeMs": 21.762,
+        "serializedBytes": 4422922,
+        "heapDeltaMiB": 48.376
+      },
+      "passes": [
+        {
+          "coldMs": 0.198,
+          "cachedLookupMs": 0.245,
+          "memberPropertiesMs": 11.403,
+          "assignMs": 11.212,
+          "editSharedMs": 15.492,
+          "serializeMs": 30.984,
+          "deserializeMs": 22.157,
+          "serializedBytes": 4422922,
+          "heapDeltaMiB": 57.188
+        },
+        {
+          "coldMs": 0.199,
+          "cachedLookupMs": 0.284,
+          "memberPropertiesMs": 5.676,
+          "assignMs": 9.188,
+          "editSharedMs": 11.897,
+          "serializeMs": 32.49,
+          "deserializeMs": 21.473,
+          "serializedBytes": 4422922,
+          "heapDeltaMiB": 48.376
+        },
+        {
+          "coldMs": 0.162,
+          "cachedLookupMs": 0.23,
+          "memberPropertiesMs": 5.576,
+          "assignMs": 9.64,
+          "editSharedMs": 20.917,
+          "serializeMs": 30.181,
+          "deserializeMs": 21.317,
+          "serializedBytes": 4422922,
+          "heapDeltaMiB": 48.592
+        },
+        {
+          "coldMs": 0.167,
+          "cachedLookupMs": 0.239,
+          "memberPropertiesMs": 4.931,
+          "assignMs": 9.068,
+          "editSharedMs": 11.935,
+          "serializeMs": 32.299,
+          "deserializeMs": 22.199,
+          "serializedBytes": 4422922,
+          "heapDeltaMiB": 48.376
+        },
+        {
+          "coldMs": 0.21,
+          "cachedLookupMs": 0.205,
+          "memberPropertiesMs": 5.218,
+          "assignMs": 9.521,
+          "editSharedMs": 19.965,
+          "serializeMs": 30.321,
+          "deserializeMs": 21.762,
+          "serializedBytes": 4422922,
+          "heapDeltaMiB": 48.364
+        },
+        {
+          "coldMs": 0.162,
+          "cachedLookupMs": 0.232,
+          "memberPropertiesMs": 5.349,
+          "assignMs": 10.101,
+          "editSharedMs": 12.561,
+          "serializeMs": 32.218,
+          "deserializeMs": 21.477,
+          "serializedBytes": 4422922,
+          "heapDeltaMiB": 48.393
+        },
+        {
+          "coldMs": 0.189,
+          "cachedLookupMs": 0.249,
+          "memberPropertiesMs": 5.3,
+          "assignMs": 8.788,
+          "editSharedMs": 19.231,
+          "serializeMs": 32.927,
+          "deserializeMs": 22.012,
+          "serializedBytes": 4422922,
+          "heapDeltaMiB": 48.376
+        }
+      ]
+    }
+  ]
+}
