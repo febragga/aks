@@ -1,5 +1,7 @@
 # AKS V0.3.5 — Dual View System: Preliminary Architecture
 
+> **Phase A Consolidation Notice:** This preliminary draft has been audited, refined, and superseded by the canonical Phase A specifications: [V035_AUDIT.md](V035_AUDIT.md), [V035_RESEARCH.md](V035_RESEARCH.md), [V035_RENDERER_CONTRACT.md](V035_RENDERER_CONTRACT.md), [V035_DUAL_VIEW_CONTRACT.md](V035_DUAL_VIEW_CONTRACT.md), and [V035_CODEX_HANDOFF.md](V035_CODEX_HANDOFF.md). The multi-viewport divergence with `V035_RENDERER_ARCHITECTURE_COMPARISON.md` is formally resolved in `V035_RESEARCH.md` §2 (`Option B + C*`: single `WebGLRenderer`, scissor multi-viewport, single canonical scene + `Layers 0..11` + per-pass pre-compiled materials/attributes, without adding `@react-three/drei`).
+
 - **Target milestone:** `V0.3.5 — Dual View System`
 - **Upstream baseline:** `V0.3.4 — Loads & Supports` (`Approved with limitations`)
 - **Design rule:** `StructuralProject` remains the sole canonical source of truth. Dual View is strictly a **view, visual synchronization, inspection, and rendering-performance layer** — it introduces zero solver equations, zero duplicate domain models, and zero destructive mutations to imported IFC geometry.

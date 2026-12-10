@@ -1,5 +1,7 @@
 # AKS V0.3.5 — Dual View Contract Draft
 
+> **Phase A Consolidation Notice:** Superseded by the canonical Phase A contracts: [V035_DUAL_VIEW_CONTRACT.md](V035_DUAL_VIEW_CONTRACT.md) (including separate `DualViewPreferencesV1` persistence), [V035_RENDERER_CONTRACT.md](V035_RENDERER_CONTRACT.md), [V035_SELECTION_BRIDGE_SPECIFICATION.md](V035_SELECTION_BRIDGE_SPECIFICATION.md), and [V035_DISCREPANCY_SPECIFICATION.md](V035_DISCREPANCY_SPECIFICATION.md).
+
 Draft TypeScript contracts for the Dual View viewport, layer visibility, camera synchronization, cross-selection, and discrepancy inspection layers. These contracts live strictly in viewer/workspace UI state and **do not** bump `StructuralProject.schemaVersion` (`1`).
 
 ---

@@ -1,5 +1,7 @@
 # AKS V0.3.5 — Dual View UI/UX Industry Research
 
+> **Phase A Consolidation Notice:** Consolidated into [V035_UI_SPECIFICATION.md](V035_UI_SPECIFICATION.md), [V035_RESEARCH.md](V035_RESEARCH.md) §3, and interactive non-destructive wireframes [mockups/dual-view-wireframes.html](mockups/dual-view-wireframes.html).
+
 Benchmarking physical-analytical synchronization and dual-viewport workflows across leading structural engineering and OpenBIM platforms to ground AKS V0.3.5 in authentic CAD/CAE ergonomics (avoiding generic SaaS bloat).
 
 ---

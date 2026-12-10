@@ -1,7 +1,9 @@
-# Vistas estruturais
+# Dual View System · AKS V0.3.5
 
-**Nós e barras** deriva marcadores, segmentos de largura visual constante, limites, rótulos opcionais, eixos locais e marcadores de condições de contorno do modelo estrutural. A seleção usa o ID de cada ponto ou segmento. O Explorer oferece categorias, busca e páginas de 30 registros. Use o Inspector para referências, propriedades e navegação entre relações.
+O seletor oferece Modelo físico, Nós e barras, Sobreposição e Vista dividida. Em Split, cada painel tem representação, câmera e camadas próprias. O divisor aceita arraste, setas, Home, End e Enter, com proporção entre 25% e 75%. Em telefone, Split exibe o painel ativo com alternância rápida entre os dois. Maximizar preserva proporção e pose do painel oculto.
 
-**Modelo físico** utiliza a geometria original, ferramentas de inspeção e estilos ativos do viewer IFC. O tipo de vista escolhe a representação. O estilo de exibição controla a apresentação física. O canvas, a projeção, a orientação e os controles de câmera são compartilhados. Os botões de associação no Inspector percorrem vínculos IFC explícitos em ambas as direções.
+O IFC original fica separado dos prismas derivados de seções do AKS. A extrusão deriva de uma definição paramétrica, IFC ou DXF, com inserção, rotação, reflexão e vão livre calculável. Essa origem continua identificável mesmo quando as representações se sobrepõem.
 
-Quando a seção fornecer geometria, uma futura geração física poderá extrudar o perfil ao longo do eixo analítico usando frame, rotação, centroide e offsets, preservando a procedência derivada. Visualização simultânea, extrusão e catálogo permanecem no roadmap. Os rótulos em cena são limitados aos primeiros 100 conforme as categorias visíveis. O Explorer permanece disponível para as outras entidades.
+O painel analítico e a sobreposição aceitam autoria pelos comandos existentes. Um evento de ponteiro pertence a uma única região. A geometria confirmada é derivada da transação canônica e o preview tem camada própria. Camadas, aparência, corte, proporção e vinculação são preferências versionadas no armazenamento local por projeto. A posição corrente da câmera fica no rig da sessão. O formato nativo permanece no schema 1.
+
+Veja o [renderer](MULTI_VIEWPORT_RENDERER.md), a [seleção](PHYSICAL_ANALYTICAL_SELECTION.md), a [inspeção](PHYSICAL_ANALYTICAL_DISCREPANCIES.md) e o [relatório técnico](v035/TECHNICAL_REPORT.md).

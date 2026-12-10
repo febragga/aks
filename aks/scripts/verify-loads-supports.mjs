@@ -187,16 +187,20 @@ try {
       await file.setInputFiles(native);
       const active = page.locator(".aks-load-controls select");
       await active.waitFor();
-      const cases = await active.locator("option").evaluateAll((options) =>
-        options.map(({ value }) => value).filter((value) => value.startsWith("case:")));
-      assert.equal(cases.length, 5);
+      const cases = await active.locator("option").evaluateAll((options) => {
+        const values = options.map(({ value }) => value).filter((value) => value.startsWith("case:"));
+        return [values.find((value) => value.endsWith("/case-g")), values.find((value) => value === "case:C0"), values.length];
+      });
+      assert.equal(cases[2], 5);
+      assert.ok(cases[0] && cases[1]);
       const canvas = page.locator("[data-aks-load-segments]");
       async function change(value, count) {
         await active.selectOption(value);
         await page.waitForFunction((segments) =>
           Number(document.querySelector("[data-aks-load-segments]")?.getAttribute("data-aks-load-segments")) === segments, count);
       }
-      const segments = 19;
+      // Five five-segment arrows plus four segments connecting their tails.
+      const segments = 29;
       await change(cases[0], n * segments);
       await change(cases[1], n / 4 * segments);
       const times = [];

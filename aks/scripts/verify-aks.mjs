@@ -11,12 +11,16 @@ const outDir = process.env.AKS_TEST_EVIDENCE
   : path.join(appDir, "test-results", "v01-regression");
 await mkdir(outDir, { recursive: true });
 
-const port = 3417;
+const port = Number(process.env.AKS_PORT ?? 3417);
 const baseUrl = `http://127.0.0.1:${port}`;
+const staticExport = process.env.AKS_TEST_STATIC === "1";
+const args = staticExport ? ["scripts/serve-static-v012.mjs"]
+  : [path.join(appDir, "node_modules", "next", "dist", "bin", "next"), "start", "-p", String(port), "-H", "127.0.0.1"];
 
-const server = spawn(process.execPath, [path.join(appDir, "node_modules", "next", "dist", "bin", "next"), "start", "-p", String(port), "-H", "127.0.0.1"], {
+const server = spawn(process.execPath, args, {
   cwd: appDir,
   stdio: ["ignore", "pipe", "pipe"],
+  env: { ...process.env, GEOGEN_V012_STATIC_PORT: String(port) },
 });
 
 async function waitForServer(url, timeoutMs = 20_000) {
@@ -28,7 +32,7 @@ async function waitForServer(url, timeoutMs = 20_000) {
     } catch { /* retry */ }
     await new Promise((r) => setTimeout(r, 250));
   }
-  throw new Error("Timed out waiting for Next.js production server");
+  throw new Error("Timed out waiting for AKS production server");
 }
 
 try {

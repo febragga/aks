@@ -1,7 +1,7 @@
 # AKS — Roadmap (`Architecture, Knowledge & Structures`)
 
-- **Etapa atual:** `V0.3.4` — Loads & Supports *(implementada com limitações documentadas · Phase C concluída)*
-- **Próxima etapa:** `V0.3.5` — Dual View System
+- **Etapa atual:** `V0.3.5` — Dual View System *(implementada com limitações · `Approved with limitations`)*
+- **Próxima etapa:** `V0.4.0` — Structural Validation Engine
 - **Responsável:** Fernando Braga
 - **Repositório independente:** `https://github.com/febragga/aks`
 - **Fonte estruturada sincronizada com o site:** [aks/src/lib/aks/roadmap.ts](aks/src/lib/aks/roadmap.ts) *(consistência verificada automaticamente por `aks/tests/roadmap.test.mjs`)*
@@ -68,11 +68,12 @@
 - Revisão independente Phase C concluída com parecer **`Approved with limitations`** após correções locais `FIX-L01`–`FIX-L04` (`168/168` testes, oráculos Python 50 dígitos + Gauss-Legendre, 5/5 corpus IFC, Playwright + Axe normal/estático).
 - Documentação: [Relatório técnico](docs/v034/TECHNICAL_REPORT.md) · [Revisão independente](docs/v034/V034_REVIEW.md) · [Verificação matemática](docs/v034/V034_INDEPENDENT_MATHEMATICAL_VERIFICATION.md) · [Avaliação de release](docs/v034/V034_RELEASE_ASSESSMENT.md)
 
-### V0.3.5 — Dual View System *(planejada)*
+### V0.3.5 — Dual View System *(implementada com limitações)*
 
 - Integração completa entre Modelo Físico e Modelo Analítico (`Physical`, `Analytical`, `Overlay`, `Split`), estilos por seção e por material, seleção/câmera/cortes sincronizados, inspeção de discrepâncias físico–analíticas e atualização incremental de buffers WebGL (`InstancedMesh` + `instanceColor`).
-- `FIX-M05` (buffers incrementais de prismas), cache de buffers por caso de carga (`147,25 ms` → `< 16 ms` alvo em 10k barras) e escalonamento de rótulos (`REV-L07`) incorporados ao plano técnico.
-- Documentação preliminar: [Arquitetura preliminar V0.3.5](docs/v035/V035_PRELIMINARY_ARCHITECTURE.md) · [Plano de performance](docs/v035/V035_RENDERING_PERFORMANCE_PLAN.md) · [Comparação de renderizadores](docs/v035/V035_RENDERER_ARCHITECTURE_COMPARISON.md)
+- `FIX-M05` encerrado (`0` reconstruções de geometria / `0` escritas de matriz em edição de cor em `10.000` barras), cache LRU de cargas (`1,40 ms` p50 aquecido em `10.000` barras) e escalonamento de rótulos (`REV-L07` + `FIX-DV01`).
+- Revisão independente Phase C concluída com parecer **`Approved with limitations`** (`solverReady: false`) após correções locais `FIX-DV01`, `FIX-DV02`, `FIX-DV04` e `FIX-DV05` (`184/184` testes, oráculos Python 50 dígitos, `5/5` + `5/5` IFC, builds normal/estático, `11/11` suítes Playwright + Axe). Limitações registradas: carga fria `10k` (`66,30 ms` p50), FPS Split sob SwiftShader e ausência de teste em GPU dedicada/tablet físico.
+- Documentação: [Relatório técnico](docs/v035/TECHNICAL_REPORT.md) · [Revisão independente](docs/v035/V035_REVIEW.md) · [Avaliação de release](docs/v035/V035_RELEASE_ASSESSMENT.md) · [Handoff final](docs/v035/V035_FINAL_HANDOFF.md)
 
 ---
 
@@ -81,7 +82,7 @@
 ### V0.4.0 — Structural Validation Engine *(planejada)*
 
 - Conectividade, componentes isolados, barras duplicadas, completude de seções, materiais e apoios, consistência elástica, investigação de estabilidade cinemática e mecanismos com bloqueio explícito pré-solver.
-- Documentação: [Diagnósticos estruturais](docs/STRUCTURAL_DIAGNOSTICS.md)
+- Documentação: [Diagnósticos estruturais](docs/STRUCTURAL_DIAGNOSTICS.md) · [Arquitetura preliminar V0.4.0](docs/v040/V040_PRELIMINARY_ARCHITECTURE.md)
 
 ### V0.5.0 — Structural Solver *(planejada)*
 

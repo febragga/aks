@@ -1,0 +1,17 @@
+{
+  "staticExport": true,
+  "errors": [],
+  "runs": [
+    "desktop PT: split scissor, resize, camera link, maximization, independent clipping, label LOD, discrepancy selection, native persistence, analytical authoring",
+    "project-scoped view preferences survive reload while uncommitted file edits remain session-local",
+    "IFC import with explicit material discrepancy and linked Fit",
+    "en: touch emulation, 768×1024, dark",
+    "fr: touch emulation, 375×812, light"
+  ],
+  "browser": "158.0.4370.61",
+  "axe": {
+    "desktop-pt-light": [],
+    "en": [],
+    "fr": []
+  }
+}

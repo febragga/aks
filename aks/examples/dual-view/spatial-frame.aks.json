@@ -1,0 +1,384 @@
+{
+  "id": "aks-load-example-space-frame",
+  "revisionId": "aks-load-example-space-frame/1",
+  "schemaVersion": 1,
+  "name": "Synthetic spatial frame",
+  "units": "SI",
+  "displayLength": "m",
+  "coordinateSystem": "right-handed-z-up",
+  "toleranceM": 1e-8,
+  "sources": [],
+  "models": [
+    {
+      "id": "aks-example-spatial/manual",
+      "label": "Synthetic spatial frame",
+      "provenance": {
+        "origin": "user"
+      },
+      "nodes": [
+        {
+          "id": "aks-example-spatial/manual/node-1",
+          "label": "N1",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          }
+        },
+        {
+          "id": "aks-example-spatial/manual/node-2",
+          "label": "N2",
+          "position": [
+            0,
+            0,
+            3
+          ],
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          }
+        },
+        {
+          "id": "aks-example-spatial/manual/node-3",
+          "label": "N3",
+          "position": [
+            6,
+            2,
+            3
+          ],
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          }
+        },
+        {
+          "id": "aks-example-spatial/manual/node-4",
+          "label": "N4",
+          "position": [
+            6,
+            2,
+            0
+          ],
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          }
+        },
+        {
+          "id": "aks-example-spatial/manual/node-5",
+          "label": "N5",
+          "position": [
+            0,
+            4,
+            0
+          ],
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          }
+        }
+      ],
+      "members": [
+        {
+          "id": "aks-example-spatial/manual/member-1",
+          "label": "M1",
+          "startNodeId": "aks-example-spatial/manual/node-1",
+          "endNodeId": "aks-example-spatial/manual/node-2",
+          "type": "column",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "sectionId": "aks-example-spatial/manual/section-i",
+          "materialId": "aks-example-spatial/manual/material-reference",
+          "referenceZ": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "aks-example-spatial/manual/member-2",
+          "label": "M2",
+          "startNodeId": "aks-example-spatial/manual/node-2",
+          "endNodeId": "aks-example-spatial/manual/node-3",
+          "type": "beam",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "sectionId": "aks-example-spatial/manual/section-rhs",
+          "materialId": "aks-example-spatial/manual/material-reference",
+          "referenceZ": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "id": "aks-example-spatial/manual/member-3",
+          "label": "M3",
+          "startNodeId": "aks-example-spatial/manual/node-4",
+          "endNodeId": "aks-example-spatial/manual/node-3",
+          "type": "column",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "sectionId": "aks-example-spatial/manual/section-i",
+          "materialId": "aks-example-spatial/manual/material-reference",
+          "referenceZ": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "aks-example-spatial/manual/member-4",
+          "label": "M4",
+          "startNodeId": "aks-example-spatial/manual/node-5",
+          "endNodeId": "aks-example-spatial/manual/node-3",
+          "type": "frame",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "sectionId": "aks-example-spatial/manual/section-chs",
+          "materialId": "aks-example-spatial/manual/material-reference",
+          "referenceZ": [
+            0,
+            0,
+            1
+          ]
+        }
+      ],
+      "surfaces": [],
+      "sections": [
+        {
+          "id": "aks-example-spatial/manual/section-i",
+          "label": "I",
+          "category": "parametric",
+          "revision": 1,
+          "provenance": {
+            "origin": "parametric",
+            "method": "educational-example"
+          },
+          "definition": {
+            "family": "i",
+            "dimensionsM": {
+              "b": 0.15,
+              "h": 0.3,
+              "tw": 0.008,
+              "tf": 0.012,
+              "r": 0
+            }
+          }
+        },
+        {
+          "id": "aks-example-spatial/manual/section-rhs",
+          "label": "RHS",
+          "category": "parametric",
+          "revision": 1,
+          "provenance": {
+            "origin": "parametric",
+            "method": "educational-example"
+          },
+          "definition": {
+            "family": "rhs",
+            "dimensionsM": {
+              "b": 0.1,
+              "h": 0.2,
+              "t": 0.005,
+              "ro": 0,
+              "ri": 0
+            }
+          }
+        },
+        {
+          "id": "aks-example-spatial/manual/section-chs",
+          "label": "CHS",
+          "category": "parametric",
+          "revision": 1,
+          "provenance": {
+            "origin": "parametric",
+            "method": "educational-example"
+          },
+          "definition": {
+            "family": "chs",
+            "dimensionsM": {
+              "d": 0.1,
+              "t": 0.005
+            }
+          }
+        }
+      ],
+      "materials": [
+        {
+          "id": "aks-example-spatial/manual/material-reference",
+          "label": "E = 200 GPa · ν = 0.30 · ρ = 7850 kg/m³",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "category": "generic",
+          "constitutiveModel": "linear-isotropic",
+          "elastic": {
+            "ePa": 200000000000,
+            "poisson": 0.3
+          },
+          "densityKgM3": 7850,
+          "revision": 1,
+          "thermalExpansionPerK": 0.000012
+        }
+      ],
+      "connections": [],
+      "supports": [
+        {
+          "id": "aks-example-spatial/manual/loading/support-aks-example-spatial/manual/node-1",
+          "label": "S A",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "target": {
+            "kind": "node",
+            "id": "aks-example-spatial/manual/node-1"
+          },
+          "preset": "fixed",
+          "conditions": {
+            "tx": {
+              "type": "fixed"
+            },
+            "ty": {
+              "type": "fixed"
+            },
+            "tz": {
+              "type": "fixed"
+            },
+            "rx": {
+              "type": "fixed"
+            },
+            "ry": {
+              "type": "fixed"
+            },
+            "rz": {
+              "type": "fixed"
+            }
+          }
+        },
+        {
+          "id": "aks-example-spatial/manual/loading/support-aks-example-spatial/manual/node-4",
+          "label": "S B",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "target": {
+            "kind": "node",
+            "id": "aks-example-spatial/manual/node-4"
+          },
+          "preset": "fixed",
+          "conditions": {
+            "tx": {
+              "type": "fixed"
+            },
+            "ty": {
+              "type": "fixed"
+            },
+            "tz": {
+              "type": "fixed"
+            },
+            "rx": {
+              "type": "fixed"
+            },
+            "ry": {
+              "type": "fixed"
+            },
+            "rz": {
+              "type": "fixed"
+            }
+          }
+        },
+        {
+          "id": "aks-example-spatial/manual/loading/support-aks-example-spatial/manual/node-5",
+          "label": "S B",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "target": {
+            "kind": "node",
+            "id": "aks-example-spatial/manual/node-5"
+          },
+          "preset": "pinned",
+          "conditions": {
+            "tx": {
+              "type": "fixed"
+            },
+            "ty": {
+              "type": "fixed"
+            },
+            "tz": {
+              "type": "fixed"
+            },
+            "rx": {
+              "type": "free"
+            },
+            "ry": {
+              "type": "free"
+            },
+            "rz": {
+              "type": "free"
+            }
+          }
+        }
+      ],
+      "releases": [],
+      "loadCases": [
+        {
+          "id": "aks-example-spatial/manual/loading/case-q",
+          "label": "Q",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "category": "live"
+        }
+      ],
+      "loads": [
+        {
+          "id": "aks-example-spatial/manual/loading/uniform",
+          "label": "qz",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-spatial/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -4000
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-spatial/manual/member-2"
+          }
+        }
+      ],
+      "combinations": [],
+      "physicalAssociations": [],
+      "retained": [],
+      "importDiagnostics": []
+    }
+  ]
+}
+

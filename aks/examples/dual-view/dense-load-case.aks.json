@@ -1,0 +1,2572 @@
+{
+  "id": "aks-load-example-combined",
+  "revisionId": "aks-load-example-combined/1",
+  "schemaVersion": 1,
+  "name": "Overlapping distributed load labels",
+  "units": "SI",
+  "displayLength": "m",
+  "coordinateSystem": "right-handed-z-up",
+  "toleranceM": 1e-8,
+  "sources": [],
+  "models": [
+    {
+      "id": "aks-example-beam/manual",
+      "label": "Overlapping distributed load labels",
+      "provenance": {
+        "origin": "user"
+      },
+      "nodes": [
+        {
+          "id": "aks-example-beam/manual/node-1",
+          "label": "N1",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          }
+        },
+        {
+          "id": "aks-example-beam/manual/node-2",
+          "label": "N2",
+          "position": [
+            4,
+            0,
+            0
+          ],
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          }
+        }
+      ],
+      "members": [
+        {
+          "id": "aks-example-beam/manual/member-1",
+          "label": "M1",
+          "startNodeId": "aks-example-beam/manual/node-1",
+          "endNodeId": "aks-example-beam/manual/node-2",
+          "type": "beam",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "sectionId": "aks-example-beam/manual/section-rectangle",
+          "materialId": "aks-example-beam/manual/material-reference",
+          "referenceZ": [
+            0,
+            0,
+            1
+          ]
+        }
+      ],
+      "surfaces": [],
+      "sections": [
+        {
+          "id": "aks-example-beam/manual/section-rectangle",
+          "label": "RECTANGLE",
+          "category": "parametric",
+          "revision": 1,
+          "provenance": {
+            "origin": "parametric",
+            "method": "educational-example"
+          },
+          "definition": {
+            "family": "rectangle",
+            "dimensionsM": {
+              "b": 0.2,
+              "h": 0.4
+            }
+          }
+        }
+      ],
+      "materials": [
+        {
+          "id": "aks-example-beam/manual/material-reference",
+          "label": "E = 200 GPa · ν = 0.30 · ρ = 7850 kg/m³",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "category": "generic",
+          "constitutiveModel": "linear-isotropic",
+          "elastic": {
+            "ePa": 200000000000,
+            "poisson": 0.3
+          },
+          "densityKgM3": 7850,
+          "revision": 1,
+          "thermalExpansionPerK": 0.000012
+        }
+      ],
+      "connections": [],
+      "supports": [
+        {
+          "id": "aks-example-beam/manual/loading/support-aks-example-beam/manual/node-1",
+          "label": "S A",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "target": {
+            "kind": "node",
+            "id": "aks-example-beam/manual/node-1"
+          },
+          "preset": "pinned",
+          "conditions": {
+            "tx": {
+              "type": "fixed"
+            },
+            "ty": {
+              "type": "fixed"
+            },
+            "tz": {
+              "type": "fixed"
+            },
+            "rx": {
+              "type": "free"
+            },
+            "ry": {
+              "type": "free"
+            },
+            "rz": {
+              "type": "free"
+            }
+          }
+        },
+        {
+          "id": "aks-example-beam/manual/loading/support-aks-example-beam/manual/node-2",
+          "label": "S B",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "target": {
+            "kind": "node",
+            "id": "aks-example-beam/manual/node-2"
+          },
+          "preset": "roller-normal-z",
+          "conditions": {
+            "tx": {
+              "type": "free"
+            },
+            "ty": {
+              "type": "free"
+            },
+            "tz": {
+              "type": "fixed"
+            },
+            "rx": {
+              "type": "free"
+            },
+            "ry": {
+              "type": "free"
+            },
+            "rz": {
+              "type": "free"
+            }
+          }
+        }
+      ],
+      "releases": [],
+      "loadCases": [
+        {
+          "id": "aks-example-beam/manual/loading/case-g",
+          "label": "G",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "category": "dead"
+        },
+        {
+          "id": "aks-example-beam/manual/loading/case-q",
+          "label": "Q",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "category": "live"
+        }
+      ],
+      "loads": [
+        {
+          "id": "aks-example-beam/manual/loading/uniform",
+          "label": "qz",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -4000
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "aks-example-beam/manual/loading/negative",
+          "label": "Fz · G",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-g",
+          "action": {
+            "type": "point",
+            "forceN": [
+              0,
+              0,
+              -10000
+            ],
+            "positionBasis": "relative",
+            "position": 0.5
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-1",
+          "label": "Q 1",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1000
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-2",
+          "label": "Q 2",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1035
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-3",
+          "label": "Q 3",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1070
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-4",
+          "label": "Q 4",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1105
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-5",
+          "label": "Q 5",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1140
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-6",
+          "label": "Q 6",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1175
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-7",
+          "label": "Q 7",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1210
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-8",
+          "label": "Q 8",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1245
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-9",
+          "label": "Q 9",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1280
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-10",
+          "label": "Q 10",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1315
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-11",
+          "label": "Q 11",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1350
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-12",
+          "label": "Q 12",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1385
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-13",
+          "label": "Q 13",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1420
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-14",
+          "label": "Q 14",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1455
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-15",
+          "label": "Q 15",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1490
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-16",
+          "label": "Q 16",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1525
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-17",
+          "label": "Q 17",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1560
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-18",
+          "label": "Q 18",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1595
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-19",
+          "label": "Q 19",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1630
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-20",
+          "label": "Q 20",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1665
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-21",
+          "label": "Q 21",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1700
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-22",
+          "label": "Q 22",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1735
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-23",
+          "label": "Q 23",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1770
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-24",
+          "label": "Q 24",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1805
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-25",
+          "label": "Q 25",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1840
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-26",
+          "label": "Q 26",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1875
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-27",
+          "label": "Q 27",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1910
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-28",
+          "label": "Q 28",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1945
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-29",
+          "label": "Q 29",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -1980
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-30",
+          "label": "Q 30",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2015
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-31",
+          "label": "Q 31",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2050
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-32",
+          "label": "Q 32",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2085
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-33",
+          "label": "Q 33",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2120
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-34",
+          "label": "Q 34",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2155
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-35",
+          "label": "Q 35",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2190
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-36",
+          "label": "Q 36",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2225
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-37",
+          "label": "Q 37",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2260
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-38",
+          "label": "Q 38",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2295
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-39",
+          "label": "Q 39",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2330
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-40",
+          "label": "Q 40",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2365
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-41",
+          "label": "Q 41",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2400
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-42",
+          "label": "Q 42",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2435
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-43",
+          "label": "Q 43",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2470
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-44",
+          "label": "Q 44",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2505
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-45",
+          "label": "Q 45",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2540
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-46",
+          "label": "Q 46",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2575
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-47",
+          "label": "Q 47",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2610
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-48",
+          "label": "Q 48",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2645
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-49",
+          "label": "Q 49",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2680
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-50",
+          "label": "Q 50",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2715
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-51",
+          "label": "Q 51",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2750
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-52",
+          "label": "Q 52",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2785
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-53",
+          "label": "Q 53",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2820
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-54",
+          "label": "Q 54",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2855
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-55",
+          "label": "Q 55",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2890
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-56",
+          "label": "Q 56",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2925
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-57",
+          "label": "Q 57",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2960
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-58",
+          "label": "Q 58",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -2995
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-59",
+          "label": "Q 59",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3030
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-60",
+          "label": "Q 60",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3065
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-61",
+          "label": "Q 61",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3100
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-62",
+          "label": "Q 62",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3135
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-63",
+          "label": "Q 63",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3170
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-64",
+          "label": "Q 64",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3205
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-65",
+          "label": "Q 65",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3240
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-66",
+          "label": "Q 66",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3275
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-67",
+          "label": "Q 67",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3310
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-68",
+          "label": "Q 68",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3345
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-69",
+          "label": "Q 69",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3380
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-70",
+          "label": "Q 70",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3415
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-71",
+          "label": "Q 71",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3450
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-72",
+          "label": "Q 72",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3485
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-73",
+          "label": "Q 73",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3520
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-74",
+          "label": "Q 74",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3555
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-75",
+          "label": "Q 75",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3590
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-76",
+          "label": "Q 76",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3625
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-77",
+          "label": "Q 77",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3660
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-78",
+          "label": "Q 78",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3695
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-79",
+          "label": "Q 79",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3730
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-80",
+          "label": "Q 80",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3765
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-81",
+          "label": "Q 81",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3800
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-82",
+          "label": "Q 82",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3835
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-83",
+          "label": "Q 83",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3870
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-84",
+          "label": "Q 84",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3905
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-85",
+          "label": "Q 85",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3940
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-86",
+          "label": "Q 86",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -3975
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-87",
+          "label": "Q 87",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -4010
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-88",
+          "label": "Q 88",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -4045
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-89",
+          "label": "Q 89",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -4080
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-90",
+          "label": "Q 90",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -4115
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-91",
+          "label": "Q 91",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -4150
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-92",
+          "label": "Q 92",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -4185
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-93",
+          "label": "Q 93",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -4220
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-94",
+          "label": "Q 94",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -4255
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-95",
+          "label": "Q 95",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -4290
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-96",
+          "label": "Q 96",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -4325
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-97",
+          "label": "Q 97",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -4360
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-98",
+          "label": "Q 98",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -4395
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-99",
+          "label": "Q 99",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -4430
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        },
+        {
+          "id": "Q-100",
+          "label": "Q 100",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "caseId": "aks-example-beam/manual/loading/case-q",
+          "action": {
+            "type": "line",
+            "forceNPerM": [
+              0,
+              0,
+              -4465
+            ],
+            "spanBasis": "centerline"
+          },
+          "frame": "global",
+          "target": {
+            "kind": "member",
+            "id": "aks-example-beam/manual/member-1"
+          }
+        }
+      ],
+      "combinations": [
+        {
+          "id": "aks-example-beam/manual/loading/combination",
+          "label": "1.2 G + 1.6 Q",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "method": "linear-superposition",
+          "limitState": "custom",
+          "factors": [
+            {
+              "caseId": "aks-example-beam/manual/loading/case-g",
+              "factor": 1.2
+            },
+            {
+              "caseId": "aks-example-beam/manual/loading/case-q",
+              "factor": 1.6
+            }
+          ]
+        }
+      ],
+      "physicalAssociations": [],
+      "retained": [],
+      "importDiagnostics": []
+    }
+  ]
+}
+

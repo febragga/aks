@@ -1,0 +1,65 @@
+{
+  "staticExport": true,
+  "errors": [],
+  "runs": [
+    {
+      "scenario": "case cache, repeated layout cycles and native WebGL context restoration",
+      "before": {
+        "fps": 3.275466754044421,
+        "draws": 18,
+        "triangles": 3900,
+        "geometries": 13,
+        "materials": 0,
+        "textures": 1,
+        "cpuMs": 13.900000005960464,
+        "frameMs": 305.29999999701977
+      },
+      "after": {
+        "fps": 20.79002079259705,
+        "draws": 19,
+        "triangles": 3912,
+        "geometries": 13,
+        "materials": 0,
+        "textures": 1,
+        "cpuMs": 2.2000000029802322,
+        "frameMs": 48.099999994039536
+      }
+    },
+    {
+      "scenario": "native model switch and reopen",
+      "frames": [
+        {
+          "fps": 6.006006006006006,
+          "draws": 15,
+          "triangles": 3190,
+          "geometries": 15,
+          "materials": 0,
+          "textures": 1,
+          "cpuMs": 193.59999999403954,
+          "frameMs": 166.5
+        },
+        {
+          "fps": 2.897710808511364,
+          "draws": 12,
+          "triangles": 2028,
+          "geometries": 12,
+          "materials": 0,
+          "textures": 1,
+          "cpuMs": 293.20000000298023,
+          "frameMs": 345.09999999403954
+        },
+        {
+          "fps": 0,
+          "draws": 15,
+          "triangles": 3190,
+          "geometries": 15,
+          "materials": 0,
+          "textures": 1,
+          "cpuMs": 299.3999999910593,
+          "frameMs": null
+        }
+      ]
+    }
+  ],
+  "browser": "158.0.4370.61"
+}

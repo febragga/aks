@@ -1,5 +1,7 @@
 # AKS V0.3.5 — Dependency Matrix
 
+> **Phase A Cross-Reference:** Verified against `aks/package.json` (`three@0.187.0`, `@react-three/fiber@9.8.2`, `react-resizable-panels@4.24.3`, `zustand@5.1.0`, no `@react-three/drei`) and synchronized with [V035_BASELINE.md](V035_BASELINE.md), [V035_IMPLEMENTATION_PLAN.md](V035_IMPLEMENTATION_PLAN.md), and [V035_CODEX_HANDOFF.md](V035_CODEX_HANDOFF.md).
+
 Maps upstream contracts consumed by **V0.3.5 — Dual View System** and downstream milestones that will build directly on V0.3.5's viewport, rendering cache, and discrepancy inspection infrastructure.
 
 ---

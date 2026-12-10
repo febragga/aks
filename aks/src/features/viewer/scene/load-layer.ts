@@ -1,5 +1,6 @@
-import { BufferGeometry, CanvasTexture, Float32BufferAttribute, Group, LineBasicMaterial, LineSegments, Sprite, SpriteMaterial,
-  type Raycaster } from "three";
+import { BufferAttribute, BufferGeometry, Group, LineBasicMaterial, LineSegments, type Intersection, type Raycaster } from "three";
+import { layerIndex, type LayerKey } from "../state/dual-view.ts";
+import type { LabelCandidate } from "./label-layout.ts";
 import { add, cross, magnitude, normalized, scale, subtract, vectorAxes } from "../../../lib/aks/structural/geometry.ts";
 import { validLoadFrame } from "../../../lib/aks/structural/loads/coordinates.ts";
 import type { ActionEvaluation } from "../../../lib/aks/structural/loads/query";
@@ -15,43 +16,74 @@ export interface LoadSceneInput {
   readonly scale: number;
   readonly labels: boolean;
   readonly combined: boolean;
+  readonly cacheKey?: string;
+  readonly actionLabels?: ReadonlyMap<string, string>;
+}
+
+function lineBuffer() {
+  let values = new Float32Array(0);
+  let length = 0;
+  return {
+    push(ax: number, ay: number, az: number, bx: number, by: number, bz: number) {
+      if (length + 6 > values.length) {
+        const next = new Float32Array(Math.max(768, values.length * 2));
+        next.set(values);
+        values = next;
+      }
+      values[length++] = ax; values[length++] = ay; values[length++] = az;
+      values[length++] = bx; values[length++] = by; values[length++] = bz;
+    },
+    get length() { return length; },
+    finish() {
+      const final = values.length === length ? values : values.slice(0, length);
+      values = new Float32Array(0);
+      return final;
+    },
+  };
 }
 export function buildLoadLayer(input: LoadSceneInput, origin: Vector, modelSpan: number, dark: boolean) {
   const group = new Group();
   const size = Math.max(0.02, Math.min(modelSpan * 0.055, 1.8)) * input.scale;
   const colors = dark ? ["#72cbe8", "#c9b2f0", "#99bcc7", "#f2a663", "#e8c482", "#7ad6ae"]
     : ["#1f6e8c", "#5a3e85", "#4a6670", "#b85d19", "#795516", "#2c7a5b"];
-  const buffers = colors.map(() => ({ vertices: [] as number[], ids: [] as string[] }));
-  const labels: { position: Vector; value: string; color: string }[] = [];
-  const nodes = new Map(input.model.nodes.map(({ id, position }) => [id, position]));
-  const members = new Map(input.model.members.map((member) => [member.id, member]));
+  const purposes = ["loads", "supports", "releases", "previews"] as const;
+  const buffers = purposes.flatMap((layer) => colors.map((color) => ({ layer, color, vertices: lineBuffer(), ids: [] as string[] })));
+  let purpose = 0;
+  const labels: LabelCandidate[] = [];
+  const nodes = new Map(input.supports.length || input.releases.length ? input.model.nodes.map(({ id, position }) => [id, position]) : []);
+  const members = new Map(input.releases.length ? input.model.members.map((member) => [member.id, member]) : []);
   function line(a: Vector, b: Vector, color: number, id: string) {
-    const points = [...viewPosition(a, origin), ...viewPosition(b, origin)];
-    if (points.some((value) => !Number.isFinite(Math.fround(value)))) return;
+    const buffer = buffers[(id.startsWith("preview-") ? 3 : purpose) * colors.length + color];
+    const ax = a[0] - origin[0], ay = a[2] - origin[1], az = -a[1] - origin[2];
+    const bx = b[0] - origin[0], by = b[2] - origin[1], bz = -b[1] - origin[2];
+    if (!Number.isFinite(Math.fround(Math.max(Math.abs(ax), Math.abs(ay), Math.abs(az), Math.abs(bx), Math.abs(by), Math.abs(bz))))) return;
     if (id.startsWith("preview-")) {
       for (const [from, to] of [[0, .23], [.33, .56], [.66, 1]]) {
         const p = add(scale(a, 1 - from), scale(b, from));
         const q = add(scale(a, 1 - to), scale(b, to));
-        buffers[color].vertices.push(...viewPosition(p, origin), ...viewPosition(q, origin));
-        buffers[color].ids.push(id);
+        buffer.vertices.push(...viewPosition(p, origin), ...viewPosition(q, origin));
+        buffer.ids.push(id);
       }
       return;
     }
-    buffers[color].vertices.push(...points);
-    buffers[color].ids.push(id);
+    buffer.vertices.push(ax, ay, az, bx, by, bz);
+    buffer.ids.push(id);
   }
-  function arrow(point: Vector, force: Vector, length: number, color: number, id: string) {
+  function arrowOffsets(force: Vector, length: number) {
     const direction = normalized(force);
-    if (!direction || !length) return point;
+    if (!direction || !length) return;
     const fin = normalized(cross(direction, Math.abs(direction[2]) > 0.8 ? vectorAxes[0] : vectorAxes[2]))!;
     const fin2 = cross(direction, fin);
-    const tail = add(point, scale(direction, -length));
-    const neck = add(point, scale(direction, -length * 0.22));
+    const neck = scale(direction, -length * 0.22);
+    const width = length * 0.13;
+    return { tail: scale(direction, -length),
+      head: [add(neck, scale(fin, width)), add(neck, scale(fin, -width)), add(neck, scale(fin2, width)), add(neck, scale(fin2, -width))] };
+  }
+  function drawArrow(point: Vector, offsets: ReturnType<typeof arrowOffsets>, color: number, id: string) {
+    if (!offsets) return point;
+    const tail = add(point, offsets.tail);
     line(tail, point, color, id);
-    line(point, add(neck, scale(fin, length * 0.13)), color, id);
-    line(point, add(neck, scale(fin, -length * 0.13)), color, id);
-    line(point, add(neck, scale(fin2, length * 0.13)), color, id);
-    line(point, add(neck, scale(fin2, -length * 0.13)), color, id);
+    for (const tip of offsets.head) line(point, add(point, tip), color, id);
     return tail;
   }
   function arc(center: Vector, normal: Vector, radius: number, color: number, id: string, full = false) {
@@ -64,35 +96,45 @@ export function buildLoadLayer(input: LoadSceneInput, origin: Vector, modelSpan:
     for (let i = 0; i < 12; i++) line(circle(sweep * i / 12), circle(sweep * (i + 1) / 12), color, id);
     if (!full) {
       const tangent = add(scale(u, -Math.sin(sweep)), scale(v, Math.cos(sweep)));
-      arrow(circle(sweep), tangent, radius * 0.7, color, id);
+      drawArrow(circle(sweep), arrowOffsets(tangent, radius * 0.7), color, id);
     }
   }
-  const addLabel = (position: Vector, value: string | undefined, color: number) => {
-    if (input.labels && value && labels.length < 60) labels.push({ position, value, color: colors[color] });
+  const addLabel = (id: string, position: Vector, value: string | undefined, weight: number) => {
+    if (!value) return;
+    labels.push({ id, position: viewPosition(add(position, [0, 0, size * .28]), origin),
+      value: value.length > 38 ? value.slice(0, 37) + "…" : value, weight, layer: purposes[id.startsWith("preview-") ? 3 : purpose] });
   };
 
-  for (const { evaluation, factor, label } of input.actions) {
+  for (const { evaluation, factor, label: explicitLabel } of input.actions) {
     const { graphic, loadId } = evaluation;
     if (!graphic || !Number.isFinite(factor) || factor === 0) continue;
+    const label = explicitLabel ?? input.actionLabels?.get(loadId);
     const color = graphic.kind === "thermal" ? 3 : graphic.kind === "line" && graphic.selfWeight ? 2 : input.combined ? 1 : 0;
     if (graphic.kind === "point") {
-      const tail = arrow(graphic.point, scale(graphic.force, factor), size, color, loadId);
+      const tail = drawArrow(graphic.point, arrowOffsets(scale(graphic.force, factor), size), color, loadId);
       arc(graphic.point, scale(graphic.moment, factor), size * 0.42, input.combined ? 1 : 5, loadId);
-      addLabel(tail, label, color);
+      addLabel(loadId, tail, label, Math.abs(factor) * magnitude(graphic.force));
     } else if (graphic.kind === "line") {
-      const max = Math.max(...graphic.forces.map(magnitude));
+      const [startForce, endForce] = graphic.forces;
+      const uniform = startForce.every((value, component) => value === endForce[component]);
+      const max = Math.max(magnitude(startForce), magnitude(endForce));
+      const offsets = uniform ? arrowOffsets(scale(startForce, factor), size) : undefined;
+      const moments = graphic.moments.some((moment) => moment.some((component) => component !== 0));
       let last: Vector | undefined;
       for (let i = 0; i <= 4; i++) {
         const t = i / 4;
         const point = add(scale(graphic.start, 1 - t), scale(graphic.end, t));
-        const force = add(scale(graphic.forces[0], 1 - t), scale(graphic.forces[1], t));
-        const moment = add(scale(graphic.moments[0], 1 - t), scale(graphic.moments[1], t));
-        const tail = arrow(point, scale(force, factor), max > 0 && magnitude(force) > 0
-          ? size * Math.max(0.18, magnitude(force) / max) : 0, color, loadId);
+        const force = uniform ? startForce : add(scale(startForce, 1 - t), scale(endForce, t));
+        const value = uniform ? max : magnitude(force);
+        const arrow = uniform ? offsets : arrowOffsets(scale(force, factor), value > 0 ? size * Math.max(0.18, value / max) : 0);
+        const tail = drawArrow(point, arrow, color, loadId);
         if (last && max > 0) line(last, tail, color, loadId);
-        if (i === 2) addLabel(tail, label, color);
+        if (i === 2) addLabel(loadId, tail, label, Math.abs(factor) * max);
         last = tail;
-        arc(point, scale(moment, factor), size * 0.25, input.combined ? 1 : 5, loadId);
+        if (moments) {
+          const moment = add(scale(graphic.moments[0], 1 - t), scale(graphic.moments[1], t));
+          arc(point, scale(moment, factor), size * 0.25, input.combined ? 1 : 5, loadId);
+        }
       }
     } else {
       const along = subtract(graphic.end, graphic.start);
@@ -105,9 +147,10 @@ export function buildLoadLayer(input: LoadSceneInput, origin: Vector, modelSpan:
         const point = add(add(graphic.start, scale(along, i / 12)), scale(side, Math.sin(i * Math.PI / 2) * size * 0.26 * sign));
         line(last, point, color, loadId); last = point;
       }
-      addLabel(add(graphic.start, scale(along, 0.5)), label, color);
+      addLabel(loadId, add(graphic.start, scale(along, 0.5)), label, Math.abs(graphic.changeK * factor));
     }
   }
+  purpose = 1;
   for (const support of input.supports) {
     const point = nodes.get(support.target.id);
     if (!point || support.target.kind !== "node") continue;
@@ -142,8 +185,9 @@ export function buildLoadLayer(input: LoadSceneInput, origin: Vector, modelSpan:
         arc(pivot(sign * 0.21, -0.56), y, size * 0.095, color, id, true);
       }
     }
-    addLabel(pivot(0, -0.7), support.label, color);
+    addLabel(support.id, pivot(0, -0.7), support.label, 0);
   }
+  purpose = 2;
   for (const release of input.releases) {
     const member = members.get(release.memberId);
     if (!member) continue;
@@ -152,52 +196,57 @@ export function buildLoadLayer(input: LoadSceneInput, origin: Vector, modelSpan:
     if (!a || !b || !axis) continue;
     const point = release.end === "start" ? add(a, scale(axis, size * 0.22)) : add(b, scale(axis, -size * 0.22));
     arc(point, axis, size * 0.22, 1, release.id, true);
-    addLabel(point, release.label, 1);
+    addLabel(release.id, point, release.label, 0);
   }
   const lines: LineSegments[] = [];
   for (let i = 0; i < buffers.length; i++) {
     const batch = buffers[i];
     if (!batch.vertices.length) continue;
-    const geometry = new BufferGeometry().setAttribute("position", new Float32BufferAttribute(batch.vertices, 3));
-    const object = new LineSegments(geometry, new LineBasicMaterial({ color: colors[i], depthTest: false }));
+    const geometry = new BufferGeometry().setAttribute("position", new BufferAttribute(batch.vertices.finish(), 3));
+    const object = new LineSegments(geometry, new LineBasicMaterial({ color: batch.color, depthTest: false }));
     object.userData.loadLayerIndex = i;
+    object.layers.set(layerIndex[batch.layer]);
     object.renderOrder = 20;
     lines.push(object);
     group.add(object);
   }
-  const sprites: Sprite[] = [];
-  if (typeof document !== "undefined") for (const { position, value, color } of labels) {
-    const canvas = document.createElement("canvas");
-    canvas.width = 288; canvas.height = 40;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) continue;
-    ctx.font = "600 23px system-ui";
-    ctx.textBaseline = "middle";
-    const text = value.length > 23 ? value.slice(0, 22) + "…" : value;
-    ctx.fillStyle = dark ? "#1a2430" : "#fff";
-    ctx.fillRect(0, 1, Math.min(canvas.width, ctx.measureText(text).width + 14), 38);
-    ctx.fillStyle = color;
-    ctx.fillText(text, 7, 20, canvas.width - 14);
-    const sprite = new Sprite(new SpriteMaterial({ map: new CanvasTexture(canvas), depthTest: false, transparent: true }));
-    const offset = add(position, [0, 0, size * 0.28]);
-    sprite.position.set(...viewPosition(offset, origin));
-    sprite.center.set(0, 0.5);
-    sprite.scale.set(size * 1.5, size * 0.21, 1);
-    sprite.renderOrder = 21;
-    sprites.push(sprite);
-    group.add(sprite);
-  }
-  return { group, segments: buffers.reduce((count, batch) => count + batch.ids.length, 0),
-    pick(raycaster: Raycaster, threshold: number) {
+  const { segments, estimatedBytes } = buffers.reduce((total, batch) => ({
+    segments: total.segments + batch.ids.length,
+    estimatedBytes: total.estimatedBytes + batch.vertices.length * 4 + batch.ids.length * 8,
+  }), { segments: 0, estimatedBytes: labels.reduce((bytes, label) => bytes + 80 + 2 * label.value.length, 0) });
+  let disposed = false;
+  return { group, segments, estimatedBytes, labels,
+    style(xray: boolean, opacity: number) {
+      for (const object of lines) {
+        const material = object.material as LineBasicMaterial;
+        material.depthTest = !xray;
+        material.depthWrite = !xray && opacity === 1;
+        if (material.transparent !== (opacity < 1 || xray)) {
+          material.transparent = opacity < 1 || xray;
+          material.needsUpdate = true;
+        }
+        material.opacity = opacity;
+      }
+    },
+    pick(raycaster: Raycaster, threshold: number,
+      accepts: (hit: Intersection, id: string, layer: LayerKey) => boolean = () => true) {
       const previous = raycaster.params.Line;
       raycaster.params.Line = { threshold };
-      const hit = raycaster.intersectObjects(lines, false)[0];
-      raycaster.params.Line = previous;
-      return hit?.index === undefined ? undefined : buffers[hit.object.userData.loadLayerIndex].ids[Math.floor(hit.index / 2)];
+      try {
+        for (const hit of raycaster.intersectObjects(lines, false)) {
+          if (hit.index === undefined) continue;
+          const batch = buffers[hit.object.userData.loadLayerIndex];
+          const id = batch.ids[Math.floor(hit.index / 2)];
+          if (id && accepts(hit, id, batch.layer)) return id;
+        }
+      } finally {
+        raycaster.params.Line = previous;
+      }
     },
     dispose() {
+      if (disposed) return;
+      disposed = true;
       for (const item of lines) { item.geometry.dispose(); (item.material as LineBasicMaterial).dispose(); }
-      for (const sprite of sprites) { sprite.material.map?.dispose(); sprite.material.dispose(); }
       group.clear();
     },
   };

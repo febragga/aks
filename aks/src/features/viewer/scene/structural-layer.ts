@@ -1,14 +1,11 @@
 import {
   BufferGeometry,
-  CanvasTexture,
   Float32BufferAttribute,
   Group,
   Points,
   PointsMaterial,
-  SRGBColorSpace,
-  Sprite,
-  SpriteMaterial,
   Vector3,
+  type Intersection,
   type Raycaster,
 } from "three";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
@@ -19,6 +16,8 @@ import type { PreviewOverlayData } from "../../../lib/aks/structural/interaction
 import type { StructuralGridSettings, Vector } from "../../../lib/aks/structural/model";
 import { structuralLineVisible, structuralMaterialColor, structuralSectionColor, visibleStructuralLines } from "./physical-sections-layer";
 import { viewPosition, type StructuralScene, type StructuralViewOptions } from "./structural-scene";
+import { layerIndex, type LayerKey } from "../state/dual-view";
+import type { LabelCandidate } from "./label-layout";
 
 function segments(coords: number[], color: string, width: number, opacity = 1) {
   if (!coords.length) return;
@@ -38,43 +37,22 @@ function markers(positions: readonly Vector[], color: string, size: number): Poi
   );
 }
 
-function textSprite(label: string, position: Vector, size: number, dark: boolean) {
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  const value = label.length > 28 ? label.slice(0, 27) + "…" : label;
-  ctx.font = "22px sans-serif";
-  canvas.width = Math.ceil(ctx.measureText(value).width + 18);
-  canvas.height = 34;
-  ctx.font = "22px sans-serif";
-  ctx.fillStyle = dark ? "#17191a" : "#fdfdfb";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = dark ? "#f5e8e8" : "#3a1e20";
-  ctx.textBaseline = "middle";
-  ctx.fillText(value, 9, 17);
-  const map = new CanvasTexture(canvas);
-  map.colorSpace = SRGBColorSpace;
-  const sprite = new Sprite(new SpriteMaterial({ map, depthWrite: false, toneMapped: false }));
-  sprite.center.set(0.5, -0.35);
-  sprite.scale.set((size * canvas.width) / canvas.height, size, 1);
-  sprite.position.set(...position);
-  return sprite;
-}
-
 export function buildStructuralLayer(data: StructuralScene, visibility: StructuralViewOptions, dark: boolean, fallback?: ReadonlySet<string>) {
   const group = new Group();
   const main = dark ? "#e5b2b3" : "#9e3b3e";
   const lists: LineSegments2[] = [];
   const points: Points<BufferGeometry, PointsMaterial>[] = [];
-  const sprites: Sprite[] = [];
-  const addLines = (line: LineSegments2 | undefined) => {
+  const labels: LabelCandidate[] = [];
+  const addLines = (line: LineSegments2 | undefined, layer: LayerKey) => {
     if (line) {
+      line.layers.set(layerIndex[layer]);
       lists.push(line);
       group.add(line);
     }
     return line;
   };
   const addPoints = (marker: Points<BufferGeometry, PointsMaterial>) => {
+    marker.layers.set(layerIndex.nodes);
     points.push(marker);
     group.add(marker);
     return marker;
@@ -94,10 +72,13 @@ export function buildStructuralLayer(data: StructuralScene, visibility: Structur
     else byColor.set(color, [line]);
   }
   const members = new Map([...byColor].flatMap(([color, rows]) => {
-    const object = addLines(segments(rows.flatMap((line) => [...line.start, ...line.end]), color, 2, fallback ? .75 : 1));
+    const object = addLines(segments(rows.flatMap((line) => [...line.start, ...line.end]), color, 2, fallback ? .75 : 1), "members");
     return object ? [[object, rows] as const] : [];
   }));
-  const size = Math.max(data.bounds.getSize(new Vector3()).length() * 0.024, 0.08);
+  addLines(segments(lines.flatMap(({ start, end, offsetGeometry }) => [
+    ...(offsetGeometry?.start ? [...start, ...offsetGeometry.start] : []),
+    ...(offsetGeometry?.end ? [...end, ...offsetGeometry.end] : []),
+  ]), dark ? "#e0b368" : "#8a5a10", 2), "offsets");
   if (visibility.axes) {
     const colors = dark ? ["#ef989c", "#91cf9d", "#9ac2ff"] : ["#9e3b3e", "#287346", "#245fac"];
     for (let i = 0; i < 3; i++) {
@@ -112,7 +93,7 @@ export function buildStructuralLayer(data: StructuralScene, visibility: Structur
           }),
           colors[i],
           2
-        )
+        ), "axes"
       );
       if (axes) {
         axes.renderOrder = 4;
@@ -121,43 +102,54 @@ export function buildStructuralLayer(data: StructuralScene, visibility: Structur
     }
   }
   if (visibility.labels || visibility.sectionLabels) {
-    const labels = [
-      ...(visibility.nodes && visibility.labels ? data.points.slice(0, 100) : []),
+    const identifiers = [
+      ...(visibility.nodes && visibility.labels ? data.points.map((item) => ({ ...item, layer: "nodes" as const })) : []),
       ...(visibility.members
-        ? lines.slice(0, 100).map((line) => ({
+        ? lines.map((line) => ({
             ...line,
+            layer: "members" as const,
             label: [visibility.labels ? line.label : undefined, visibility.sectionLabels ? line.section?.label ?? visibility.unassignedLabel : undefined]
               .filter(Boolean).join(" · "),
             position: new Vector3(...line.start).lerp(new Vector3(...line.end), 0.5).toArray() as Vector,
           }))
         : []),
-    ].slice(0, 100);
-    for (const { position, label } of labels) {
-      const sprite = label && textSprite(label, position, size, dark);
-      if (sprite) {
-        sprites.push(sprite);
-        group.add(sprite);
-      }
-    }
+    ];
+    for (const { id, position, label, layer } of identifiers) if (label) labels.push({ id, position, value: label, layer, weight: 0 });
   }
 
   return {
-    group,
+    group, labels,
+    style(xray: boolean, opacity: number) {
+      for (const object of [...lists, ...points]) {
+        const { material } = object;
+        object.renderOrder = xray ? 12 : object.layers.isEnabled(layerIndex.axes) ? 4 : 0;
+        material.depthTest = !xray;
+        material.depthWrite = !xray && opacity === 1;
+        const transparent = xray || opacity < 1 || Boolean(fallback);
+        if (material.transparent !== transparent) { material.transparent = transparent; material.needsUpdate = true; }
+        material.opacity = fallback ? opacity * .75 : opacity;
+      }
+    },
     syncResolution(width: number, height: number) {
       for (const line of lists) line.material.resolution.set(width, height);
     },
-    pick(raycaster: Raycaster, width: number, height: number, worldPerPixel: number) {
+    pick(raycaster: Raycaster, width: number, height: number, worldPerPixel: number,
+      accepts: (hit: Intersection, id: string, layer: LayerKey) => boolean = () => true) {
       group.updateMatrixWorld();
       raycaster.params.Points = { threshold: worldPerPixel * 7 };
       if (nodeMarkers) {
-        const hit = raycaster.intersectObject(nodeMarkers, false)[0];
-        if (hit?.index !== undefined) return data.points[hit.index]?.id ?? null;
+        for (const hit of raycaster.intersectObject(nodeMarkers, false)) {
+          const id = hit.index === undefined ? undefined : data.points[hit.index]?.id;
+          if (id && accepts(hit, id, "nodes")) return id;
+        }
       }
       if (members.size) {
         for (const member of members.keys()) member.material.resolution.set(width, height);
         raycaster.params.Line2 = { threshold: 7 };
-        const hit = raycaster.intersectObjects([...members.keys()], false)[0];
-        if (hit?.faceIndex != null) return members.get(hit.object as LineSegments2)?.[hit.faceIndex]?.id ?? null;
+        for (const hit of raycaster.intersectObjects([...members.keys()], false)) {
+          const id = hit.faceIndex == null ? undefined : members.get(hit.object as LineSegments2)?.[hit.faceIndex]?.id;
+          if (id && accepts(hit, id, "members")) return id;
+        }
       }
       return null;
     },
@@ -165,10 +157,6 @@ export function buildStructuralLayer(data: StructuralScene, visibility: Structur
       for (const object of [...lists, ...points]) {
         object.geometry.dispose();
         object.material.dispose();
-      }
-      for (const sprite of sprites) {
-        sprite.material.map?.dispose();
-        sprite.material.dispose();
       }
     },
   };

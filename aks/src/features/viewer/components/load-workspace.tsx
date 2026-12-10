@@ -13,10 +13,10 @@ import { userProvenance, type DofConditions, type Frame, type LoadCase, type Loa
   type StructuralModel, type StructuralProject, type StructuralSupport, type SupportPreset, type Vector } from "../../../lib/aks/structural/model";
 import { structuralCopy } from "../structural-copy";
 import { loadCopy } from "../load-copy";
+import { setLoadingView, useLoadingView, type LoadingView } from "../state/load-display";
 
 export type LoadingTab = "loads" | "supports" | "releases" | "loadCases" | "combinations";
 export type LoadEditorKind = "pointForce" | "pointMoment" | "lineForce" | "lineMoment" | "thermal" | "weight";
-export type LoadingView = { readonly caseId: string; readonly scale: number; readonly labels: boolean; readonly visible: boolean };
 export type LoadingPreview = { readonly evaluations?: readonly ActionEvaluation[]; readonly supports?: readonly StructuralSupport[];
   readonly releases?: readonly MemberRelease[] };
 const tabs: readonly LoadingTab[] = ["loads", "supports", "releases", "loadCases", "combinations"];
@@ -241,15 +241,16 @@ function loadDrafts(data: FormData, model: StructuralModel, kind: LoadEditorKind
   });
 }
 
-export function LoadingControls({ model, view, change, open }: {
-  model: StructuralModel; view: LoadingView; change: (next: LoadingView) => void; open: () => void;
+export function LoadingControls({ model, open }: {
+  model: StructuralModel; open: () => void;
 }) {
+  const view = useLoadingView(model.id);
   const { locale } = useI18n();
   const { t } = loadCopy(locale);
   return <div className="aks-load-controls">
     <button className={button} type="button" onClick={open}>{t("library")}</button>
     {(model.loadCases.length > 0 || model.loads.length > 0) && <label>{t("active")}
-      <select aria-label={t("active")} value={view.caseId} onChange={(event) => change({ ...view, caseId: event.target.value })}>
+      <select aria-label={t("active")} value={view.caseId} onChange={(event) => setLoadingView(model.id, { ...view, caseId: event.target.value })}>
         <option value="">{t("hidden")}</option>
         {model.loads.some(({ caseId }) => !caseId) && <option value="@unassigned">{t("noCase")}</option>}
         {model.loadCases.map(({ id, label }) => <option key={id} value={"case:" + id}>{label}</option>)}
@@ -258,15 +259,17 @@ export function LoadingControls({ model, view, change, open }: {
   </div>;
 }
 
-export function LoadWorkspace({ project, model, initialTab, initialKind, initialId, selectedIds, view, change,
+export function LoadWorkspace({ project, model, initialTab, initialKind, initialId, selectedIds,
   execute, close, select, preview }: {
   project: StructuralProject; model: StructuralModel; initialTab: LoadingTab; initialKind?: LoadEditorKind; initialId?: string;
-  selectedIds: readonly string[]; view: LoadingView; change: (value: LoadingView) => void;
+  selectedIds: readonly string[];
   execute: (command: LoadsCommand) => CommandError | undefined; close: () => void; select: (ids: readonly string[]) => void;
   preview: (value: LoadingPreview | undefined) => void;
 }) {
   const { locale } = useI18n();
   const { t, issue, example } = loadCopy(locale);
+  const view = useLoadingView(model.id);
+  const change = (value: LoadingView) => setLoadingView(model.id, value);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const popup = dialog.current;

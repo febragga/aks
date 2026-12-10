@@ -118,6 +118,18 @@ export class SceneDisplay {
     return raycaster.intersectObjects(this.pickables, false);
   }
 
+  hideForPass() {
+    const source = this.loaded.model.scene;
+    const batches = this.batches?.group;
+    const sourceVisible = source.visible, batchesVisible = batches?.visible;
+    source.visible = false;
+    if (batches) batches.visible = false;
+    return () => {
+      source.visible = sourceVisible;
+      if (batches) batches.visible = Boolean(batchesVisible);
+    };
+  }
+
   resolveHit(hit: Intersection): string | null {
     return this.batches?.active
       ? this.batches.resolveHitComponentId(hit)
@@ -156,13 +168,6 @@ export class SceneDisplay {
     const mode = profile.surface;
 
     if (materialKey !== this.materialKey) {
-      for (const entry of this.objects) {
-        entry.object.material = entry.original;
-        entry.key = undefined;
-      }
-      for (const mat of this.variants.values()) mat.dispose();
-      this.variants.clear();
-      this.batches?.resetDisplayMaterials();
       this.materialKey = materialKey;
       this.surface = material === legacySurface ? defaultSurface : new Color(material.color);
       this.roughness = material.roughness;

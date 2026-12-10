@@ -30,6 +30,8 @@ export interface RenderStats {
   triangles: number;
   geometries: number;
   materials: number;
+  textures?: number;
+  cpuMs?: number;
 }
 
 export interface PngOptions {
@@ -62,6 +64,8 @@ interface PresentationState {
   projections: Projection[];
   syncTarget: boolean;
   syncZoom: boolean;
+  syncOrientation?: boolean;
+  splitRatio?: number;
   shareSelection: boolean;
   shareVisibility: boolean;
   showNavCube: boolean;
@@ -88,6 +92,7 @@ export const usePresentation = create<PresentationState>((set, get) => ({
   patchDisplay: (patch) => set(({ display }) => ({ display: { ...display, ...patch } })),
   resetViews: () => set({
     layout: "single", active: 0, maximized: null, access: null, poses: [null, null, null, null], shareSelection: true, shareVisibility: true,
+    syncOrientation: undefined, splitRatio: undefined,
     projections: ["perspective", "orthographic", "orthographic", "orthographic"],
   }),
 }));

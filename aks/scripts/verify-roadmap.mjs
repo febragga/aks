@@ -77,6 +77,7 @@ try {
   await dialog.getByText("V0.3.3").first().waitFor();
   await dialog.locator('[data-milestone="v0.3.3"] [data-status="implemented"]').first().waitFor();
   await dialog.locator('[data-milestone="v0.3.4"] [data-status="implemented"]').first().waitFor();
+  await dialog.locator('[data-milestone="v0.3.5"] [data-status="implemented"]').first().waitFor();
   await scanAxe(pt.page, "roadmapDesktopLightPT");
   await capture(pt.page, "01-roadmap-desktop-light-pt");
 

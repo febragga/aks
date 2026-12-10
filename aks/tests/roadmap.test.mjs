@@ -41,10 +41,14 @@ test("Roadmap structured data stays 1:1 synchronized with ROADMAP.md", () => {
   assert.equal(ROADMAP_PHASES.length, 5);
   const app = JSON.parse(readFileSync(path.join(repoRoot, "aks/package.json"), "utf8"));
   assert.equal(ROADMAP_META.currentVersion, "V" + app.version);
-  assert.equal(ROADMAP_META.nextVersion, "V0.3.5");
+  assert.equal(ROADMAP_META.nextVersion, "V0.4.0");
   assert.equal(ROADMAP_MILESTONES.find(({ id }) => id === "v0.3.3").status, "implemented");
+  assert.equal(ROADMAP_MILESTONES.find(({ id }) => id === "v0.3.4").status, "implemented");
   assert.equal(ROADMAP_MILESTONES.find(({ id }) => id === ROADMAP_META.currentMilestoneId).status, "implemented");
-  assert.match(markdown, /^- \*\*Etapa atual:\*\* `V0\.3\.4`/m);
+  for (const mepId of ["v0.7.1", "v0.7.2", "v0.7.3", "v0.7.4"]) {
+    assert.equal(ROADMAP_MILESTONES.find(({ id }) => id === mepId).status, "planned");
+  }
+  assert.match(markdown, /^- \*\*Etapa atual:\*\* `V0\.3\.5`/m);
 
   let lastMarkdownPos = -1;
   for (let i = 0; i < expectedMilestones.length; i++) {

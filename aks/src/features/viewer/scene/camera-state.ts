@@ -41,22 +41,22 @@ export function viewHeightAtDistance(distance: number, fov = fieldOfView) {
   return 2 * distance * Math.tan(fov * Math.PI / 360);
 }
 
-export function distanceAtViewHeight(height: number) {
-  return height / (2 * halfTangent);
+export function distanceAtViewHeight(height: number, fov = fieldOfView) {
+  return height / viewHeightAtDistance(1, fov);
 }
 
-export function fittedHeight(radius: number, aspect: number, projection: Projection) {
+export function fittedHeight(radius: number, aspect: number, projection: Projection, fov = fieldOfView) {
   const size = Math.max(radius, 0.000001) * 1.16;
   if (projection === "orthographic") return 2 * size / Math.min(1, Math.max(aspect, 0.01));
-  const angle = Math.atan(halfTangent * Math.min(1, Math.max(aspect, 0.01)));
-  return viewHeightAtDistance(size / Math.sin(angle));
+  const angle = Math.atan((fov === fieldOfView ? halfTangent : Math.tan(fov * Math.PI / 360)) * Math.min(1, Math.max(aspect, 0.01)));
+  return viewHeightAtDistance(size / Math.sin(angle), fov);
 }
 
 export function orientPose(pose: CameraPose, direction: Vec3, projection = pose.projection): CameraPose {
   const target = new Vector3(...pose.target);
   const distance = projection === "perspective"
-    ? distanceAtViewHeight(pose.height)
-    : Math.max(new Vector3(...pose.position).distanceTo(target), distanceAtViewHeight(pose.height));
+    ? distanceAtViewHeight(pose.height, pose.verticalFovDeg)
+    : Math.max(new Vector3(...pose.position).distanceTo(target), distanceAtViewHeight(pose.height, pose.verticalFovDeg));
   return {
     ...pose,
     position: new Vector3(...direction).setLength(distance).add(target).toArray(),
@@ -81,12 +81,19 @@ export interface ViewRegion {
   height: number;
 }
 
-export function viewRegions(layout: ViewLayout, maximized: number | null, width: number, height: number): ViewRegion[] {
+export function viewRegions(layout: ViewLayout, maximized: number | null, width: number, height: number, ratio = .5): ViewRegion[] {
   if (maximized !== null || layout === "single") {
     return [{ slot: maximized ?? 0, x: 0, y: 0, width, height }];
   }
-  const columns = layout === "vertical" ? 1 : 2;
-  const rows = layout === "horizontal" ? 1 : 2;
+  if (layout === "horizontal") {
+    const split = Math.floor(width * ratio);
+    return [{ slot: 0, x: 0, y: 0, width: split, height }, { slot: 1, x: split, y: 0, width: width - split, height }];
+  }
+  if (layout === "vertical") {
+    const split = Math.floor(height * ratio);
+    return [{ slot: 0, x: 0, y: 0, width, height: split }, { slot: 1, x: 0, y: split, width, height: height - split }];
+  }
+  const columns = 2, rows = 2;
   return Array.from({ length: columns * rows }, (_, slot) => {
     const column = slot % columns;
     const row = Math.floor(slot / columns);
@@ -98,6 +105,23 @@ export function viewRegions(layout: ViewLayout, maximized: number | null, width:
       height: Math.floor(height * (row + 1) / rows) - y,
     };
   });
+}
+
+export function poseForAspect(pose: CameraPose, sourceAspect: number, targetAspect: number): CameraPose {
+  const frame = Math.min(1, Math.max(.01, sourceAspect)) / Math.min(1, Math.max(.01, targetAspect));
+  if (frame === 1) return pose;
+  const position = pose.projection === "orthographic" ? pose.position
+    : pose.position.map((value, i) => pose.target[i] + (value - pose.target[i]) * frame) as Vec3;
+  return { ...pose, height: pose.height * frame, position };
+}
+
+export function viewportPointer(clientX: number, clientY: number,
+  rect: { left: number; top: number; width: number; height: number }, width: number, height: number, regions: readonly ViewRegion[]) {
+  if (rect.width <= 0 || rect.height <= 0) return null;
+  const x = (clientX - rect.left) * width / rect.width;
+  const y = (clientY - rect.top) * height / rect.height;
+  const region = regions.find((r) => x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height);
+  return region ? { region, x: 2 * (x - region.x) / region.width - 1, y: 1 - 2 * (y - region.y) / region.height } : null;
 }
 
 export function synchronizePose(source: CameraPose, peer: CameraPose, target: boolean, zoom: boolean): CameraPose {

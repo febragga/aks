@@ -1,14 +1,14 @@
 # AKS — Arquitetura
 
 - **Produto:** `AKS — Architecture, Knowledge & Structures`
-- **Versão:** `0.3.4` (Loads & Supports — aprovada com limitações; V0.3.3 Material Engine revalidada com limitações)
+- **Versão:** `0.3.5` (Dual View System — aprovada com limitações; `FIX-M05` encerrado; `solverReady: false`)
 - **Origem da extração seletiva:** cópia independente de `AKG` (`V0.15.1` · base local IFC Knowledge Engine + Clash Detection Engine 2.0 sobre o commit `d349805`), localizada exclusivamente em `C:/Site-AKS` e desacoplada do repositório original, de `.vercel`, de links simbólicos e de formatos não-IFC.
 
 ---
 
 ## 1. Princípios Arquiteturais
 
-1. **Independência do AKG:** pacote `aks@0.3.4`, dependências e repositório próprios. A marca utiliza o símbolo complementar em espaço negativo.
+1. **Independência do AKG:** pacote `aks@0.3.5`, dependências e repositório próprios. A marca utiliza o símbolo complementar em espaço negativo.
 2. **Processamento local:** IFC externo usa Web Worker e `web-ifc 0.0.81` WASM. Projetos autorais iniciam no workspace e usam o formato JSON nativo. IFC2x3, IFC4 e IFC4.3 experimental seguem o pipeline existente.
 3. **Separação estrita de camadas:**
    - `aks/src/lib/geogen/importers/ifc/`: extração STEP/WASM, propriedades, unidades, perfis (`IfcProfileDef`), entidades `IfcStructural*` e montagem da cena 3D.
@@ -58,6 +58,12 @@ As entidades de apoio, liberação, carga, caso e combinação continuam em `Str
 `loads/` avalia geometria de aplicação, forças, momentos, peso próprio e cinemática térmica. `supports/` mantém condições e presets. A consulta usa a identidade imutável do projeto para reutilizar resultados. Persistir cargas derivadas criaria dois estados da mesma ação, por isso peso próprio e resultantes são reconstruídos em memória com a revisão ativa.
 
 O viewport tem uma camada gráfica própria para ações e condições (`load-layer.ts`, simbologia 3D ortogonal pós-`FIX-L03`). O carregamento ativo, escala e rótulos são estado de visualização e não participam das dependências da malha prismática. A interpretação IFC retém registros de origem que não podem ser avaliados. A revisão independente Phase C (`Approved with limitations`, `solverReady: false`) formalizou `FIX-M05` e a arquitetura de renderizador único com scissor/multi-viewport na especificação preliminar da **V0.3.5**. [Relatório](docs/v034/TECHNICAL_REPORT.md) · [Revisão Phase C](docs/v034/V034_REVIEW.md) · [ADR](ADR.md#adr-008--ações-declarativas-e-visualização-independente) · [Arquitetura preliminar V0.3.5](docs/v035/V035_PRELIMINARY_ARCHITECTURE.md)
+
+## Decisões da V0.3.5
+
+`viewport-cameras.ts` é o host de uma cena R3F e um `WebGLRenderer`, com viewport, scissor, pose e picking por painel. Estado visual em `dual-view.ts` e `presentation-store.ts` fica fora da serialização e do histórico do `StructuralProject`. `section-prism.ts` mantém tesselação e winding, `GeometryResourceRegistry` controla a vida das geometrias, e lotes ajustam transformações e cores em buffers independentes. A cache gráfica consome avaliações da engine de cargas e é limitada por entradas e bytes estimados.
+
+`selection-bridge.ts` resolve identidades explícitas e `discrepancies.ts` registra evidência geométrica e disponibilidade. A revisão independente Phase C (`Approved with limitations`, `solverReady: false`) encerrou `FIX-M05`, aplicou correções locais (`FIX-DV01`, `FIX-DV02`, `FIX-DV04`, `FIX-DV05`), verificou `WEBGL_lose_context` → `restoreContext()` e preparou a arquitetura preliminar da **V0.4.0 — Structural Validation Engine** (`docs/v040/`). [Renderer](docs/MULTI_VIEWPORT_RENDERER.md) · [ADR](ADR.md) · [Relatório](docs/v035/TECHNICAL_REPORT.md) · [Revisão Phase C](docs/v035/V035_REVIEW.md) · [Arquitetura preliminar V0.4.0](docs/v040/V040_PRELIMINARY_ARCHITECTURE.md)
 
 ## 2. Mapa de Extração Seletiva (AKG → AKS)
 

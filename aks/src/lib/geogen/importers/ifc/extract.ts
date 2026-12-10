@@ -236,11 +236,25 @@ export function extractIfc(api: WebIfc.IfcAPI, runtime: typeof WebIfc, bytes: Ar
       for (const field of structuralFields) for (const target of refs(row[field])) retainStructuralResource(target, depth + 1);
     }
     const hasAnalyticalMembers = [...entityById.values()].some(({ className }) => /^IfcStructural.*Member/i.test(className));
+    const linkedPhysical = new Set<number>();
+    for (const edge of edges) {
+      if (!/^IfcRel(?:AssignsToProduct|ConnectsStructuralElement)$/i.test(edge.className)) continue;
+      const source = entityById.get(edge.from), target = entityById.get(edge.to);
+      if (source?.kind === "product" && /^IfcStructural/i.test(target?.className ?? "")) linkedPhysical.add(source.expressId);
+    }
     for (const entity of entityById.values()) {
       if (hasAnalyticalMembers && /ProfileDef$/i.test(entity.className)) {
         const row = read(entity.expressId);
         for (const field of ["Position", "OuterCurve", "InnerCurves", "Profiles", "ParentProfile", "Operator"]) {
           for (const target of refs(row?.[field])) retainStructuralResource(target, 0);
+        }
+      }
+      if (linkedPhysical.has(entity.expressId)) {
+        if (entity.placement) retainStructuralResource(entity.placement, 0);
+        for (const { identifier, itemIds, contextId } of entity.representations ?? []) {
+          if (!/^(Axis|Reference|Body)$/i.test(identifier) || itemIds.length !== 1) continue;
+          retainStructuralResource(itemIds[0], 0);
+          if (contextId) retainStructuralResource(contextId, 0);
         }
       }
       if (!/^Ifc(?:Structural|RelConnectsStructural|RelConnectsWithEccentricity)/i.test(entity.className)) continue;

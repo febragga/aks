@@ -46,12 +46,12 @@ const docRef = (repoPath: string, pt: string, en: string, fr: string): RoadmapDo
 const t = (pt: string, en: string, fr: string): LocalizedText => ({ "pt-BR": pt, en, fr });
 
 export const ROADMAP_META = {
-  currentMilestoneId: "v0.3.4",
-  currentVersion: "V0.3.4",
-  currentName: "Loads & Supports",
-  nextMilestoneId: "v0.3.5",
-  nextVersion: "V0.3.5",
-  nextName: "Dual View System",
+  currentMilestoneId: "v0.3.5",
+  currentVersion: "V0.3.5",
+  currentName: "Dual View System",
+  nextMilestoneId: "v0.4.0",
+  nextVersion: "V0.4.0",
+  nextName: "Structural Validation Engine",
 } as const;
 
 export const ROADMAP_STATUS_LABELS: Readonly<Record<RoadmapStatus, LocalizedText>> = {
@@ -379,7 +379,7 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
     version: "V0.3.5",
     name: "Dual View System",
     phase: "structural-authoring",
-    status: "planned",
+    status: "implemented",
     description: t(
       "Integração completa entre Modelo Físico e Modelo Analítico com estilos por seção/material, sobreposição coordenada, inspeção simultânea e atualização incremental de buffers WebGL.",
       "Full integration between Physical Model and Analytical Model with section/material coloring, coordinated overlay, synchronized inspection, and incremental WebGL buffer updates.",
@@ -392,22 +392,34 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
         "Affichage simultané physique + analytique (Physique, Analytique, Superposition, Divisé), caméras liées ou indépendantes, sélection croisée et inspection des écarts.",
       ),
       t(
-        "Otimização incremental de buffers WebGL (FIX-M05), cache por caso de carga e escalonamento de rótulos em modelos de grande porte.",
-        "Incremental WebGL buffer updates (FIX-M05), per-case load geometry cache, and label decluttering for large models.",
-        "Mise à jour incrémentale des tampons WebGL (FIX-M05), cache par cas de charge et désencombrement des étiquettes pour les grands modèles.",
+        "FIX-M05 encerrado (0 reconstruções de geometria em edição de cor), cache LRU por caso de carga (1,40 ms aquecido em 10k barras) e escalonamento de rótulos.",
+        "FIX-M05 closed (0 geometry rebuilds on color edit), per-case LRU load cache (1.40 ms warm on 10k members), and label decluttering.",
+        "FIX-M05 clôturé (0 reconstruction géométrique sur changement de couleur), cache LRU de charges (1,40 ms à chaud sur 10k barres) et gestion des étiquettes.",
+      ),
+      t(
+        "Revisão independente Phase C aprovada com limitações (FIX-DV01/DV02/DV04/DV05, 184 testes, oráculos Python 50 dígitos, WEBGL_lose_context e Playwright + Axe).",
+        "Independent Phase C review approved with limitations (FIX-DV01/DV02/DV04/DV05, 184 tests, 50-digit Python oracles, WEBGL_lose_context, and Playwright + Axe).",
+        "Revue indépendante Phase C approuvée avec limites (FIX-DV01/DV02/DV04/DV05, 184 tests, oracles Python 50 chiffres, WEBGL_lose_context et Playwright + Axe).",
       ),
     ],
     dependencies: ["v0.3.3", "v0.3.4"],
     limitations: [
       t(
-        "A visualização simultânea não implica equivalência automática entre geometria física e conectividade analítica.",
-        "Simultaneous display does not imply automatic equivalence between physical geometry and analytical connectivity.",
-        "L’affichage simultané n’implique pas d’équivalence automatique entre géométrie physique et connectivité analytique.",
+        "A visualização simultânea não implica equivalência automática entre geometria física e conectividade analítica; solverReady permanece falso.",
+        "Simultaneous display does not imply automatic equivalence between physical geometry and analytical connectivity; solverReady remains false.",
+        "L’affichage simultané n’implique pas d’équivalence automatique entre géométrie physique et connectivité analytique ; solverReady reste faux.",
+      ),
+      t(
+        "Primeira carga fria de gravidade em 10k barras (66,30 ms p50) e FPS de Split sob ANGLE SwiftShader; validação em GPU dedicada e tablet físico segue pendente.",
+        "First cold gravity pass on 10k members (66.30 ms p50) and Split FPS measured under ANGLE SwiftShader; dedicated GPU and physical tablet validation remain pending.",
+        "Premier chargement à froid de gravité sur 10k barres (66,30 ms p50) et FPS Split mesurés sous ANGLE SwiftShader ; validation GPU dédiée et tablette physique en attente.",
       ),
     ],
     docs: [
       docRef("docs/DUAL_VIEW_SYSTEM.md", "Dual View System", "Dual View System", "Système double vue"),
-      docRef("docs/v035/V035_PRELIMINARY_ARCHITECTURE.md", "Arquitetura preliminar V0.3.5", "V0.3.5 Preliminary Architecture", "Architecture préliminaire V0.3.5"),
+      docRef("docs/v035/TECHNICAL_REPORT.md", "Relatório técnico V0.3.5", "V0.3.5 Technical Report", "Rapport technique V0.3.5"),
+      docRef("docs/v035/V035_REVIEW.md", "Revisão independente V0.3.5", "V0.3.5 Independent Review", "Revue indépendante V0.3.5"),
+      docRef("docs/v035/V035_RELEASE_ASSESSMENT.md", "Avaliação de release V0.3.5", "V0.3.5 Release Assessment", "Évaluation de version V0.3.5"),
     ],
   },
   {
@@ -441,7 +453,10 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
         "Les contrôles pré-calcul détectent les incohérences connues sans remplacer la revue d’ingénierie.",
       ),
     ],
-    docs: [docRef("docs/STRUCTURAL_DIAGNOSTICS.md", "Diagnósticos estruturais", "Structural Diagnostics", "Diagnostics structurels")],
+    docs: [
+      docRef("docs/STRUCTURAL_DIAGNOSTICS.md", "Diagnósticos estruturais", "Structural Diagnostics", "Diagnostics structurels"),
+      docRef("docs/v040/V040_PRELIMINARY_ARCHITECTURE.md", "Arquitetura preliminar V0.4.0", "V0.4.0 Preliminary Architecture", "Architecture préliminaire V0.4.0"),
+    ],
   },
   {
     id: "v0.5.0",

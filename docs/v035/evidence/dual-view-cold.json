@@ -1,0 +1,47 @@
+{
+  "staticExport": false,
+  "errors": [],
+  "runs": [
+    {
+      "members": 100,
+      "fullGravityCase": {
+        "samples": 15,
+        "min": 2.5,
+        "p50": 2.699999988079071,
+        "p95": 4.100000008940697,
+        "max": 4.100000008940697
+      }
+    },
+    {
+      "members": 1000,
+      "fullGravityCase": {
+        "samples": 15,
+        "min": 10,
+        "p50": 10.5,
+        "p95": 12.700000002980232,
+        "max": 12.700000002980232
+      }
+    },
+    {
+      "members": 10000,
+      "fullGravityCase": {
+        "samples": 15,
+        "min": 62.1000000089407,
+        "p50": 66.29999999701977,
+        "p95": 118.79999999701977,
+        "max": 118.79999999701977
+      }
+    }
+  ],
+  "browser": "158.0.4370.61",
+  "hardware": {
+    "os": "Windows 11 Home Single Language",
+    "cpu": "Intel(R) Core(TM) 7 240H",
+    "logicalCpus": 16,
+    "ramGiB": 16,
+    "graphics": "ANGLE SwiftShader",
+    "viewport": "1440×900",
+    "dpr": 1
+  },
+  "method": "First selection of the full gravity case after each native model open in a fresh browser context. Three warmups and 15 measured trials per size. End at DOM segment-count delivery."
+}

@@ -69,6 +69,7 @@ import {
 } from "../../../lib/aks/structural/snap";
 import { IncrementalStructuralIndex } from "../../../lib/aks/structural/spatial-index";
 import { structuralScene, viewPosition, type StructuralViewOptions } from "../scene/structural-scene";
+import { openDualView } from "./dual-view";
 
 const defaultOptions: StructuralViewOptions = {
   nodes: true,
@@ -196,7 +197,8 @@ export function useStructuralWorkspace() {
       setActiveSection(null);
       setActiveMaterial(null);
       setOptions(defaultOptions);
-      setView(physical ? "physical" : "analytical");
+      const preset = openDualView(next.id, physical);
+      setView(preset === "physical" || preset === "split" && physical ? "physical" : "analytical");
       setSelectionIds([]);
       setHovered(null);
       setDiagnosticId(null);

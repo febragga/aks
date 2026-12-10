@@ -1,0 +1,208 @@
+{
+  "id": "aks-example-disconnected",
+  "revisionId": "aks-example-disconnected/1",
+  "schemaVersion": 1,
+  "name": "Reflected asymmetric section",
+  "units": "SI",
+  "displayLength": "m",
+  "coordinateSystem": "right-handed-z-up",
+  "toleranceM": 1e-8,
+  "sources": [],
+  "models": [
+    {
+      "id": "aks-example-disconnected/manual",
+      "label": "Reflected asymmetric section",
+      "provenance": {
+        "origin": "user"
+      },
+      "nodes": [
+        {
+          "id": "aks-example-disconnected/manual/node-1",
+          "label": "N1",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          }
+        },
+        {
+          "id": "aks-example-disconnected/manual/node-2",
+          "label": "N2",
+          "position": [
+            2,
+            0,
+            0
+          ],
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          }
+        },
+        {
+          "id": "aks-example-disconnected/manual/node-3",
+          "label": "N3",
+          "position": [
+            2,
+            0,
+            0
+          ],
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          }
+        },
+        {
+          "id": "aks-example-disconnected/manual/node-4",
+          "label": "N4",
+          "position": [
+            4,
+            2,
+            0
+          ],
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          }
+        },
+        {
+          "id": "aks-example-disconnected/manual/node-5",
+          "label": "N5",
+          "position": [
+            2.05,
+            0,
+            0
+          ],
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          }
+        }
+      ],
+      "members": [
+        {
+          "id": "aks-example-disconnected/manual/member-1",
+          "label": "M1",
+          "startNodeId": "aks-example-disconnected/manual/node-1",
+          "endNodeId": "aks-example-disconnected/manual/node-2",
+          "type": "generic",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "sectionId": "aks-example-disconnected/manual/section-angle",
+          "materialId": "aks-example-disconnected/manual/material-reference",
+          "sectionRotationRad": 0.7853981633974483,
+          "sectionReflected": true
+        },
+        {
+          "id": "aks-example-disconnected/manual/member-2",
+          "label": "M2",
+          "startNodeId": "aks-example-disconnected/manual/node-3",
+          "endNodeId": "aks-example-disconnected/manual/node-4",
+          "type": "generic",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "sectionId": "aks-example-disconnected/manual/section-channel",
+          "materialId": "aks-example-disconnected/manual/material-reference",
+          "sectionRotationRad": 0.7853981633974483,
+          "sectionReflected": false
+        }
+      ],
+      "surfaces": [],
+      "sections": [
+        {
+          "id": "aks-example-disconnected/manual/section-angle",
+          "label": "ANGLE",
+          "category": "parametric",
+          "revision": 1,
+          "provenance": {
+            "origin": "parametric",
+            "method": "educational-example"
+          },
+          "definition": {
+            "family": "angle",
+            "dimensionsM": {
+              "b": 0.08,
+              "h": 0.12,
+              "t": 0.008,
+              "r": 0
+            }
+          }
+        },
+        {
+          "id": "aks-example-disconnected/manual/section-channel",
+          "label": "CHANNEL",
+          "category": "parametric",
+          "revision": 1,
+          "provenance": {
+            "origin": "parametric",
+            "method": "educational-example"
+          },
+          "definition": {
+            "family": "channel",
+            "dimensionsM": {
+              "b": 0.08,
+              "h": 0.2,
+              "tw": 0.007,
+              "tf": 0.01,
+              "r": 0
+            }
+          }
+        },
+        {
+          "id": "aks-example-disconnected/manual/section-tee",
+          "label": "TEE",
+          "category": "parametric",
+          "revision": 1,
+          "provenance": {
+            "origin": "parametric",
+            "method": "educational-example"
+          },
+          "definition": {
+            "family": "tee",
+            "dimensionsM": {
+              "b": 0.15,
+              "h": 0.2,
+              "tw": 0.008,
+              "tf": 0.012
+            }
+          }
+        }
+      ],
+      "materials": [
+        {
+          "id": "aks-example-disconnected/manual/material-reference",
+          "label": "E = 200 GPa · ν = 0.30 · ρ = 7850 kg/m³",
+          "provenance": {
+            "origin": "user",
+            "method": "educational-example"
+          },
+          "category": "generic",
+          "constitutiveModel": "linear-isotropic",
+          "elastic": {
+            "ePa": 200000000000,
+            "poisson": 0.3
+          },
+          "densityKgM3": 7850,
+          "revision": 1
+        }
+      ],
+      "connections": [],
+      "supports": [],
+      "releases": [],
+      "loadCases": [],
+      "loads": [],
+      "combinations": [],
+      "physicalAssociations": [],
+      "retained": [],
+      "importDiagnostics": []
+    }
+  ]
+}
+

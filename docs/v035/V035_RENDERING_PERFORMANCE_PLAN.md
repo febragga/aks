@@ -1,5 +1,7 @@
 # AKS V0.3.5 — Rendering & Performance Plan (Incorporating `FIX-M05`)
 
+> **Phase A Consolidation Notice:** Expanded and formalized with exact `three@0.187.0` internals (`addUpdateRange`, `SectionPrismGeometryPool`, `PhysicalPrismController`, Load LRU Cache, `REV-L07` screen-space decluttering, and `InstancedBatchManager` translucent fix) in [V035_CACHE_INVALIDATION_SPECIFICATION.md](V035_CACHE_INVALIDATION_SPECIFICATION.md), [V035_AUDIT.md](V035_AUDIT.md), and [V035_ACCEPTANCE_TESTS.md](V035_ACCEPTANCE_TESTS.md).
+
 - **Scope:** Eliminates full WebGL buffer rebuild bottlenecks inherited from V0.3.3 (`FIX-M05`) and V0.3.4 (`147.25 ms` 10k-member active-case switch), while supporting simultaneous Physical + Analytical rendering in Dual View.
 
 ---

@@ -32,6 +32,8 @@ export interface InspectionRenderPass {
   render: () => void;
   technical?: TechnicalOptions;
   capture?: boolean;
+  planes?: Plane[];
+  drawCaps?: boolean;
 }
 
 interface CapEntry {
@@ -143,11 +145,11 @@ export class InspectionScene {
     const { slot, camera, region, technical, render, capture } = pass;
     const config = activeSections();
     const section = config ? sectionAt(config, slot) : null;
-    const planes = activeClipping(slot);
+    const planes = pass.planes ?? activeClipping(slot);
     const old = this.gl.clippingPlanes;
     const helpers: { object: Group; visible: boolean }[] = [];
     let caps: CapEntry | undefined;
-    const shouldCap = section && planes.length && section.mode !== "open" && (capture || (!moving && !this.dragging && !state.positionDragging));
+    const shouldCap = pass.drawCaps !== false && section && planes.length && section.mode !== "open" && (capture || (!moving && !this.dragging && !state.positionDragging));
     if (shouldCap) caps = this.capEntry(slot, section, planes, poseKey);
     if (caps) {
       this.root.add(caps.group);

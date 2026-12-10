@@ -2,6 +2,8 @@ import { Box3, Group, Vector3 } from "three";
 import type { StructuralModel, StructuralProject, Vector } from "../../../lib/aks/structural/model";
 import type { StructuralQuery } from "../../../lib/aks/structural/query";
 import { getHiddenEntityIds } from "../../../lib/aks/structural/selection.ts";
+import { resolveActionSpan } from "../../../lib/aks/structural/loads/span.ts";
+import { add } from "../../../lib/aks/structural/geometry.ts";
 import { normalizeGltf, type ImportedScene } from "../../../lib/geogen/importers/akg-gltf.ts";
 import type { LoadedScenePackage } from "../../../lib/geogen/importers/scene-package";
 
@@ -81,8 +83,13 @@ export function structuralScene(model: StructuralModel, query: StructuralQuery, 
     const frame = query.getMemberFrame(member.id);
     if (!start || !end || !frame) return [];
     const length = query.getMemberLength(member.id)!;
+    const span = member.endOffsetsM ? resolveActionSpan(member, modelPosition(start.position, origin), modelPosition(end.position, origin), "clear-span") : undefined;
+    const offsets = member.endOffsetsM;
+    const offsetStart = offsets?.start && add(start.position, viewPosition(offsets.start, [0, 0, 0]));
+    const offsetEnd = offsets?.end && add(end.position, viewPosition(offsets.end, [0, 0, 0]));
     return [{
       id: member.id,
+      memberType: member.type,
       label: member.label,
       section: query.getMemberSection(member.id),
       material: query.getMemberMaterial(member.id),
@@ -91,6 +98,8 @@ export function structuralScene(model: StructuralModel, query: StructuralQuery, 
       length,
       start: start.position,
       end: end.position,
+      physicalSpan: span ? { start: viewPosition(span.start, origin), end: viewPosition(span.end, origin), length: span.lengthM } : undefined,
+      offsetGeometry: offsets ? { start: offsetStart, end: offsetEnd } : undefined,
       directions: [frame.x, frame.y, frame.z].map((axis) => viewPosition(axis, [0, 0, 0])),
       axisLength: Math.min(length * 0.22, 2),
       modified: modifiedIds.has(member.id),

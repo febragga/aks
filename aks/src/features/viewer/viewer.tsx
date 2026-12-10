@@ -23,6 +23,12 @@ import { useInspector, type InspectorTab } from "./state/inspector-store";
 import { useInteraction } from "./state/interaction-store";
 import { useOrganizationStore } from "./state/organization-store";
 import { usePresentation } from "./state/presentation-store";
+import { connectDualViewPreferences, isMixedView, useDualView, type DualPreset } from "./state/dual-view";
+import { setLoadingView } from "./state/load-display";
+import { DualViewToolbar, SplitPaneChrome } from "./components/dual-view-controls";
+import { structuralSelectionBridge } from "../../lib/aks/structural/selection-bridge";
+import { inspectDiscrepancies, type ModelDiscrepancy } from "../../lib/aks/structural/discrepancies";
+import { ifcDiscrepancyInput } from "./scene/ifc-discrepancy-input";
 import { useAppSettings } from "./state/settings-store";
 import { useViewerStore } from "./state/viewer-store";
 import { useEffectiveVisibility } from "./state/visibility-state";
@@ -67,12 +73,10 @@ import { structuralCopy } from "./structural-copy";
 import { getSectionCopy } from "./section-copy";
 import { SectionLibrary } from "./components/section-library";
 import { MaterialLibrary } from "./components/material-library";
-import { LoadingControls, LoadWorkspace, type LoadingPreview, type LoadingTab, type LoadingView,
+import { LoadingControls, LoadWorkspace, type LoadingPreview, type LoadingTab,
   type LoadEditorKind } from "./components/load-workspace";
-import { queryProjectLoads } from "../../lib/aks/structural/loads/query";
 import { loadExample, loadExampleIds, type LoadExampleId } from "../../lib/aks/structural/loads/examples";
 import { loadCopy } from "./load-copy";
-import type { LoadSceneInput } from "./scene/load-layer";
 import { materialCopy } from "./material-copy";
 import { isImportedMaterial } from "../../lib/aks/structural/materials/library";
 import { useStructuralWorkspace } from "./state/structural-workspace";
@@ -105,6 +109,8 @@ function createMediaStore(query: string) {
 }
 
 const desktopLayoutStore = createMediaStore("(min-width: 1024px)");
+const splitLayoutStore = createMediaStore("(min-width: 768px)");
+const emptyDiscrepancies: readonly ModelDiscrepancy[] = [];
 
 const AKS_UI_COPY = {
   "pt-BR": {
@@ -170,12 +176,12 @@ const AKS_UI_COPY = {
 } as const;
 
 export function Viewer({ initialSample }: { initialSample?: string | null }) {
+  useEffect(connectDualViewPreferences, []);
   const { locale, format, messages } = useI18n();
   const { copy: sc } = getSectionCopy(locale);
   const [sectionDialog, setSectionDialog] = useState<{ modelId: string; sectionId?: string } | null>(null);
   const [materialDialog, setMaterialDialog] = useState<{ modelId: string; materialId?: string } | null>(null);
   const [loadDialog, setLoadDialog] = useState<{ modelId: string; tab: LoadingTab; kind?: LoadEditorKind; id?: string } | null>(null);
-  const [loadingState, setLoadingState] = useState<LoadingView & { modelId?: string }>({ caseId: "", scale: 1, labels: false, visible: true });
   const [loadingPreview, setLoadingPreview] = useState<LoadingPreview>();
   const [physicalSource, setPhysicalSource] = useState<{ modelId?: string; source: "original" | "derived" | "overlay" }>();
   const ui = AKS_UI_COPY[locale];
@@ -244,7 +250,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     },
     [triggerCamera]
   );
-  const handleContextLost = useCallback(() => setContextLost(true), []);
+  const handleContextLost = useCallback((lost: boolean) => setContextLost(lost), []);
 
   const bindLoadedScene = useCallback((scene: ImportedScene, elapsedMs: number) => {
     const previous = loadedRef.current;
@@ -437,7 +443,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
         const loaded = loadExample(loadingExample, loadCopy(locale).example(loadingExample));
         openNative(loaded);
         const model = loaded.models[0];
-        setLoadingState({ caseId: "case:" + model.loadCases[0].id, scale: 1, labels: false, visible: true, modelId: model.id });
+        setLoadingView(model.id, { caseId: "case:" + model.loadCases[0].id, scale: 1, labels: false, visible: true });
       }
       else if (example && exampleIds.includes(example)) openNative(structuralExample(example, c.examples[example], withSections, withMaterials));
       else if (querySample && Object.hasOwn(IFC_SAMPLES, querySample)) void handleLoadSampleIfc(querySample as keyof typeof IFC_SAMPLES);
@@ -591,31 +597,43 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     return null;
   }, [handleFrameIds, loaded, workspace]);
 
-  const analytical = structure.view === "analytical";
+  const dualPreset = useDualView((state) => state.preset);
+  const orientation = useDualView((state) => state.orientation);
+  const splitRatio = useDualView((state) => state.splitRatio);
+  const linked = useDualView((state) => state.linked);
+  const panes = useDualView((state) => state.panes);
+  const isolated = useDualView((state) => state.isolated);
+  const activePane = usePresentation((state) => state.active);
+  const compactSplit = !useSyncExternalStore(splitLayoutStore.subscribe, splitLayoutStore.getSnapshot, splitLayoutStore.getServerSnapshot);
+  const previousSplit = useRef(false);
+  const setStructuralView = structure.setView;
+  const [discrepanciesOpen, setDiscrepanciesOpen] = useState(false);
+  const mixed = isMixedView(dualPreset);
+  const analytical = mixed ? (dualPreset === "overlay" || panes[activePane === 1 ? 1 : 0].role !== "physical") : structure.view === "analytical";
+  useEffect(() => {
+    const split = dualPreset === "split";
+    if (split) {
+      const current = usePresentation.getState();
+      const active = Math.min(activePane, 1);
+      usePresentation.setState({ active, layout: orientation, splitRatio, syncOrientation: linked,
+        syncTarget: false, syncZoom: false, shareSelection: true, shareVisibility: true,
+        maximized: compactSplit ? active : current.maximized });
+    } else if (previousSplit.current) {
+      usePresentation.setState({ active: 0, layout: "single", maximized: null, splitRatio: undefined, syncOrientation: undefined });
+    }
+    previousSplit.current = split;
+  }, [activePane, compactSplit, dualPreset, linked, orientation, splitRatio]);
+  useEffect(() => {
+    if (!compactSplit && useDualView.getState().preset === "split") usePresentation.setState({ maximized: null });
+  }, [compactSplit]);
+  useEffect(() => {
+    if (mixed) setStructuralView(analytical ? "analytical" : "physical");
+  }, [analytical, mixed, setStructuralView]);
   const hasPhysical = Boolean(loaded?.ifc?.rendered);
   const source = !hasPhysical ? "derived" : physicalSource && physicalSource.modelId === structure.model?.id ? physicalSource.source : "original";
   const derivedPhysical = !analytical && source !== "original" && Boolean(structure.data?.points.length);
-  const structuralView = analytical || derivedPhysical;
+  const structuralView = mixed || analytical || derivedPhysical;
   const { model: loadingModel, project: loadingProject } = structure;
-  const loadingView = useMemo<LoadingView>(() => loadingState.modelId === structure.model?.id ? loadingState
-    : { caseId: "", scale: 1, labels: false, visible: true }, [loadingState, structure.model?.id]);
-  const loadScene = useMemo<LoadSceneInput | undefined>(() => {
-    const model = loadingModel, project = loadingProject;
-    if (!model || !project || !structuralView) return;
-    const { visible, caseId, scale, labels } = loadingView;
-    const preview = loadDialog?.modelId === model.id ? loadingPreview : undefined;
-    if (!visible && !preview) return;
-    const query = queryProjectLoads(project, model);
-    const combination = caseId.startsWith("combination:") ? model.combinations.find(({ id }) => id === caseId.slice(12)) : undefined;
-    const entries = !visible || !caseId ? [] : combination ? query.forCombination(combination).entries
-      : query.forCase(caseId.startsWith("case:") ? caseId.slice(5) : undefined).entries;
-    const names = new Map(model.loads.map(({ id, label }) => [id, label]));
-    return { model, scale, labels, combined: Boolean(combination),
-      supports: [...(visible ? model.supports : []), ...(preview?.supports ?? [])],
-      releases: [...(visible ? model.releases : []), ...(preview?.releases ?? [])],
-      actions: [...entries.map((item) => ({ ...item, label: names.get(item.evaluation.loadId) })),
-        ...(preview?.evaluations ?? []).map((evaluation) => ({ evaluation, factor: 1 }))] };
-  }, [loadingModel, loadingProject, structuralView, loadingView, loadDialog?.modelId, loadingPreview]);
   const canChoosePhysicalSource = hasPhysical && Boolean(structure.model?.members.length);
   const fallbackMembers = useMemo(() => Boolean(structure.model?.members.some(({ id }) => {
     const section = structure.query?.getMemberSection(id);
@@ -628,8 +646,9 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     materialFilter: structure.options.materialFilter === "" || structure.model?.materials.some(({ id }) => id === structure.options.materialFilter)
       ? structure.options.materialFilter : undefined,
     unassignedLabel: sc.unassigned,
-    ...(derivedPhysical ? { nodes: false, references: false, axes: false } : {}),
-  }), [structure.options, structure.model?.sections, structure.model?.materials, sc.unassigned, derivedPhysical]);
+    ...(derivedPhysical && !mixed ? { nodes: false, references: false, axes: false } : {}),
+    ...(mixed ? { axes: true } : {}),
+  }), [structure.options, structure.model?.sections, structure.model?.materials, sc.unassigned, derivedPhysical, mixed]);
   const activePhysical = selectedIds.length === 1 ? loaded?.ifc?.componentToExpress.get(selectedIds[0]) : undefined;
   const models = structure.project?.models;
   const boundSourceId = structure.sourceId;
@@ -650,8 +669,30 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     return index;
   }, [boundSourceId, models]);
   const mapped = activePhysical === undefined ? [] : physicalIndex.get(activePhysical) ?? [];
+  const components = loaded?.ifc?.expressToComponent;
+  const bridge = useMemo(() => loadingModel && structuralSelectionBridge(loadingModel, boundSourceId, components),
+    [loadingModel, boundSourceId, components]);
+  const linkedSelection = useMemo(() => bridge?.resolve(structure.selectionIds, selectedIds), [bridge, structure.selectionIds, selectedIds]);
+  const dualSelection = useMemo(() => !mixed || !linkedSelection ? structure.selectionIds : [...linkedSelection.analytical],
+    [mixed, linkedSelection, structure.selectionIds]);
+  const bridgedPhysicalIds = useMemo(() => mixed && linkedSelection ? [...linkedSelection.physical] : undefined, [mixed, linkedSelection]);
+  const linkedHover = useMemo(() => structure.hovered && bridge?.resolve([structure.hovered]), [bridge, structure.hovered]);
+  const prismSelection = useMemo(() => {
+    const ids = new Set(mixed ? linkedSelection?.derived : structure.selectionIds);
+    if (linkedHover) for (const id of linkedHover.derived) ids.add(id);
+    return ids;
+  }, [linkedSelection, linkedHover, mixed, structure.selectionIds]);
+  const isolatedStructuralIds = useMemo(() => isolated && linkedSelection
+    ? new Set([...linkedSelection.analytical, ...linkedSelection.derived]) : undefined, [isolated, linkedSelection]);
+  const tolerance = loadingProject?.toleranceM ?? 1e-8;
+  const ifc = loaded?.ifc;
+  const discrepancies = useMemo(() => {
+    if (!discrepanciesOpen || !loadingModel) return emptyDiscrepancies;
+    const physical = ifc && boundSourceId ? ifcDiscrepancyInput(ifc, boundSourceId, tolerance) : [];
+    return inspectDiscrepancies(loadingModel, physical, tolerance, models);
+  }, [boundSourceId, discrepanciesOpen, ifc, loadingModel, models, tolerance]);
   const analyticalAuthoring =
-    analytical &&
+    (mixed || analytical) &&
     structure.interaction.tool !== "select" &&
     structure.interaction.tool !== "array" &&
     structure.interaction.tool !== "split" &&
@@ -664,12 +705,24 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     physical: derivedPhysical,
     overlay: derivedPhysical && source === "overlay",
     selectedId: structure.selection,
-    selectedIds: structure.selectionIds,
+    selectedIds: dualSelection,
+    physicalIds: bridgedPhysicalIds,
+    prismSelection,
+    isolatedStructuralIds,
+    ifcHover: mixed && linkedHover ? linkedHover.physical.values().next().value : undefined,
+    expandFit: mixed && bridge ? (ids: readonly string[]) => {
+      const physical = ids.filter((id) => ifc?.componentToExpress.has(id));
+      const structural = ids.filter((id) => !ifc?.componentToExpress.has(id));
+      const found = bridge.resolve(structural, physical);
+      return [...new Set([...found.analytical, ...found.derived, ...found.physical,
+        ...structural.flatMap((id) => bridge.host.get(id) ?? [])])];
+    } : undefined,
+    onBoxSelect: (ids: readonly string[]) => { structure.selectEntities(ids); useViewerStore.getState().clearSelection(); },
     hoveredId: structure.hovered,
     diagnosticId: structure.diagnosticId,
-    cplane: analytical ? structure.cplane : undefined,
-    grid: analytical ? structure.grid : undefined,
-    preview: analytical ? structure.preview : undefined,
+    cplane: analytical || mixed ? structure.cplane : undefined,
+    grid: analytical || mixed ? structure.grid : undefined,
+    preview: analytical || mixed ? structure.preview : undefined,
     authoringActive: analyticalAuthoring,
     onPointerMove: structure.handleViewportPointerMove,
     onPointerClick: (rawPoint: readonly [number, number, number], screen?: Parameters<typeof structure.handleViewportPointerClick>[1]) => {
@@ -687,24 +740,47 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     selectStructural(link.analyticalId);
   }
   function switchView(next: "analytical" | "physical") {
-    if (next === structure.view) return;
+    if (next === structure.view && next === useDualView.getState().preset) return;
+    useDualView.getState().setPreset(next);
     useInspection.getState().setTool("selection");
     setMarkupBarOpen(false);
     setContextMenu(null);
     structure.setHovered(null);
     structure.setView(next);
-    if (next === "analytical" && mapped.length === 1) selectMapped(mapped[0]);
+    if (next === "analytical" && !structure.selectionIds.length && mapped.length === 1) selectMapped(mapped[0]);
     if (next === "physical" && structure.selection) {
-      const links = structure.query?.getPhysicalAssociations(structure.selection);
-      const ids = links?.flatMap(({ physical }) => loaded?.ifc?.expressToComponent.get(physical.expressId) ?? []) ?? [];
-      if (ids.length) useViewerStore.getState().selectMany(ids);
+      const linkedIds = bridge?.resolve(structure.selectionIds, selectedIds).physical;
+      if (linkedIds?.size) useViewerStore.getState().selectMany([...linkedIds]);
     }
+  }
+  function changePreset(next: DualPreset) {
+    if (next === "physical" || next === "analytical") { switchView(next); return; }
+    const visual = useDualView.getState();
+    if (visual.preset === next) return;
+    if (next === "split" && !isDesktop) useDualView.setState({ orientation: "vertical" });
+    visual.setPreset(next);
+    if (hasPhysical) {
+      const pane = useDualView.getState().panes[0];
+      useDualView.getState().patchPane(0, { layers: { ...pane.layers, prisms: false } });
+    }
+    useInspection.getState().setTool("selection");
+    setContextMenu(null);
+  }
+  function chooseDiscrepancy(item: ModelDiscrepancy, action: "select" | "fit" | "isolate") {
+    if (!mixed && item.physicalId) changePreset("overlay");
+    const ids = item.analyticalId ? [item.analyticalId] : [];
+    const physicalIds = item.physicalId ? [item.physicalId] : [];
+    structure.selectEntities(ids);
+    structure.setDiagnosticId(item.analyticalId ?? null);
+    useViewerStore.getState().selectMany(physicalIds);
+    if (action === "isolate") useDualView.setState({ isolated: true });
+    if (action !== "select") handleFrameIds([...ids, ...physicalIds]);
   }
   function inspectIfc(ref: SourceReference, physical: boolean) {
     if (ref.sourceId !== structure.sourceId || !loaded?.ifc) return;
     const store = useViewerStore.getState();
     const component = loaded.ifc.expressToComponent.get(ref.expressId);
-    switchView("physical");
+    if (!mixed) switchView("physical");
     setPhysicalSource({ modelId: structure.model?.id, source: "original" });
     if (physical && component) store.select(component, "replace");
     useViewerStore.setState({ bimInspectedExpress: physical && component ? null : ref.expressId });
@@ -733,9 +809,6 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
       setLoadingPreview(undefined);
       setLoadDialog({ modelId: structure.model.id, tab, kind, id });
     }
-  }
-  function changeLoading(view: LoadingView) {
-    setLoadingState({ ...view, modelId: structure.model?.id });
   }
   const hoveredLoading = structure.hovered && structure.model && (structure.model.loads.find(({ id }) => id === structure.hovered)
     ?? structure.model.supports.find(({ id }) => id === structure.hovered) ?? structure.model.releases.find(({ id }) => id === structure.hovered));
@@ -845,11 +918,12 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
         )}
 
           {structure.project && !focusMode && <div className="aks-view-strip">
-            <div className="aks-view-switch" role="group" aria-label={c.view}>
-              <button className="gg-btn gg-btn--ghost" type="button" aria-pressed={!analytical} onClick={() => switchView("physical")}>{c.physical}</button>
-              <button className="gg-btn gg-btn--ghost" type="button" aria-pressed={analytical} onClick={() => switchView("analytical")}>{c.analytical}</button>
+            <div className="aks-dual-toolbar">
+              <DualViewToolbar preset={dualPreset} onPreset={changePreset} physical={c.physical} analytical={c.analytical}
+                mobile={compactSplit} inspector={inspector} inspectorLabel={c.inspector} closeLabel={copy.controlsClose}
+                requestDiscrepancies={setDiscrepanciesOpen} discrepancies={discrepancies} onDiscrepancy={chooseDiscrepancy} />
             </div>
-            {!analytical && canChoosePhysicalSource && <label className="aks-view-field">{sc.physicalSource}
+            {!mixed && !analytical && canChoosePhysicalSource && <label className="aks-view-field">{sc.physicalSource}
               <select value={source} onChange={(event) => setPhysicalSource({ modelId: structure.model?.id,
                 source: event.target.value as "original" | "derived" | "overlay" })}>
                 <option value="original">{sc.original}</option><option value="derived">{sc.derived}</option><option value="overlay">{sc.overlay}</option>
@@ -930,8 +1004,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
               onClick={() => openSections()}>{sc.library}</button>}
             {structuralView && !isDesktop && <button className="gg-btn gg-btn--ghost" type="button"
               onClick={() => openMaterials()}>{mat("library")}</button>}
-            {structuralView && structure.model && <LoadingControls model={structure.model} view={loadingView}
-              change={changeLoading} open={() => openLoading()} />}
+            {structuralView && structure.model && <LoadingControls model={structure.model} open={() => openLoading()} />}
             <button className="gg-btn gg-btn--ghost aks-save-project" type="button" onClick={saveProject}>{c.save}</button>
           </div>}
           <Group orientation="horizontal" className="gg-panel-group">
@@ -959,6 +1032,21 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
                 className="gg-viewport"
                 data-mode-background={analytical ? undefined : modeBackground}
                 data-background={analytical ? "default" : display.background}
+                onKeyDown={(event) => {
+                  if (!(event.target instanceof HTMLCanvasElement) || event.altKey || event.ctrlKey || event.metaKey
+                    || structure.interaction.tool !== "select" || inspectionTool !== "selection") return;
+                  const key = event.key.toLowerCase();
+                  const modes = { "1": "physical", "2": "analytical", "3": "overlay", "4": "split" } as const;
+                  if (key in modes) changePreset(modes[key as keyof typeof modes]);
+                  else if (key === "l" && dualPreset === "split") useDualView.setState({ linked: !linked });
+                  else if (key === "m" && dualPreset === "split" && !compactSplit) usePresentation.getState().toggleMaximize();
+                  else if (key === "w") {
+                    const slot = dualPreset === "split" && activePane === 1 ? 1 : 0;
+                    useDualView.getState().patchPane(slot, { shading: panes[slot].shading === "wireframe" ? "by-material" : "wireframe" });
+                  } else return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                }}
               >
                 {loaded && (
                   <>
@@ -974,12 +1062,28 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
                       onSelect={(id, opts) => {
                         const model = structure.model;
                         const tab = id && model ? (["loads", "supports", "releases"] as const).find((key) => model[key].some((item) => item.id === id)) : undefined;
-                        if (tab && id) openLoading(tab, undefined, id);
-                        else if (structuralView) selectStructural(id, opts.multi);
-                        else if (!id) useViewerStore.getState().clearSelection();
-                        else useViewerStore.getState().select(id, opts.multi ? "toggle" : "replace");
+                        const store = useViewerStore.getState();
+                        const ifcHit = id && loaded.ifc?.componentToExpress.has(id);
+                        if (tab && id) { selectStructural(id, opts.multi); openLoading(tab, undefined, id); }
+                        else if (ifcHit && id) {
+                          const prior = opts.multi ? bridge?.resolve([], store.selectedIds).analytical : undefined;
+                          store.select(id, opts.multi ? "toggle" : "replace");
+                          if (mixed) {
+                            const matches = bridge?.resolve([], useViewerStore.getState().selectedIds).analytical;
+                            const manual = opts.multi ? structure.selectionIds.filter((entity) => !prior?.has(entity)) : [];
+                            structure.selectEntities([...manual, ...matches ?? []]);
+                          }
+                        } else if (structuralView) {
+                          if (!opts.multi) store.clearSelection();
+                          selectStructural(id, opts.multi);
+                        } else if (!id) store.clearSelection();
+                        else store.select(id, opts.multi ? "toggle" : "replace");
                       }}
-                      onHover={structuralView ? structure.setHovered : (id) => useViewerStore.getState().setHoveredId(id)}
+                      onHover={(id) => {
+                        const ifcHit = id && loaded.ifc?.componentToExpress.has(id);
+                        if (!structuralView || mixed) useViewerStore.getState().setHoveredId(!structuralView || ifcHit ? id : null);
+                        if (structuralView) structure.setHovered(ifcHit && id ? bridge?.analyticalByPhysical.get(id)?.values().next().value ?? null : id);
+                      }}
                       onContextMenu={structuralView ? undefined : (id, x, y) => {
                         const targetIds = id ? [id] : selectedIds;
                         const label = id ? loaded.sceneGraph.components[id]?.name ?? id : loaded.sceneGraph.fileName;
@@ -987,8 +1091,11 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
                       }}
                       onContextLost={handleContextLost}
                       analytical={analyticalView}
-                      loading={loadScene}
+                      loadingModel={structuralView ? loadingModel : undefined}
+                      loadingProject={structuralView ? loadingProject ?? undefined : undefined}
+                      loadingPreview={loadDialog?.modelId === loadingModel?.id ? loadingPreview : undefined}
                       initialStructuralBounds={structure.initialBounds}
+                      sceneOrigin={loaded.ifc?.originMeters}
                       ariaLabel={c.canvas}
                       fallback={
                         <div className="gg-empty">
@@ -997,6 +1104,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
                         </div>
                       }
                     />
+                    {dualPreset === "split" && !focusMode && <SplitPaneChrome compact={compactSplit} hasIfc={hasPhysical} />}
                     {hoveredLoading && <output className="aks-load-hover">{hoveredLoading.label}</output>}
 
                     <ViewportTools
@@ -1027,7 +1135,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
                       </div>
                     )}
 
-                    {(analytical && !structure.data?.points.length || !analytical && !hasPhysical && !derivedPhysical) && (
+                    {(!mixed && (analytical && !structure.data?.points.length || !analytical && !hasPhysical && !derivedPhysical)) && (
                       <p className="aks-viewport-note" role="status">
                         {!analytical ? manual ? c.noManualPhysical : c.noPhysical : hasPhysical ? c.noAnalysis : manual ? c.empty : c.unsupported}
                       </p>
@@ -1289,8 +1397,8 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
             isolate={(id) => structure.setOptions({ ...structure.options, materialFilter: id, sectionFilter: undefined })} />}
         {loadDialog && structure.project && structure.model?.id === loadDialog.modelId &&
           <LoadWorkspace project={structure.project} model={structure.model} initialTab={loadDialog.tab}
-            initialKind={loadDialog.kind} initialId={loadDialog.id} selectedIds={structure.selectionIds} view={loadingView}
-            change={changeLoading} execute={structure.command} close={() => { setLoadDialog(null); setLoadingPreview(undefined); }}
+            initialKind={loadDialog.kind} initialId={loadDialog.id} selectedIds={structure.selectionIds}
+            execute={structure.command} close={() => { setLoadDialog(null); setLoadingPreview(undefined); }}
             select={(ids) => structure.selectEntities(ids)} preview={setLoadingPreview} />}
         <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
         {contextMenu && (

@@ -1,13 +1,13 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef, type RefObject } from "react";
 import {
-  Matrix4, MOUSE, OrthographicCamera, PerspectiveCamera, Quaternion, Sphere, SRGBColorSpace, TOUCH,
-  Vector2, Vector3, Vector4, WebGLRenderTarget, type Scene, type WebGLRenderer,
+  Color, Matrix4, MOUSE, OrthographicCamera, PerspectiveCamera, Quaternion, Sphere, SRGBColorSpace, TOUCH,
+  Vector2, Vector3, Vector4, WebGLRenderTarget, type Plane, type Scene, type WebGLRenderer,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import {
   fieldOfView, fittedHeight, initialPose, orientPose, synchronizePose, viewDirections, viewHeightAtDistance,
-  viewRegions, viewSlots, type CameraPose, type Vec3, type ViewRegion,
+  poseForAspect, viewportPointer, viewRegions, viewSlots, type CameraPose, type Vec3, type ViewRegion,
 } from "./camera-state";
 import { usePresentation, type PngOptions, type RenderStats } from "../state/presentation-store";
 import { createDisplayPipeline } from "./display-pipeline";
@@ -19,7 +19,7 @@ type ViewCamera = PerspectiveCamera | OrthographicCamera;
 type Rig = ReturnType<typeof createRig>;
 
 export type CameraRigState = Pick<ReturnType<typeof usePresentation.getState>,
-  "layout" | "maximized" | "poses" | "projections" | "active" | "setActive" | "syncTarget" | "syncZoom" | "shareVisibility" | "shareSelection"> & { syncOrientation?: boolean };
+  "layout" | "maximized" | "poses" | "projections" | "active" | "setActive" | "syncTarget" | "syncZoom" | "shareVisibility" | "shareSelection" | "syncOrientation" | "splitRatio">;
 export interface CameraRigStore {
   getState: () => CameraRigState;
   setState: (patch: Partial<CameraRigState>) => void;
@@ -28,7 +28,11 @@ export interface CameraRigStore {
 export interface CameraRigOptions {
   scene?: Scene;
   store?: CameraRigStore;
-  analytical?: () => boolean;
+  analytical?: (slot: number) => boolean;
+  clipping?: (slot: number) => Plane[];
+  drawCaps?: (slot: number) => boolean;
+  applyPane?: (region: ViewRegion, camera: ViewCamera, capture: boolean) => (() => void) | undefined;
+  begin?: () => void;
 }
 
 interface Slot {
@@ -76,7 +80,7 @@ function currentPose(slot: Slot): CameraPose {
   return {
     position: camera.position.toArray(), target: target.toArray(), up: camera.up.toArray(),
     projection: camera instanceof PerspectiveCamera ? "perspective" : "orthographic", height,
-    verticalFovDeg: camera instanceof PerspectiveCamera && camera.fov !== fieldOfView ? camera.fov : undefined,
+    verticalFovDeg: slot.perspective.fov !== fieldOfView ? slot.perspective.fov : undefined,
   };
 }
 
@@ -111,6 +115,7 @@ export async function capturePng(renderer: WebGLRenderer, source: ViewCamera, op
   const scissor = renderer.getScissor(new Vector4());
   const scissorTest = renderer.getScissorTest();
   const previous = renderer.getRenderTarget();
+  const face = renderer.getActiveCubeFace(), mip = renderer.getActiveMipmapLevel();
   const clear = renderer.getClearAlpha();
   const pixels = new Uint8Array(width * height * 4);
   try {
@@ -122,7 +127,7 @@ export async function capturePng(renderer: WebGLRenderer, source: ViewCamera, op
     draw();
     renderer.readRenderTargetPixels(target, 0, 0, width, height, pixels);
   } finally {
-    renderer.setRenderTarget(previous);
+    renderer.setRenderTarget(previous, face, mip);
     renderer.setViewport(viewport);
     renderer.setScissor(scissor);
     renderer.setScissorTest(scissorTest);
@@ -153,10 +158,10 @@ export async function capturePng(renderer: WebGLRenderer, source: ViewCamera, op
 
 function createRig(
   gl: WebGLRenderer, scene: Scene, sphere: Sphere, invalidate: () => void,
-  onContextLost: () => void, beforeDraw: (slot: number, selection?: boolean) => void,
+  onContextLost: (lost: boolean) => void, beforeDraw: (slot: number, selection?: boolean) => void,
   inspector: RefObject<InspectionScene | null>, motion: () => { moving: boolean; pose: string },
   viewStore: CameraRigStore = usePresentation,
-  isAnalytical?: () => boolean,
+  rigOptions?: CameraRigOptions,
 ) {
   const canvas = gl.domElement;
   const displayPipeline = viewStore === usePresentation ? createDisplayPipeline(gl, scene) : null;
@@ -166,6 +171,7 @@ function createRig(
   let width = 1;
   let height = 1;
   let applying = false;
+  let contextLost = false;
   const pointers = new Set<number>();
   let stats: RenderStats = { fps: 0, draws: 0, triangles: 0, geometries: 0, materials: 0 };
   let previousFrame = 0;
@@ -212,29 +218,29 @@ function createRig(
   });
 
   function syncPeers(index: number) {
-    const { syncTarget, syncZoom, syncOrientation } = viewStore.getState() as CameraRigState;
+    const { syncTarget, syncZoom, syncOrientation, splitRatio } = viewStore.getState();
     if (!syncTarget && !syncZoom && !syncOrientation) return;
     for (const [peer, slot] of slots.entries()) {
-      if (peer === index) continue;
+      if (peer === index || splitRatio !== undefined && peer > 1) continue;
       slot.transition = null;
       const source = slots[index].pose;
-      const next = syncOrientation ? source : synchronizePose(source, slot.pose, syncTarget, syncZoom);
-      if (syncOrientation === false && syncZoom && next.projection === "perspective") {
+      const framed = poseForAspect(source, slots[index].aspect, slot.aspect);
+      const next = syncOrientation ? framed : synchronizePose(framed, slot.pose, syncTarget, syncZoom);
+      if (!syncOrientation && syncZoom && next.projection === "perspective") {
         const target = new Vector3(...next.target);
-        const distance = source.height / viewHeightAtDistance(1);
+        const distance = framed.height / viewHeightAtDistance(1, next.verticalFovDeg);
         const position = new Vector3(...next.position).sub(target).setLength(distance).add(target);
-        apply(peer, { ...next, position: position.toArray(), height: source.height });
+        apply(peer, { ...next, position: position.toArray(), height: framed.height });
       } else apply(peer, next);
+      updateProjection(peer, slots[peer].pose);
     }
   }
 
   function pick(clientX: number, clientY: number, ndc: Vector2) {
-    const rect = canvas.getBoundingClientRect();
-    const x = (clientX - rect.left) * width / Math.max(rect.width, 1);
-    const y = (clientY - rect.top) * height / Math.max(rect.height, 1);
-    const region = regions.find((r) => x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height);
-    if (!region) return null;
-    ndc.set(2 * (x - region.x) / region.width - 1, 1 - 2 * (y - region.y) / region.height);
+    const hit = viewportPointer(clientX, clientY, canvas.getBoundingClientRect(), width, height, regions);
+    if (!hit) return null;
+    const { region } = hit;
+    ndc.set(hit.x, hit.y);
     return { ...region, camera: slots[region.slot].controls.object as ViewCamera };
   }
 
@@ -288,11 +294,14 @@ function createRig(
   canvas.addEventListener("pointerup", release);
   canvas.addEventListener("pointercancel", release);
   canvas.addEventListener("lostpointercapture", release);
-  canvas.addEventListener("webglcontextlost", onContextLost);
+  const loseContext = (event: Event) => { event.preventDefault(); contextLost = true; onContextLost(true); };
+  const restoreContext = () => { contextLost = false; onContextLost(false); invalidate(); };
+  canvas.addEventListener("webglcontextlost", loseContext);
+  canvas.addEventListener("webglcontextrestored", restoreContext);
   canvas.tabIndex = 0;
   const unsubscribe = viewStore.subscribe((state, old) => {
     if (state.active !== old.active) synchronizeControls();
-    if (state.layout !== old.layout || state.maximized !== old.maximized) resize(width, height, false);
+    if (state.layout !== old.layout || state.maximized !== old.maximized || state.splitRatio !== old.splitRatio) resize(width, height, false);
     if (state.shareVisibility !== old.shareVisibility || state.shareSelection !== old.shareSelection) invalidate();
     if ((state as CameraRigState).syncOrientation && !(old as CameraRigState).syncOrientation) syncPeers(state.active);
   });
@@ -303,8 +312,8 @@ function createRig(
   function resize(w: number, h: number, first: boolean) {
     width = Math.max(1, Math.floor(w));
     height = Math.max(1, Math.floor(h));
-    const { layout, maximized, poses } = viewStore.getState();
-    regions = viewRegions(layout, maximized, width, height);
+    const { layout, maximized, poses, splitRatio } = viewStore.getState();
+    regions = viewRegions(layout, maximized, width, height, splitRatio).filter((region) => region.width && region.height);
     slots.forEach((slot, index) => {
       const nextAspect = aspect(index);
       if (!regions.some((region) => region.slot === index)) return;
@@ -313,17 +322,11 @@ function createRig(
         const locked = viewStore.getState().syncOrientation;
         apply(index, poses[index] ?? initialPose(locked ? "perspective" : viewSlots[index], center, radius, nextAspect));
       } else {
-        const scale = Math.min(1, previousAspect) / Math.min(1, nextAspect);
-        const pose = slot.pose;
-        const next = { ...pose, height: pose.height * scale };
-        if (pose.projection === "perspective") {
-          const offset = new Vector3(...pose.position).sub(new Vector3(...pose.target)).multiplyScalar(scale);
-          next.position = offset.add(new Vector3(...pose.target)).toArray();
-        }
         slot.transition = null;
-        apply(index, next);
+        apply(index, poseForAspect(slot.pose, previousAspect, nextAspect));
       }
     });
+    if (viewStore.getState().syncOrientation) syncPeers(viewStore.getState().active);
     invalidate();
   }
 
@@ -395,7 +398,7 @@ function createRig(
       const pose = activePose();
       if (projection !== pose.projection) {
         const vector = new Vector3(...pose.position).sub(new Vector3(...pose.target));
-        if (projection === "perspective") vector.setLength(pose.height / viewHeightAtDistance(1));
+        if (projection === "perspective") vector.setLength(pose.height / viewHeightAtDistance(1, pose.verticalFovDeg));
         applyActive({ ...pose, projection, position: vector.add(new Vector3(...pose.target)).toArray() });
       }
     },
@@ -403,11 +406,9 @@ function createRig(
       const index = slot ?? activeSlot();
       const region = regions.find((item) => item.slot === index) ?? { slot: index, x: 0, y: 0, width, height };
       const camera = slots[index].controls.object as ViewCamera;
-      beforeDraw(index, options.technical?.selection);
       const runtime = inspector.current;
       const settings = options.technical;
       const render = () => {
-        beforeDraw(index, options.technical?.selection);
         if (!displayPipeline) return gl.render(scene, camera);
         const target = gl.getRenderTarget();
         displayPipeline.draw(camera, usePresentation.getState().display, {
@@ -418,8 +419,12 @@ function createRig(
       const { moving, pose } = motion();
       const result = capturePng(gl, camera, options,
         () => {
-          if (runtime) runtime.draw({ slot: index, camera, region, render, technical: settings, capture: true }, moving, pose);
-          else render();
+          beforeDraw(index, options.technical?.selection);
+          withPane(region, camera, true, () => {
+            if (runtime) runtime.draw({ slot: index, camera, region, render, technical: settings, capture: true,
+              planes: rigOptions?.clipping?.(index), drawCaps: rigOptions?.drawCaps?.(index) }, moving, pose);
+            else render();
+          });
         },
         (ctx, outputWidth, outputHeight) => {
           if (settings || options.markups) runtime?.capture(index, camera, ctx, outputWidth, outputHeight, region.width, settings, options.markups);
@@ -442,6 +447,22 @@ function createRig(
   };
   usePresentation.setState({ access });
 
+  function withPane(region: ViewRegion, camera: ViewCamera, capture: boolean, draw: () => void) {
+    const mask = camera.layers.mask;
+    const clipping = gl.clippingPlanes;
+    let restore: (() => void) | undefined;
+    try {
+      restore = rigOptions?.applyPane?.(region, camera, capture);
+      if (rigOptions?.clipping) gl.clippingPlanes = rigOptions.clipping(region.slot);
+      draw();
+    } finally {
+      restore?.();
+      camera.layers.mask = mask;
+      gl.clippingPlanes = clipping;
+    }
+  }
+
+  const viewportState = new Vector4(), scissorState = new Vector4(), clearColor = new Color();
   return {
     pick, selectionArea, resize, capture: access.capture,
     mode(pan: boolean) {
@@ -464,52 +485,73 @@ function createRig(
         const target = bounds.center.toArray();
         if (kind === "reset") applyActive(initialPose(preset, target, bounds.radius, aspect(slot)));
         else {
-          const fitted = orientPose({ ...pose, target, height: fittedHeight(bounds.radius, aspect(slot), pose.projection) }, vector.toArray());
+          const fitted = orientPose({ ...pose, target, height: fittedHeight(bounds.radius, aspect(slot), pose.projection, pose.verticalFovDeg) }, vector.toArray());
           applyActive({ ...fitted, up: pose.up });
         }
       }
     },
     render(delta: number) {
+      if (contextLost) return;
       for (const [index, slot] of slots.entries()) {
         const transition = slot.transition;
         if (!transition) continue;
         transition.elapsed += Math.min(delta, 0.05);
         const progress = Math.min(transition.elapsed / 0.28, 1);
         apply(index, progress === 1 ? transition.to : interpolatePose(transition.from, transition.to, progress * progress * (3 - 2 * progress)));
+        if (index === activeSlot()) syncPeers(index);
         if (progress === 1) slot.transition = null;
         else invalidate();
       }
       const now = performance.now();
-      const elapsed = now - previousFrame;
+      const elapsed = previousFrame ? now - previousFrame : 0;
       previousFrame = now;
       gl.info.reset();
+      const autoReset = gl.info.autoReset;
       gl.info.autoReset = false;
+      const previousTarget = gl.getRenderTarget(), previousFace = gl.getActiveCubeFace(), previousMip = gl.getActiveMipmapLevel();
+      const previousTest = gl.getScissorTest(), previousAlpha = gl.getClearAlpha(), previousAutoClear = gl.autoClear;
+      gl.getViewport(viewportState);
+      gl.getScissor(scissorState);
+      gl.getClearColor(clearColor);
       try {
+        gl.setRenderTarget(null);
         gl.setScissorTest(true);
-        const analytical = isAnalytical?.();
-        const runtime = analytical ? null : inspector.current;
+        const runtime = inspector.current;
         runtime?.beginFrame();
+        rigOptions?.begin?.();
         const { moving, pose } = motion();
+        const dpr = gl.getPixelRatio();
+        const aligned = (value: number) => Math.round(value * dpr) / dpr;
         for (const region of regions) {
           const y = height - region.y - region.height;
-          gl.setViewport(region.x, y, region.width, region.height);
-          gl.setScissor(region.x, y, region.width, region.height);
+          const x0 = aligned(region.x), y0 = aligned(y);
+          const w = aligned(region.x + region.width) - x0, h = aligned(y + region.height) - y0;
+          gl.setViewport(x0, y0, w, h);
+          gl.setScissor(x0, y0, w, h);
           beforeDraw(region.slot);
-          const camera = slots[region.slot].controls.object;
+          const camera = slots[region.slot].controls.object as ViewCamera;
+          const analytical = rigOptions?.analytical?.(region.slot);
+          const planes = rigOptions?.clipping?.(region.slot) ?? activeClipping(region.slot);
           const render = () => {
             if (!displayPipeline || analytical) return gl.render(scene, camera);
             displayPipeline.draw(camera, usePresentation.getState().display, {
               width: region.width, height: region.height, regions: regions.length, compact: width < 640,
-              clipping: activeClipping(region.slot).length > 0,
+              clipping: planes.length > 0,
             });
           };
-          if (runtime) runtime.draw({ slot: region.slot, camera, region, render }, moving, pose);
-          else render();
+          withPane(region, camera, false, () => {
+            if (runtime) runtime.draw({ slot: region.slot, camera, region, render, planes, drawCaps: rigOptions?.drawCaps?.(region.slot) }, moving, pose);
+            else render();
+          });
         }
       } finally {
-        gl.setScissorTest(false);
-        gl.setViewport(0, 0, width, height);
-        gl.info.autoReset = true;
+        gl.setRenderTarget(previousTarget, previousFace, previousMip);
+        gl.setScissorTest(previousTest);
+        gl.setViewport(viewportState);
+        gl.setScissor(scissorState);
+        gl.setClearColor(clearColor, previousAlpha);
+        gl.autoClear = previousAutoClear;
+        gl.info.autoReset = autoReset;
         beforeDraw(activeSlot());
       }
       stats = {
@@ -518,9 +560,15 @@ function createRig(
         triangles: gl.info.render.triangles,
         geometries: gl.info.memory.geometries,
         materials: stats.materials,
+        textures: gl.info.memory.textures,
+        cpuMs: performance.now() - now,
       };
       if (typeof CustomEvent !== "undefined") {
-        canvas.dispatchEvent(new CustomEvent("geogen-camera-frame", { bubbles: true, detail: { orientation: slots[activeSlot()].controls.object.quaternion, pose: activePose(), camera: slots[activeSlot()].controls.object, slot: activeSlot(), region: regions.find((item) => item.slot === activeSlot()), render: { ...stats, textures: gl.info.memory.textures, frameMs: elapsed < 500 ? elapsed : null } } }));
+        canvas.dispatchEvent(new CustomEvent("geogen-camera-frame", { bubbles: true, detail: {
+          orientation: slots[activeSlot()].controls.object.quaternion, pose: activePose(), camera: slots[activeSlot()].controls.object,
+          slot: activeSlot(), region: regions.find((item) => item.slot === activeSlot()), render: { ...stats, frameMs: elapsed || null },
+          panes: regions.map((region) => ({ region, pose: slots[region.slot].pose })),
+        } }));
       }
     },
     dispose() {
@@ -539,12 +587,13 @@ function createRig(
       canvas.removeEventListener("pointerup", release);
       canvas.removeEventListener("pointercancel", release);
       canvas.removeEventListener("lostpointercapture", release);
-      canvas.removeEventListener("webglcontextlost", onContextLost);
+      canvas.removeEventListener("webglcontextlost", loseContext);
+      canvas.removeEventListener("webglcontextrestored", restoreContext);
     },
   };
 }
 
-export function useViewportCameras(sphere: Sphere, onContextLost: () => void, onDraw: (slot: number, selection?: boolean) => void,
+export function useViewportCameras(sphere: Sphere, onContextLost: (lost: boolean) => void, onDraw: (slot: number, selection?: boolean) => void,
   inspector: RefObject<InspectionScene | null>, motion: () => { moving: boolean; pose: string }, options?: CameraRigOptions) {
   const { gl, scene, invalidate } = useThree();
   const width = useThree((state) => state.size.width);
@@ -553,7 +602,7 @@ export function useViewportCameras(sphere: Sphere, onContextLost: () => void, on
   const first = useRef(true);
   useEffect(() => {
     const next = createRig(gl, options?.scene ?? scene, sphere, invalidate, onContextLost, onDraw, inspector, motion,
-      options?.store, options?.analytical);
+      options?.store, options);
     rig.current = next;
     first.current = true;
     return () => { next.dispose(); rig.current = null; };

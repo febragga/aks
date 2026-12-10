@@ -1,5 +1,7 @@
 # AKS V0.3.5 — Renderer Architecture Comparison
 
+> **Phase A Resolution Notice:** During Phase A direct code audit (`V035_AUDIT.md`, `V035_RESEARCH.md` §2), two preliminary assumptions below were corrected: (1) `@react-three/drei` is **not** installed in `aks/package.json` and will not be added because `viewport-cameras.ts` already implements native Three.js scissor rendering; (2) mounting `loaded.model.scene` across two separate `THREE.Scene` roots violates Three.js's single-parent `Object3D` invariant. The final adopted architecture in [V035_RENDERER_CONTRACT.md](V035_RENDERER_CONTRACT.md) is **Option B + C\*** (single `WebGLRenderer`, scissor multi-viewport, single canonical scene + `Layers 0..11` + per-pass pre-compiled material and `InstancedBufferAttribute` binding + explicit shared GPU geometry pools).
+
 Objective engineering trade-off analysis of the four candidate architectures for rendering Physical and Analytical views simultaneously in React Three Fiber / Three.js.
 
 ---
