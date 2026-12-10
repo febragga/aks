@@ -432,9 +432,11 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     const mode = params.get("project");
     const example = params.get("example") as StructuralExample | null;
     const loadingExample = params.get("load-example") as LoadExampleId | null;
+    const presetParam = params.get("preset") as DualPreset | null;
+    const validPreset = presetParam === "physical" || presetParam === "analytical" || presetParam === "overlay" || presetParam === "split" ? presetParam : null;
     const withSections = params.get("sections") === "1";
     const withMaterials = params.get("materials") === "1";
-    const key = JSON.stringify([querySample, mode, example, loadingExample, withSections, withMaterials]);
+    const key = JSON.stringify([querySample, mode, example, loadingExample, validPreset, withSections, withMaterials]);
     if (startedQuery.current === key || manuallyToggled.current) return;
     const timer = window.setTimeout(() => {
       startedQuery.current = key;
@@ -447,6 +449,10 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
       }
       else if (example && exampleIds.includes(example)) openNative(structuralExample(example, c.examples[example], withSections, withMaterials));
       else if (querySample && Object.hasOwn(IFC_SAMPLES, querySample)) void handleLoadSampleIfc(querySample as keyof typeof IFC_SAMPLES);
+      if (validPreset) {
+        if (validPreset === "split" && !desktopLayoutStore.getSnapshot()) useDualView.setState({ orientation: "vertical" });
+        useDualView.getState().setPreset(validPreset);
+      }
     }, 0);
     return () => window.clearTimeout(timer);
   }, [initialSample, handleLoadSampleIfc, createProject, c.examples, locale, openNative]);

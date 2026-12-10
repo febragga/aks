@@ -327,9 +327,9 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
     dependencies: ["v0.3.1", "v0.3.2"],
     limitations: [
       t(
-        "Apenas elasticidade linear isotrópica pronta para análise; FIX-M05 (buffers WebGL incrementais) transferido para a V0.3.5 e IFC4.3 segue experimental.",
-        "Only linear isotropic elasticity is analysis-ready; FIX-M05 (incremental WebGL buffers) is deferred to V0.3.5 and IFC4.3 remains experimental.",
-        "Seule l’élasticité linéaire isotrope est prête pour l’analyse ; FIX-M05 (tampons WebGL incrémentaux) est reporté en V0.3.5 et IFC4.3 reste expérimental.",
+        "Apenas elasticidade linear isotrópica pronta para análise; FIX-M05 (buffers WebGL incrementais) encerrado na V0.3.5 e IFC4.3 segue experimental.",
+        "Only linear isotropic elasticity is analysis-ready; FIX-M05 (incremental WebGL buffers) is now closed in V0.3.5 and IFC4.3 remains experimental.",
+        "Seule l’élasticité linéaire isotrope est prête pour l’analyse ; FIX-M05 (tampons WebGL incrémentaux) est clôturé en V0.3.5 et IFC4.3 reste expérimental.",
       ),
     ],
     docs: [

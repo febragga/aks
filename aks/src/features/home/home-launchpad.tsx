@@ -17,119 +17,131 @@ const HOME_COPY = {
   "pt-BR": {
     eyebrow: "Architecture, Knowledge & Structures · V" + product.version,
     headline: "Modelagem estrutural e inspeção OpenBIM.",
-    lead: "Crie nós, barras, seções paramétricas ou perfis DXF, ou abra um modelo IFC para inspecionar a geometria física e as referências analíticas disponíveis. Tudo é processado localmente no navegador.",
+    lead: "Modele nós, barras, seções paramétricas ou DXF, materiais, apoios e carregamentos, ou abra um arquivo IFC para inspecionar o Modelo Físico e o Modelo Analítico simultaneamente em Sobreposição ou Vista Dividida. Tudo roda localmente no navegador.",
     ctaOpen: "Abrir Modelo IFC",
+    ctaDualDemo: "Pórtico em Vista Dividida",
     navWorkspace: "Abrir Workspace",
     navArchitecture: "Arquitetura",
     navRoadmap: "Roadmap",
     openRoadmapCta: "Abrir Roadmap completo",
+    pipelineMiddle: "Dual View",
+    pipelineEnd: "Físico · Analítico · Split",
     representationsTitle: "Representações estruturais",
     representations: [
       {
-        code: "IFC",
+        code: "IFC · PHYSICAL",
         title: "Modelo Físico (Physical Model)",
-        body: "Visualização 3D fiel de pilares, vigas, lajes, paredes, fundações e seções extrudadas com cortes, medições de precisão OSNAP, cubo de orientação e consultas semânticas.",
+        body: "Visualização 3D fiel de elementos IFC e prismas derivados por seção ou material, com cortes independentes por painel, medições OSNAP, cubo de orientação e consultas semânticas.",
       },
       {
-        code: "AKS",
-        title: "Nós e barras",
-        body: "Modelagem 3D interativa com CPlane, OSNAP estrutural, seções paramétricas e DXF, Undo/Redo transacional e referências analíticas.",
+        code: "AKS · DUAL VIEW",
+        title: "Modelo Analítico, Sobreposição & Split View",
+        body: "Autoria 3D com CPlane, OSNAP, seções, materiais, apoios 6 GDL, liberações e cargas — inspecionados lado a lado com câmeras vinculadas, seleção cruzada e Discrepancy Inspector.",
       },
       {
-        code: "V0.6.0 · ROADMAP",
-        title: "Modelo de Resultados (Results Model)",
-        body: "Reações, deslocamentos, deformadas e diagramas de esforços estão previstos para a V0.6.0.",
+        code: "V0.4.0 – V0.6.0 · ROADMAP",
+        title: "Validação, Solver Linear & Resultados",
+        body: "Validação pré-cálculo (V0.4.0), integração do solver linear 3D (V0.5.0) e diagramas de esforços, reações e deformadas (V0.6.0) seguem no roadmap (solverReady: false).",
       },
     ],
-    capabilitiesTitle: "V0.3.4 · Loads & Supports",
+    capabilitiesTitle: "V0.3.5 · Dual View System",
     capabilities: [
-      "Projetos AKS em JSON e importação local IFC2x3, IFC4 e IFC4.3 experimental.",
-      "Modelador 3D interativo com CPlane, grid dinâmico, OSNAP, transformações e Command Bar.",
-      "Section Engine (13 famílias paramétricas, catálogo IPE) e importação DXF ASCII local com reconstrução topológica.",
-      "Materiais compartilhados, elasticidade isotrópica, massa e rigidez de barras. Revisão independente pendente.",
+      "Projetos nativos em JSON (*.aks.json) e importação local IFC2x3, IFC4 e IFC4.3 experimental.",
+      "Modelador 3D transacional (CPlane, OSNAP, Command Bar, Undo/Redo) com Section Engine (13 famílias, IPE e DXF ASCII local).",
+      "Material Engine (elasticidade linear isotrópica e biblioteca normativa) e Loads & Supports (apoios 6 GDL, molas, liberações, cargas, peso próprio, casos e combinações).",
+      "Dual View System (Físico, Analítico, Sobreposição e Vista Dividida) em contexto WebGL único com câmeras sincronizadas, seleção cruzada e Discrepancy Inspector.",
+      "Buffers incrementais WebGL (FIX-M05 encerrado), cache LRU por caso de carga e escalonamento de rótulos em modelos densos.",
     ],
     ecosystemTitle: "Ecossistema AK — Identidade em Espaço Negativo Complementar",
     ecosystemBody:
       "O símbolo do AKS (Triadic Structural Complement) nasce diretamente do espaço negativo externo da Seção Triádica oficial do AKG, formando um quadrado exato 1:1 quando combinados.",
-    footerStatus: "OpenBIM IFC local-first · V0.3.4 em revisão",
+    footerStatus: "OpenBIM IFC local-first · V0.3.5 Dual View System",
   },
   en: {
     eyebrow: "Architecture, Knowledge & Structures · V" + product.version,
     headline: "Structural modeling and OpenBIM inspection.",
-    lead: "Author nodes, members, parametric sections, or DXF profiles, or open an IFC model to inspect physical geometry and available analytical references. Processing runs locally in your browser.",
+    lead: "Author nodes, members, parametric or DXF sections, materials, supports, and loads, or open an IFC file to inspect Physical and Analytical models simultaneously in Overlay or Split View. Everything runs locally in your browser.",
     ctaOpen: "Open IFC Model",
+    ctaDualDemo: "Loaded Frame in Split View",
     navWorkspace: "Open Workspace",
     navArchitecture: "Architecture",
     navRoadmap: "Roadmap",
     openRoadmapCta: "Open full Roadmap",
+    pipelineMiddle: "Dual View",
+    pipelineEnd: "Physical · Analytical · Split",
     representationsTitle: "Structural representations",
     representations: [
       {
-        code: "IFC",
+        code: "IFC · PHYSICAL",
         title: "Physical Model",
-        body: "Faithful 3D inspection of columns, beams, slabs, walls, footings, and extruded cross-sections with section planes, precision OSNAP measurement, orientation cube, and semantic queries.",
+        body: "Faithful 3D inspection of IFC elements and derived prismatic sections colored by material or section, with per-pane clipping, OSNAP measurement, orientation cube, and semantic queries.",
       },
       {
-        code: "AKS",
-        title: "Nodes & lines",
-        body: "Interactive 3D authoring with CPlanes, structural OSNAP, parametric and DXF sections, transactional Undo/Redo, and analytical references.",
+        code: "AKS · DUAL VIEW",
+        title: "Analytical Model, Overlay & Split View",
+        body: "Interactive 3D authoring with CPlanes, OSNAP, sections, materials, 6-DOF supports, releases, and loads — inspected side by side with linked cameras, cross-selection, and Discrepancy Inspector.",
       },
       {
-        code: "V0.6.0 · ROADMAP",
-        title: "Results Model",
-        body: "Reactions, displacements, deformed shapes, and internal force diagrams are planned for V0.6.0.",
+        code: "V0.4.0 – V0.6.0 · ROADMAP",
+        title: "Validation, Linear Solver & Results",
+        body: "Pre-solver validation (V0.4.0), 3D linear solver integration (V0.5.0), and reactions, displacements, deformed shapes, and internal force diagrams (V0.6.0) remain on the roadmap (solverReady: false).",
       },
     ],
-    capabilitiesTitle: "V0.3.4 · Loads & Supports",
+    capabilitiesTitle: "V0.3.5 · Dual View System",
     capabilities: [
-      "AKS projects in JSON and local IFC2x3, IFC4, and experimental IFC4.3 import.",
-      "Interactive 3D modeler with CPlane, dynamic grid, OSNAP, transforms, and Command Bar.",
-      "Section Engine (13 parametric families, IPE catalog) and local ASCII DXF import with topological reconstruction.",
-      "Shared materials, isotropic elasticity, member mass and stiffness. Independent review pending.",
+      "Native AKS JSON projects (*.aks.json) and local IFC2x3, IFC4, and experimental IFC4.3 import.",
+      "Transactional 3D modeler (CPlane, OSNAP, Command Bar, Undo/Redo) with Section Engine (13 families, IPE catalog, and local ASCII DXF).",
+      "Material Engine (linear isotropic elasticity and normative library) and Loads & Supports (6-DOF supports, springs, releases, loads, self-weight, cases, and combinations).",
+      "Dual View System (Physical, Analytical, Overlay, and Split View) on a single WebGL context with synchronized cameras, cross-selection, and Discrepancy Inspector.",
+      "Incremental WebGL prism buffers (FIX-M05 closed), per-case LRU load cache, and label decluttering for dense models.",
     ],
     ecosystemTitle: "AK Ecosystem — Complementary Negative Space Identity",
     ecosystemBody:
       "The AKS mark (Triadic Structural Complement) is derived parametrically from the external negative space of AKG's official Triadic Section, interlocking into an exact 1:1 square.",
-    footerStatus: "Local-first OpenBIM IFC · V0.3.4 under review",
+    footerStatus: "Local-first OpenBIM IFC · V0.3.5 Dual View System",
   },
   fr: {
     eyebrow: "Architecture, Knowledge & Structures · V" + product.version,
     headline: "Modélisation structurelle et inspection OpenBIM.",
-    lead: "Créez des nœuds, barres, sections paramétriques ou profils DXF, ou ouvrez un modèle IFC pour inspecter sa géométrie physique et ses références analytiques. Le traitement s’effectue localement.",
+    lead: "Créez des nœuds, barres, sections paramétriques ou DXF, matériaux, appuis et charges, ou ouvrez un fichier IFC pour inspecter simultanément les modèles Physique et Analytique en Superposition ou Vue divisée. Tout s’exécute localement.",
     ctaOpen: "Ouvrir un modèle IFC",
+    ctaDualDemo: "Portique chargé en Vue divisée",
     navWorkspace: "Ouvrir l'espace",
     navArchitecture: "Architecture",
     navRoadmap: "Feuille de route",
     openRoadmapCta: "Ouvrir la feuille de route",
+    pipelineMiddle: "Double vue",
+    pipelineEnd: "Physique · Analytique · Divisée",
     representationsTitle: "Représentations structurelles",
     representations: [
       {
-        code: "IFC",
+        code: "IFC · PHYSICAL",
         title: "Modèle Physique (Physical Model)",
-        body: "Visualisation 3D fidèle des poteaux, poutres, dalles, voiles, fondations et sections extrudées avec plans de coupe, mesures OSNAP, cube d'orientation et requêtes sémantiques.",
+        body: "Visualisation 3D fidèle des éléments IFC et prismes dérivés par matériau ou section, avec coupes indépendantes par panneau, mesures OSNAP, cube d'orientation et requêtes sémantiques.",
       },
       {
-        code: "AKS",
-        title: "Nœuds et barres",
-        body: "Modélisation 3D interactive avec CPlane, OSNAP structurel, sections paramétriques et DXF, Annuler/Rétablir transactionnel et références analytiques.",
+        code: "AKS · DUAL VIEW",
+        title: "Modèle Analytique, Superposition & Vue divisée",
+        body: "Modélisation 3D avec CPlane, OSNAP, sections, matériaux, appuis 6 DDL, relâchements et charges — inspectés côte à côte avec caméras liées, sélection croisée et inspecteur d’écarts.",
       },
       {
-        code: "V0.6.0 · ROADMAP",
-        title: "Modèle de Résultats (Results Model)",
-        body: "Les réactions, déplacements, déformées et diagrammes d’efforts sont prévus pour la V0.6.0.",
+        code: "V0.4.0 – V0.6.0 · ROADMAP",
+        title: "Validation, Solveur Linéaire & Résultats",
+        body: "Validation pré-calcul (V0.4.0), solveur linéaire 3D (V0.5.0) et réactions, déplacements, déformées et diagrammes d’efforts (V0.6.0) restent planifiés (solverReady: false).",
       },
     ],
-    capabilitiesTitle: "V0.3.4 · Loads & Supports",
+    capabilitiesTitle: "V0.3.5 · Dual View System",
     capabilities: [
-      "Projets AKS en JSON et import local IFC2x3, IFC4 et IFC4.3 expérimental.",
-      "Modeleur 3D interactif avec CPlane, grille dynamique, OSNAP, transformations et barre de commandes.",
-      "Section Engine (13 familles paramétriques, catalogue IPE) et import DXF ASCII local avec reconstruction topologique.",
-      "Matériaux partagés, élasticité isotrope, masse et rigidité des barres. Revue indépendante en attente.",
+      "Projets natifs AKS JSON (*.aks.json) et import local IFC2x3, IFC4 et IFC4.3 expérimental.",
+      "Modeleur 3D transactionnel (CPlane, OSNAP, barre de commandes, Annuler/Rétablir) avec Section Engine (13 familles, IPE et DXF ASCII local).",
+      "Material Engine (élasticité linéaire isotrope et bibliothèque normative) et Loads & Supports (appuis 6 DDL, ressorts, relâchements, charges, poids propre, cas et combinaisons).",
+      "Dual View System (Physique, Analytique, Superposition et Vue divisée) dans un contexte WebGL unique avec caméras synchronisées, sélection croisée et inspecteur d’écarts.",
+      "Tampons WebGL incrémentaux (FIX-M05 clôturé), cache LRU par cas de charge et désencombrement des étiquettes pour les modèles denses.",
     ],
     ecosystemTitle: "Écosystème AK — Identité en Espace Négatif Complémentaire",
     ecosystemBody:
       "Le symbole AKS (Triadic Structural Complement) est dérivé paramétriquement de l'espace négatif externe de la Section Triadique officielle d'AKG, formant un carré exact 1:1 une fois assemblés.",
-    footerStatus: "OpenBIM IFC local-first · V0.3.4 en cours de revue",
+    footerStatus: "OpenBIM IFC local-first · V0.3.5 Dual View System",
   },
 } as const;
 
@@ -203,6 +215,10 @@ export function HomeLaunchpad() {
                 <Plus size={15} strokeWidth={1.8} aria-hidden="true" />
                 <span>{structural.create}</span>
               </a>
+              <a href="/viewer/?load-example=space-frame&preset=split" className="gg-btn gg-btn--secondary">
+                <span>{c.ctaDualDemo}</span>
+                <ArrowRight size={14} strokeWidth={1.8} aria-hidden="true" />
+              </a>
               <a href="/viewer/?sample=analytical" className="gg-btn gg-btn--secondary">
                 <span>{structural.example}</span>
                 <ArrowRight size={14} strokeWidth={1.8} aria-hidden="true" />
@@ -258,9 +274,9 @@ export function HomeLaunchpad() {
               <div className="aks-schematic-pipeline gg-mono">
                 <span className="aks-pipe-active">IFC · AKS</span>
                 <span>→</span>
-                <span className="aks-pipe-active">{structural.project}</span>
+                <span className="aks-pipe-active">{c.pipelineMiddle}</span>
                 <span>→</span>
-                <span>{structural.analytical} · {structural.physical}</span>
+                <span>{c.pipelineEnd}</span>
               </div>
             </div>
           </figure>

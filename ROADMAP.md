@@ -57,7 +57,7 @@
 
 - Domínio independente de materiais estruturais: categorias iniciais (concreto, aço estrutural, aço de armadura, madeira, alumínio, alvenaria, genéricos e personalizados), propriedades elásticas isotrópicas ($E, G, \nu, K$), massa/peso específico, dilatação térmica, resistências, classe estrutural, modelo constitutivo e proveniência por propriedade.
 - Extração IFC (`IFC2x3`, `IFC4`, `IFC4.3` experimental), Material Library, gráfico elástico e visualização por material em barras e prismas derivados.
-- Revisão independente pós-correções (`2184181`) concluída com parecer **`Approved with limitations`**: `FIX-M01`–`FIX-M04` e `FIX-M06`–`FIX-M09` verificados independentemente (oráculos Python 50 dígitos); `FIX-M05` formalmente transferido para a `V0.3.5`.
+- Revisão independente pós-correções (`2184181`) concluída com parecer **`Approved with limitations`**: `FIX-M01`–`FIX-M04` e `FIX-M06`–`FIX-M09` verificados independentemente (oráculos Python 50 dígitos); `FIX-M05` encerrado na `V0.3.5`.
 - Extensibilidade planejada para ortotropia, anisotropia, não linearidade e efeitos diferidos sem declarar suporte de solver antes de implementação validada.
 - Documentação: [Auditoria V0.3.3](docs/v033/V033_AUDIT.md) · [Relatório técnico](docs/v033/TECHNICAL_REPORT.md) · [Revisão pós-correções](docs/v033/V033_POST_FIX_INDEPENDENT_REVIEW.md) · [Regressão](docs/v033/V033_FIX_REGRESSION_REPORT.md)
 
