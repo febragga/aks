@@ -2,6 +2,7 @@ import { evaluateMaterial } from "../materials/engine.ts";
 import { evaluateSection } from "../sections/engine.ts";
 import { createLoadQuery } from "../loads/query.ts";
 import { structuralQuery } from "../query.ts";
+import { analyzeStructuralConnectivity, type ConnectivityReport } from "../connectivity/index.ts";
 import type { Entity, StructuralModel, StructuralProject } from "../model.ts";
 import { computeModelFingerprint, deterministicIssueId } from "./fingerprint.ts";
 import { resolveValidationTolerances } from "./tolerances.ts";
@@ -45,6 +46,17 @@ export function buildValidationContext(
   const sourceIds = new Set(project.sources.map((s) => s.id));
   const hasIfcSources = project.sources.some((s) => s.format === "ifc") || model.physicalAssociations.length > 0;
 
+  let cachedConnectivity: ConnectivityReport | undefined;
+  const getConnectivity = (): ConnectivityReport => {
+    if (!cachedConnectivity) {
+      cachedConnectivity = analyzeStructuralConnectivity(project, {
+        modelId: model.id,
+        tolerances,
+      });
+    }
+    return cachedConnectivity;
+  };
+
   return {
     project,
     model,
@@ -63,6 +75,7 @@ export function buildValidationContext(
     supportsById: indexById(model.supports),
     releasesById: indexById(model.releases),
     connectionsById: indexById(model.connections),
+    rigidLinksById: indexById(model.rigidLinks),
     loadCasesById: indexById(model.loadCases),
     loadsById: indexById(model.loads),
     combinationsById: indexById(model.combinations),
@@ -72,6 +85,7 @@ export function buildValidationContext(
     sourceIds,
     hasIfcSources,
     supports2DEntities: true,
+    getConnectivity,
     isInScope: (entityIds) => {
       if (!scopeEntityIds) return true;
       return entityIds.some((id) => scopeEntityIds.has(id));

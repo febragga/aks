@@ -7,13 +7,13 @@ import type {
 } from "./types.ts";
 
 /**
- * Evaluates formal V0.4.0 analysis readiness from a completed validation pass.
+ * Evaluates formal V0.4.1 analysis readiness from a completed validation pass.
  *
  * Strict engineering boundaries:
- * - Zero errors means "modelValid" within implemented V0.4.0 checks ONLY.
- * - `solverReady` and `analysisReady` ALWAYS remain `false` in V0.4.0 because
- *   connectivity/mechanism screening (V0.4.1), surface/load-transfer/meshing
- *   (V0.4.2–V0.4.4), analysis compiler (V0.4.5), and solver (V0.5.0) are pending.
+ * - Zero errors means "modelValid" within implemented V0.4.0–V0.4.1 checks ONLY.
+ * - A model with zero 2D surfaces is NOT penalized (`surfaceModelReady: "not-applicable"`).
+ * - `numericalStabilityVerified` ALWAYS remains `false` (no global stiffness matrix / eigenvalue analysis).
+ * - `solverReady` and `analysisReady` ALWAYS remain `false` (solver is V0.5.0+).
  */
 export function evaluateValidationReadiness(input: {
   readonly rules: readonly ValidationRule[];
@@ -21,8 +21,10 @@ export function evaluateValidationReadiness(input: {
   readonly issues: readonly ValidationIssue[];
   readonly upToDate: boolean;
   readonly hasEntities: boolean;
+  readonly hasSurfaces?: boolean;
 }): ValidationReadiness {
   const mandatoryIds = new Set(input.rules.filter((r) => r.mandatory).map((r) => r.id));
+  const resultByRule = new Map(input.ruleResults.map((r) => [r.ruleId, r]));
   const byCategoryError = (category: ValidationIssue["category"]) =>
     input.issues.some((i) => i.category === category && i.severity === "error");
 
@@ -30,7 +32,24 @@ export function evaluateValidationReadiness(input: {
   const geometryValid = !byCategoryError("geometry");
   const propertiesConsistent = !byCategoryError("section") && !byCategoryError("material");
   const loadsValid = !byCategoryError("load");
-  const boundaryConditionsValid = !byCategoryError("boundary");
+  const boundaryConditionsValid = !byCategoryError("boundary") && !byCategoryError("kinematics");
+  const topologyValid =
+    referentialIntegrity &&
+    geometryValid &&
+    !byCategoryError("connectivity") &&
+    !byCategoryError("constraints");
+
+  const ruleRan = (id: string) => {
+    const res = resultByRule.get(id);
+    return Boolean(res && res.status !== "not-executed");
+  };
+  const connectivityChecked = ruleRan("CON-001") && ruleRan("CON-002");
+  const constraintsChecked = ruleRan("CON-006") && ruleRan("CON-008");
+  const supportConnectivityChecked = ruleRan("CON-002") && ruleRan("BND-001");
+  const mechanismScreeningCompleted = ruleRan("CON-009") && ruleRan("CON-010");
+  const unresolvedMechanismWarnings = input.issues.filter(
+    (i) => i.category === "mechanism-screening" && (i.severity === "error" || i.severity === "warning"),
+  ).length;
 
   const mandatoryInconclusive = input.ruleResults.some(
     (r) => mandatoryIds.has(r.ruleId) && (r.status === "inconclusive" || r.status === "not-executed"),
@@ -43,23 +62,28 @@ export function evaluateValidationReadiness(input: {
     input.hasEntities &&
     referentialIntegrity &&
     geometryValid &&
+    topologyValid &&
     propertiesConsistent &&
     loadsValid &&
     boundaryConditionsValid &&
     !anyError &&
     !mandatoryInconclusive;
 
+  const surfaceModelReady: "not-applicable" | false = input.hasSurfaces ? false : "not-applicable";
+
   const blockingReasons: string[] = [];
   if (!input.upToDate) blockingReasons.push("validation-outdated");
   if (!input.hasEntities) blockingReasons.push("empty-model");
   if (!referentialIntegrity) blockingReasons.push("referential-integrity-errors");
   if (!geometryValid) blockingReasons.push("geometry-errors");
+  if (!topologyValid) blockingReasons.push("connectivity-or-constraint-errors");
   if (!propertiesConsistent) blockingReasons.push("property-errors");
-  if (!boundaryConditionsValid) blockingReasons.push("boundary-condition-errors");
+  if (!boundaryConditionsValid) blockingReasons.push("boundary-or-kinematic-errors");
   if (!loadsValid) blockingReasons.push("load-errors");
   if (mandatoryInconclusive) blockingReasons.push("mandatory-checks-inconclusive");
-  blockingReasons.push("connectivity-and-stability-pending-v041");
-  blockingReasons.push("solver-unavailable-pending-v050");
+  if (input.hasSurfaces) blockingReasons.push("analytical-surface-core-pending-v042");
+  blockingReasons.push("discretization-and-compiler-pending-v044-v045");
+  blockingReasons.push("numerical-stability-unverified-solver-pending-v050");
 
   let statusKey: ValidationReadinessStatusKey;
   if (!input.upToDate || mandatoryInconclusive || !input.hasEntities) {
@@ -74,6 +98,15 @@ export function evaluateValidationReadiness(input: {
 
   return {
     modelValid,
+    topologyValid,
+    connectivityChecked,
+    constraintsChecked,
+    supportConnectivityChecked,
+    mechanismScreeningCompleted,
+    unresolvedMechanismWarnings,
+    surfaceModelReady,
+    meshReady: false,
+    numericalStabilityVerified: false,
     referentialIntegrity,
     geometryValid,
     propertiesConsistent,

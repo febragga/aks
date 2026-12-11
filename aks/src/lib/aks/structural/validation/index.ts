@@ -5,7 +5,10 @@ export {
 } from "./tolerances.ts";
 
 export {
+  computeKinematicFingerprint,
+  computeMechanicalFingerprint,
   computeModelFingerprint,
+  computeTopologicalFingerprint,
   deterministicFixId,
   deterministicIssueId,
   provenanceToOrigin,
@@ -32,6 +35,7 @@ export { materialRules } from "./rules/material.ts";
 export { boundaryRules } from "./rules/boundary.ts";
 export { loadRules } from "./rules/loads.ts";
 export { ifcConsistencyRules } from "./rules/ifc-consistency.ts";
+export { connectivityRules } from "./rules/connectivity.ts";
 
 export type {
   EntityDimension,

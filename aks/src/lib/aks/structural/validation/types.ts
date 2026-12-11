@@ -1,6 +1,7 @@
 import type { StructuralCommand } from "../commands.ts";
 import type { ReferenceGeometry } from "../discrepancies.ts";
-import type { LoadCombination, LoadCase, MemberRelease, StructuralConnection, StructuralGroup, StructuralLoad, StructuralMaterial, StructuralMember, StructuralModel, StructuralNode, StructuralProject, StructuralSection, StructuralSupport, StructuralSurface } from "../model.ts";
+import type { LoadCombination, LoadCase, MemberRelease, StructuralConnection, StructuralGroup, StructuralLoad, StructuralMaterial, StructuralMember, StructuralModel, StructuralNode, StructuralProject, StructuralRigidLink, StructuralSection, StructuralSupport, StructuralSurface } from "../model.ts";
+import type { ConnectivityReport } from "../connectivity/types.ts";
 import type { MaterialEvaluation } from "../materials/engine.ts";
 import type { SectionEvaluation } from "../sections/engine.ts";
 import type { StructuralQuery } from "../query.ts";
@@ -16,7 +17,11 @@ export type ValidationCategory =
   | "boundary"
   | "load"
   | "integrity"
-  | "ifc-consistency";
+  | "ifc-consistency"
+  | "connectivity"
+  | "kinematics"
+  | "constraints"
+  | "mechanism-screening";
 
 export type ValidationRuleStatus =
   | "passed"
@@ -48,6 +53,7 @@ export type StructuralEntityKind =
   | "support"
   | "release"
   | "connection"
+  | "rigid-link"
   | "load"
   | "load-case"
   | "combination"
@@ -180,6 +186,7 @@ export interface ValidationContext {
   readonly supportsById: ReadonlyMap<string, StructuralSupport>;
   readonly releasesById: ReadonlyMap<string, MemberRelease>;
   readonly connectionsById: ReadonlyMap<string, StructuralConnection>;
+  readonly rigidLinksById: ReadonlyMap<string, StructuralRigidLink>;
   readonly loadCasesById: ReadonlyMap<string, LoadCase>;
   readonly loadsById: ReadonlyMap<string, StructuralLoad>;
   readonly combinationsById: ReadonlyMap<string, LoadCombination>;
@@ -189,6 +196,7 @@ export interface ValidationContext {
   readonly sourceIds: ReadonlySet<string>;
   readonly hasIfcSources: boolean;
   readonly supports2DEntities: boolean;
+  readonly getConnectivity: () => ConnectivityReport;
   readonly isInScope: (entityIds: readonly string[]) => boolean;
 }
 
@@ -217,6 +225,15 @@ export type ValidationReadinessStatusKey =
 
 export interface ValidationReadiness {
   readonly modelValid: boolean;
+  readonly topologyValid: boolean;
+  readonly connectivityChecked: boolean;
+  readonly constraintsChecked: boolean;
+  readonly supportConnectivityChecked: boolean;
+  readonly mechanismScreeningCompleted: boolean;
+  readonly unresolvedMechanismWarnings: number;
+  readonly surfaceModelReady: "not-applicable" | false;
+  readonly meshReady: false;
+  readonly numericalStabilityVerified: false;
   readonly referentialIntegrity: boolean;
   readonly geometryValid: boolean;
   readonly propertiesConsistent: boolean;
@@ -244,7 +261,7 @@ export interface ValidationCounts {
 }
 
 export interface ValidationReport {
-  readonly engineVersion: "0.4.0";
+  readonly engineVersion: "0.4.1";
   readonly projectId: string;
   readonly modelId: string;
   readonly revisionId: string;

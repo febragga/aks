@@ -24,6 +24,10 @@ const SEVERITIES: readonly ValidationSeverity[] = ["error", "warning", "info"];
 const CATEGORIES: readonly ValidationCategory[] = [
   "integrity",
   "geometry",
+  "connectivity",
+  "kinematics",
+  "constraints",
+  "mechanism-screening",
   "section",
   "material",
   "boundary",

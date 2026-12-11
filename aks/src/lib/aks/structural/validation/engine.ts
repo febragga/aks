@@ -4,6 +4,7 @@ import { computeModelFingerprint } from "./fingerprint.ts";
 import { evaluateValidationReadiness } from "./readiness.ts";
 import { ValidationRuleRegistry } from "./registry.ts";
 import { boundaryRules } from "./rules/boundary.ts";
+import { connectivityRules } from "./rules/connectivity.ts";
 import { geometryRules } from "./rules/geometry.ts";
 import { ifcConsistencyRules } from "./rules/ifc-consistency.ts";
 import { integrityRules } from "./rules/integrity.ts";
@@ -87,6 +88,7 @@ export function createDefaultValidationRegistry(): ValidationRuleRegistry {
     ...boundaryRules,
     ...loadRules,
     ...ifcConsistencyRules,
+    ...connectivityRules,
   ]);
 }
 
@@ -295,6 +297,7 @@ export class ValidationEngine {
       issues: finalIssues,
       upToDate: !isScoped || Boolean(options.previousReport),
       hasEntities,
+      hasSurfaces: model.surfaces.length > 0,
     });
 
     let state: ValidationExecutionState;
@@ -309,7 +312,7 @@ export class ValidationEngine {
     }
 
     const report: ValidationReport = {
-      engineVersion: "0.4.0",
+      engineVersion: "0.4.1",
       projectId: project.id,
       modelId: model.id,
       revisionId: project.revisionId,
