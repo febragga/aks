@@ -1,8 +1,15 @@
 # HANDOFF — AKS (`Architecture, Knowledge & Structures`)
 
-- **Estado atual** `V0.4.1 — Connectivity & Stability Engine` (`aks@0.4.1`) **implementada e verificada** (`Approved with limitations`, 13 entregáveis `CON-01`–`CON-13`, 59 regras modulares de validação, **`numericalStabilityVerified: false`**, **`solverReady: false`**). Próxima etapa: **`V0.4.2 — Analytical Surface Core`**.
-- **Workspace** `C:/Site-AKS`, branch `feat/connectivity-stability-engine` criada sobre `feat/structural-validation-engine` (`4ef1abc`, `main` permanece intocada em `e84a4eb`). Não realizado merge automático na `main` nem push remoto.
+- **Estado atual** `V0.4.2 — Analytical Surface Core` (`aks@0.4.2`), implementação em revisão com limitações. Próxima etapa `V0.4.3 — Load Transfer Engine`.
+- **Workspace** `C:/Site-AKS`, branch `feat/analytical-surface-core` criada sobre a V0.4.1 em `6e4ddd7`. Integração e publicação são decisões do responsável.
 - **Documentação V0.4.1** [Auditoria Baseline](docs/v041/V041_BASELINE_AUDIT.md) · [Arquitetura do Connectivity Engine](docs/v041/CONNECTIVITY_ENGINE_ARCHITECTURE.md) · [Especificação de Operações (Merge/Split/Connect)](docs/v041/CONNECTIVITY_OPERATIONS_SPEC.md) · [Rigid Links & End Offsets](docs/v041/RIGID_LINKS_AND_OFFSETS_SPEC.md) · [Mechanism Screening](docs/v041/MECHANISM_SCREENING_SPEC.md) · [Matriz de Testes](docs/v041/CONNECTIVITY_TEST_MATRIX.md) · [Relatório Técnico V0.4.1](docs/v041/V041_TECHNICAL_REPORT.md) · [Handoff para V0.4.2 — Analytical Surface Core](docs/v041/V041_FINAL_HANDOFF_TO_V042.md)
+
+## V0.4.2 — Analytical Surface Core (11/12/2026)
+
+- Superfícies planares, seções homogêneas, aberturas passantes, offsets, apoios e conexões 0D–2D, 1D–2D e 2D–2D usam o modelo canônico e o Command Bus. A autoria integra os planos de trabalho, Explorer, Inspector e Dual View. Vínculos confirmados entram no grafo sem criar nós gráficos. A Validation Engine contém 67 regras, incluindo oito SRF.
+- A baseline de 203 testes foi reproduzida. A execução final teve 217/217 testes em 30 arquivos, duas suítes IFC com 5/5 cada, lint, typecheck, builds de produção e de exportação estática e verificações Playwright das superfícies, vista dupla, conectividade, validação e roadmap. Tablet e mobile foram emulados.
+- Limites relevantes incluem IFC de geometria ou apoio avançado, condições elásticas distribuídas, edição por alças, perfis IFC diversos e validação em hardware físico. `loadTransferReady` é falso quando há superfícies. `meshReady`, `numericalStabilityVerified` e `solverReady` são falsos.
+- Leia o [relatório e evidências](docs/v042/V042_TECHNICAL_REPORT.md), o [guia de modelagem](docs/v042/SURFACE_MODELING_USER_GUIDE.md) e o [handoff para transferência e FEM acoplado](docs/v042/V042_FINAL_HANDOFF_TO_V043.md).
 
 ## V0.4.1 — Connectivity & Stability Engine (11/12/2026)
 

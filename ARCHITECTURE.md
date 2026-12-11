@@ -65,6 +65,12 @@ O viewport tem uma camada gráfica própria para ações e condições (`load-la
 
 `selection-bridge.ts` resolve identidades explícitas e `discrepancies.ts` registra evidência geométrica e disponibilidade. A revisão independente Phase C (`Approved with limitations`, `solverReady: false`) encerrou `FIX-M05`, aplicou correções locais (`FIX-DV01`, `FIX-DV02`, `FIX-DV04`, `FIX-DV05`), verificou `WEBGL_lose_context` → `restoreContext()` e preparou a arquitetura preliminar da **V0.4.0 — Structural Validation Engine** (`docs/v040/`). [Renderer](docs/MULTI_VIEWPORT_RENDERER.md) · [ADR](ADR.md) · [Relatório](docs/v035/TECHNICAL_REPORT.md) · [Revisão Phase C](docs/v035/V035_REVIEW.md) · [Arquitetura preliminar V0.4.0](docs/v040/V040_PRELIMINARY_ARCHITECTURE.md)
 
+## Decisão da V0.4.2
+
+O AKS usa superfícies planares nativas em `StructuralProject`. O contorno em coordenadas locais e o triedro formam a única geometria canônica. Seções superficiais referenciam materiais existentes. Aberturas, vínculos e condições de contorno mantêm IDs e proveniência. Conexões 0D–2D, 1D–2D e 2D–2D entram no grafo compartilhado após validação e confirmação. A triangulação de apresentação fica no renderer sem criar entidades mecânicas.
+
+Foram avaliados um núcleo 2D separado e o reaproveitamento das seções de barras. O núcleo compartilhado preserva a topologia, o histórico e a inspeção física–analítica, enquanto seções homogêneas 2D fornecem apenas os parâmetros superficiais. A extensão v1 conserva as variantes históricas. O [contrato de arquitetura](docs/v042/ANALYTICAL_SURFACE_ARCHITECTURE.md) detalha as fronteiras da implementação.
+
 ## 2. Mapa de Extração Seletiva (AKG → AKS)
 
 | Camada / Módulo | Decisão | Justificativa |

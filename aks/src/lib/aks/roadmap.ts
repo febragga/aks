@@ -47,12 +47,12 @@ const docRef = (repoPath: string, pt: string, en: string, fr: string): RoadmapDo
 const t = (pt: string, en: string, fr: string): LocalizedText => ({ "pt-BR": pt, en, fr });
 
 export const ROADMAP_META = {
-  currentMilestoneId: "v0.4.1",
-  currentVersion: "V0.4.1",
-  currentName: "Connectivity & Stability Engine",
-  nextMilestoneId: "v0.4.2",
-  nextVersion: "V0.4.2",
-  nextName: "Analytical Surface Core",
+  currentMilestoneId: "v0.4.2",
+  currentVersion: "V0.4.2",
+  currentName: "Analytical Surface Core",
+  nextMilestoneId: "v0.4.3",
+  nextVersion: "V0.4.3",
+  nextName: "Load Transfer Engine",
 } as const;
 
 export const ROADMAP_STATUS_LABELS: Readonly<Record<RoadmapStatus, LocalizedText>> = {
@@ -520,7 +520,7 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
     version: "V0.4.2",
     name: "Analytical Surface Core",
     phase: "validation-readiness",
-    status: "planned",
+    status: "pending-review",
     description: t(
       "Entidades analíticas nativas de superfície para lajes, placas e paredes: contornos poligonais, espessuras, planos de referência, aberturas analíticas, conexões 0D/1D/2D e adaptadores IFC de lajes.",
       "Native analytical surface entities for slabs, plates, and walls: polygonal boundaries, thicknesses, reference planes, analytical openings, 0D/1D/2D connections, and IFC slab adapters.",
@@ -533,9 +533,9 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
         "Schéma natif de surfaces, repères locaux, ouvertures analytiques, modélisation manuelle de dalles, adaptateurs IFC et validation 2D.",
       ),
       t(
-        "Representação físico–analítica sincronizada de superfícies, persistência nativa com migração de esquema e benchmarks.",
-        "Synchronized physical–analytical surface representation, native persistence with schema migration, and benchmarks.",
-        "Représentation physique–analytique synchronisée des surfaces, persistance native avec migration de schéma et benchmarks.",
+        "Representação físico–analítica sincronizada, persistência v1 estendida e benchmarks de propriedades e escalas sintéticas.",
+        "Synchronized physical–analytical representation, extended v1 persistence, and property and synthetic scale benchmarks.",
+        "Représentation physique–analytique synchronisée, persistance v1 étendue et bancs d’essai de propriétés et de charge synthétique.",
       ),
     ],
     dependencies: ["v0.4.1"],
@@ -546,7 +546,9 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
         "Aucun calcul d’efforts de dalle ni génération automatique de maillage MEF à cette étape.",
       ),
     ],
-    docs: [docRef("docs/v040/V04_SUBROADMAP.md", "Sub-roadmap V0.4", "V0.4 Sub-roadmap", "Sous-feuille de route V0.4")],
+    docs: [docRef("docs/v042/V042_TECHNICAL_REPORT.md", "Relatório técnico", "Technical report", "Rapport technique"),
+      docRef("docs/v042/SURFACE_MODELING_USER_GUIDE.md", "Guia de modelagem", "Modeling guide", "Guide de modélisation"),
+      docRef("docs/v042/V042_FINAL_HANDOFF_TO_V043.md", "Handoff para V0.4.3", "Handoff to V0.4.3", "Transfert vers V0.4.3")],
   },
   {
     id: "v0.4.3",

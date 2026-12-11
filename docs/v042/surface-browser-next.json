@@ -1,0 +1,30 @@
+{
+  "staticExport": false,
+  "errors": [],
+  "runs": [
+    {
+      "desktop": "PT-BR light",
+      "authoring": true,
+      "opening": true,
+      "undoRedo": true,
+      "visibilityModes": 4,
+      "roundTrip": true,
+      "axeViolations": 0
+    },
+    {
+      "locale": "fr-FR",
+      "width": 1024,
+      "height": 768,
+      "horizontalOverflow": 0,
+      "emulatedTouch": true
+    },
+    {
+      "locale": "en-US",
+      "width": 390,
+      "height": 844,
+      "horizontalOverflow": 0,
+      "emulatedTouch": true
+    }
+  ],
+  "browser": "159.0.8154.59"
+}

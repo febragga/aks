@@ -1,4 +1,10 @@
-# Contrato estrutural AKS V0.3.4
+# Contrato estrutural AKS V0.4.2
+
+## Superfícies estruturais planares
+
+O schema v1 continua em SI e Z-up. `StructuralModel.surfaces` aceita superfícies legadas e a variante `type: "planar"` com triedro, contorno local, seção, referência, aberturas, conexões e condições de contorno. A seção opcional vem de `surfaceSections` e referencia um material do mesmo modelo. A abertura passante confirmada subtrai domínio. Conexões explicitam alvo, domínio, continuidade e excentricidade global. IDs e proveniência são persistidos, enquanto o grafo e a geometria de apresentação são derivados.
+
+O leitor preserva arquivos anteriores, incluindo registros de superfície legados e vínculos rígidos. Arquivos com novos shapes podem ser rejeitados pelos leitores antigos de versão 1. Consulte os [contratos de persistência e evolução](docs/v042/STRUCTURAL_SCHEMA_MIGRATION_SPEC.md) e de [geometria](docs/v042/SURFACE_GEOMETRY_SPEC.md).
 
 O contrato ativo de projeto estrutural é `aks/src/lib/aks/structural/model.ts`. O projeto nativo mantém `schemaVersion: 1` (retrocompatível com a V0.2.0), SI e coordenadas globais Z-up. A importação IFC, os comandos interativos do Modeler e os geradores paramétricos produzem a mesma estrutura computacional. Na V0.3.0, o contrato recebe campos opcionais validados por `serialization.ts`: `model.groups` (grupos estruturais), `model.modifications` (rastreio de edições sobre entidades derivadas de IFC) e `project.modeling` (CPlane ativo, grid estrutural e incremento polar).
 

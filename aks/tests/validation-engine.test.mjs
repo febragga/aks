@@ -485,7 +485,10 @@ test("18.8 IFC Corpus: synthetic IFC samples validate without false errors on ma
       );
       const report = validateStructuralProject(project);
       assert.equal(report.readiness.solverReady, false);
-      assert.equal(report.counts.inconclusiveRules, 0);
+      assert.equal(report.ruleResults.filter((rule) => rule.status === "inconclusive" && !rule.ruleId.startsWith("SRF-")).length, 0);
+      for (const surface of project.models.flatMap(({ surfaces }) => surfaces).filter(({ confirmation }) => confirmation === "proposed")) {
+        assert.ok(report.issues.some((issue) => issue.ruleId === "SRF-IFC-001" && issue.entityIds.includes(surface.id)));
+      }
       // All entities retain referential integrity
       assert.equal(report.issues.filter((i) => i.category === "integrity" && i.severity === "error").length, 0);
       // GlobalIds preserved in source references for analytical sample

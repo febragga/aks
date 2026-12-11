@@ -1,4 +1,5 @@
 import { mkdir, writeFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -14,7 +15,7 @@ import { newStructuralProject, userProvenance } from "../src/lib/aks/structural/
 import { rectangularSection } from "../src/lib/aks/structural/geometry.ts";
 
 const appDir = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
-const outFile = path.resolve(appDir, "../docs/v041/evidence/connectivity-benchmark.json");
+const outFile = path.resolve(appDir, process.argv[2] ?? "test-results/connectivity-benchmark.json");
 
 const fixed6 = {
   tx: { type: "fixed" }, ty: { type: "fixed" }, tz: { type: "fixed" },
@@ -200,7 +201,7 @@ const successiveEdits = (() => {
 })();
 
 const payload = {
-  version: "0.4.1",
+  version: JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version,
   node: process.version,
   platform: `${process.platform}-${process.arch}`,
   timestamp: new Date().toISOString(),

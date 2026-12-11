@@ -1,6 +1,6 @@
 {
     "name": "aks",
-    "version": "0.4.1",
+    "version": "0.4.2",
     "private": true,
     "description": "AKS — Architecture, Knowledge & Structures · Structural modeling and OpenBIM inspection.",
     "scripts": {
@@ -29,6 +29,8 @@
         "benchmark:validation": "node --experimental-strip-types scripts/benchmark-validation.mjs",
         "test:connectivity:browser": "node scripts/verify-connectivity.mjs",
         "benchmark:connectivity": "node --experimental-strip-types scripts/benchmark-connectivity.mjs",
+        "benchmark:surfaces": "node --expose-gc --experimental-strip-types scripts/benchmark-surfaces.mjs",
+        "test:surfaces:browser": "node scripts/verify-surfaces.mjs",
         "benchmark:dual-view": "node --experimental-strip-types scripts/benchmark-dual-view.mjs",
         "benchmark:dual-view:browser": "node scripts/benchmark-dual-view-browser.mjs",
         "benchmark:dual-view:cold": "node scripts/benchmark-dual-view-cold-browser.mjs",

@@ -9,8 +9,8 @@ This sub-roadmap breaks down milestone **V0.4 — Structural Validation & Analys
 ```text
 V0.3.5 (Dual View System)
    └──► V0.4.0 — Structural Validation Engine       [IMPLEMENTED · solverReady: false]
-           └──► V0.4.1 — Connectivity & Stability Engine   [PLANNED]
-                   └──► V0.4.2 — Analytical Surface Core   [PLANNED]
+           └──► V0.4.1 — Connectivity & Stability Engine   [IMPLEMENTED]
+                   └──► V0.4.2 — Analytical Surface Core   [PENDING REVIEW]
                            └──► V0.4.3 — Load Transfer Engine     [PLANNED]
                                    └──► V0.4.4 — Discretization & Mesh Engine  [PLANNED]
                                            └──► V0.4.5 — Solver Interface & Readiness  [PLANNED]
@@ -24,18 +24,18 @@ V0.3.5 (Dual View System)
 - **Scope:** Baseline audit, pure-TS Validation Core, 49 modular rules (`REF-*`, `GEO-*`, `SEC-*`, `MAT-*`, `BND-*`, `LOD-*`, `IFC-*`), centralized SI tolerance policy, deterministic order-invariant IDs/fingerprints, 2D-ready rule/entity contracts, Validation UI (PT-BR/EN/FR) synced with Explorer/Inspector/Dual View, safe transactional fixes via Command Bus, formal readiness gate (`modelValid` vs `solverReady: false`), scale benchmarks (`100`–`50k` entities), and regression suite.
 - **Acceptance Criteria:** All 193+ unit tests passing, 5/5 + 5/5 IFC reference checks passing, production + static builds passing, Playwright + Axe `0` violations, `solverReady === false`.
 
-## V0.4.1 — Connectivity & Stability Engine *(Planned)*
+## V0.4.1 — Connectivity & Stability Engine *(Implemented)*
 
 - **Dependencies:** `V0.4.0`
 - **Deliverables:** Structural connectivity graph, connected components, controlled transactional node merging, member splitting, intersection detection & resolution workflows, support connectivity checks, release compatibility, rigid links, end offsets, preliminary mechanism screening, load path inspector, connectivity viewport overlay, and benchmarks.
 - **Acceptance Criteria:** Connectivity graph built in $O((V + E)\log V)$, deterministic mechanism screening without claiming numerical stiffness nonsingularity, transactional Undo/Redo on merge/split operations, zero regression on V0.4.0 validation rules.
 
-## V0.4.2 — Analytical Surface Core *(Planned)*
+## V0.4.2 — Analytical Surface Core *(Pending review)*
 
 - **Dependencies:** `V0.4.1`
 - **Deliverables:** Native `StructuralSurface` and `StructuralOpening` entities in `StructuralProject`, polygonal outer boundaries and interior holes, surface sections and thickness definitions, constitutive material assignments (isotropic first, orthotropic-ready), surface local coordinate systems, reference planes and offsets, point/line/surface connections (to nodes, beams, columns, walls), manual slab modeling tools, IFC slab (`IfcSlab`, `IfcStructuralSurfaceMember`) adapters, 2D surface validation rules registered in `ValidationEngine`, physical–analytical dual-view surface rendering, native persistence with schema migration, and benchmarks.
-- **Slab Preparation:** Supports one-way, two-way, continuous, cantilever, beam-supported, flat, ribbed-ready, mat/foundation, shear-wall, and shell-ready topologies via general polygonal contours + local coordinate frames + edge/internal connections.
-- **Acceptance Criteria:** Round-trip `*.aks.json` migration preserving V0.2–V0.4.1 models, IFC slab extraction without false geometry fabrication, full 2D validation coverage in `ValidationEngine`.
+- Planar local contours and explicit point and line connections model the geometry and declared continuity of slabs, walls and plates. One-way and two-way load-transfer assumptions are deferred to V0.4.3.
+- The implemented subset, verification and unresolved acceptance criteria are in the [V0.4.2 technical report](../v042/V042_TECHNICAL_REPORT.md).
 
 ## V0.4.3 — Load Transfer Engine *(Planned)*
 
