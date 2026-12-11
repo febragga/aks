@@ -18,6 +18,7 @@ export function structuralQuery(model: StructuralModel, toleranceM = geometryTol
   const materials = byId(model.materials);
   const entities = new Map<string, Entity>();
   for (const kind of entityCollections) for (const entity of model[kind]) entities.set(entity.id, entity);
+  for (const link of model.rigidLinks ?? []) entities.set(link.id, link);
   const adjacency = new Map(model.nodes.map((node) => [node.id, [] as StructuralMember[]]));
   const sectionMembers = new Map<string, StructuralMember[]>();
   const materialMembers = new Map<string, StructuralMember[]>();

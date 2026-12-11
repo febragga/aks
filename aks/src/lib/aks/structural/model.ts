@@ -65,7 +65,9 @@ export interface StructuralMember extends Entity {
   readonly sectionReflected?: boolean;
   readonly materialId?: string;
   readonly endOffsetsM?: Readonly<{ start?: Vector; end?: Vector }>;
+  readonly endOffsetsFrame?: "global" | "local";
   readonly unresolvedEndOffsets?: true;
+  readonly parentMemberId?: string;
   readonly ifcMaterialAssociations?: readonly SourceReference[];
 }
 
@@ -236,6 +238,19 @@ export interface StructuralConnection extends Entity {
   readonly frame?: Frame;
   readonly eccentricityM?: Vector;
 }
+export type RigidLinkKind = "rigid-full" | "rigid-translational" | "diaphragm-xy" | "custom";
+export interface StructuralRigidLink extends Entity {
+  readonly masterNodeId: string;
+  readonly slaveNodeId: string;
+  readonly eccentricityM?: Vector;
+  readonly kind: RigidLinkKind;
+  readonly dofs: readonly DegreeOfFreedom[];
+  readonly frame: "global" | "local" | Frame;
+  readonly physicalReferences?: readonly SourceReference[];
+  readonly notes?: string;
+  readonly metadata?: Readonly<Record<string, string | number | boolean>>;
+}
+
 export interface StructuralSupport extends Entity {
   readonly target: { readonly kind: "node" | "member" | "surface"; readonly id: string };
   readonly conditions: DofConditions;
@@ -392,9 +407,12 @@ export interface StructuralModel extends Entity {
   readonly physicalAssociations: readonly PhysicalAssociation[];
   readonly retained: readonly RetainedRecord[];
   readonly importDiagnostics: readonly StructuralDiagnostic[];
+  readonly rigidLinks?: readonly StructuralRigidLink[];
   readonly groups?: readonly StructuralGroup[];
   readonly modifications?: readonly EntityModification[];
 }
+
+export const CURRENT_SCHEMA_VERSION = 1 as const;
 
 export interface StructuralProject {
   readonly id: string;

@@ -17,10 +17,13 @@ import {
 import { materializeGeneratedStructure, validateGeneratorSpec, type GeneratorSpec } from "./generators.ts";
 import {
   userProvenance,
+  type DegreeOfFreedom,
   type Entity,
   type EntityModification,
+  type Frame,
   type MemberType,
   type Provenance,
+  type RigidLinkKind,
   type SectionDefinition,
   type StructuralDiagnostic,
   type StructuralGroup,
@@ -29,6 +32,7 @@ import {
   type StructuralModel,
   type StructuralNode,
   type StructuralProject,
+  type StructuralRigidLink,
   type StructuralSection,
   type Vector,
 } from "./model.ts";
@@ -85,8 +89,10 @@ export type ArraySpec =
 export type SplitMode =
   | { readonly kind: "midpoint" }
   | { readonly kind: "parameter"; readonly t: number }
+  | { readonly kind: "parameters"; readonly ts: readonly number[] }
   | { readonly kind: "distance"; readonly distanceM: number }
   | { readonly kind: "point"; readonly point: Vector }
+  | { readonly kind: "existing-node"; readonly nodeId: string }
   | { readonly kind: "equal-segments"; readonly segments: number };
 
 export type MergeTargetPolicy =
@@ -176,12 +182,56 @@ export type StructuralCommand =
       readonly type: "split-member";
       readonly memberId: string;
       readonly mode: SplitMode;
+      readonly convertCoincidentPointLoadsToNodal?: boolean;
     }
   | {
       readonly type: "merge-nodes";
       readonly nodeIds: readonly string[];
       readonly policy: MergeTargetPolicy;
       readonly removeDuplicateMembers?: boolean;
+      readonly deduplicateIdenticalSupports?: boolean;
+      readonly retargetCompatibleNodalLoads?: boolean;
+      readonly aggregateCompatibleNodalLoads?: boolean;
+    }
+  | {
+      readonly type: "create-rigid-link";
+      readonly id: string;
+      readonly label: string;
+      readonly masterNodeId: string;
+      readonly slaveNodeId: string;
+      readonly kind: RigidLinkKind;
+      readonly dofs: readonly DegreeOfFreedom[];
+      readonly frame?: "global" | "local" | Frame;
+      readonly eccentricityM?: Vector;
+      readonly notes?: string;
+    }
+  | {
+      readonly type: "update-rigid-link";
+      readonly id: string;
+      readonly label?: string;
+      readonly masterNodeId?: string;
+      readonly slaveNodeId?: string;
+      readonly kind?: RigidLinkKind;
+      readonly dofs?: readonly DegreeOfFreedom[];
+      readonly frame?: "global" | "local" | Frame;
+      readonly eccentricityM?: Vector;
+      readonly notes?: string;
+    }
+  | {
+      readonly type: "delete-rigid-link";
+      readonly id: string;
+    }
+  | {
+      readonly type: "set-member-end-offsets";
+      readonly memberId: string;
+      readonly endOffsetsM?: Readonly<{ start?: Vector; end?: Vector }>;
+      readonly endOffsetsFrame?: "global" | "local";
+    }
+  | {
+      readonly type: "connect-intersection";
+      readonly memberIds: readonly string[];
+      readonly point: Vector;
+      readonly existingNodeId?: string;
     }
   | {
       readonly type: "rename-entity";
@@ -311,6 +361,7 @@ function collectUsedIds(project: StructuralProject): Set<string> {
     for (const l of m.loads) ids.add(l.id);
     for (const comb of m.combinations) ids.add(comb.id);
     for (const r of m.retained) ids.add(r.id);
+    for (const rl of m.rigidLinks ?? []) ids.add(rl.id);
     for (const g of m.groups ?? []) ids.add(g.id);
   }
   return ids;
@@ -876,6 +927,7 @@ export function executeStructuralCommand(
           || (action.type === "self-weight" && action.scope?.mode === "members" && action.scope.memberIds.includes(id))) ||
         model.releases.some(({ memberId }) => memberId === id) ||
         model.connections.some(({ nodeId, memberId }) => nodeId === id || memberId === id) ||
+        (model.rigidLinks ?? []).some(({ masterNodeId, slaveNodeId }) => masterNodeId === id || slaveNodeId === id) ||
         model.physicalAssociations.some(({ analyticalId }) => analyticalId === id)
       ) {
         return { ok: false, error: "has-dependencies", diagnostics: [] };
@@ -1389,9 +1441,9 @@ export function executeStructuralCommand(
       }
 
       const nonTransferable = memberHasNonTransferableData(model, member.id)
-        .filter((reason) => reason !== "member-loads" && reason !== "member-releases");
-      if (model.physicalAssociations.some(({ analyticalId }) => analyticalId === member.id)
-        || model.importDiagnostics.some(({ entityId }) => entityId === member.id)) nonTransferable.push("ifc-evidence");
+        .filter((reason) => reason !== "member-loads" && reason !== "member-releases" && reason !== "end-offsets");
+      if (member.unresolvedEndOffsets) nonTransferable.push("unresolved-end-offsets");
+      if (model.importDiagnostics.some(({ entityId }) => entityId === member.id)) nonTransferable.push("ifc-evidence");
       if (nonTransferable.length > 0) {
         return {
           ok: false,
@@ -1410,6 +1462,7 @@ export function executeStructuralCommand(
       }
 
       const paramsT: number[] = [];
+      let reusedInteriorNode: StructuralNode | undefined;
       const mode = command.mode;
       if (mode.kind === "midpoint") {
         paramsT.push(0.5);
@@ -1418,6 +1471,16 @@ export function executeStructuralCommand(
           return { ok: false, error: "invalid-parameters", diagnostics: [] };
         }
         paramsT.push(mode.t);
+      } else if (mode.kind === "parameters") {
+        if (!mode.ts.length || mode.ts.some((t) => !Number.isFinite(t) || t <= 0 || t >= 1)) {
+          return { ok: false, error: "invalid-parameters", diagnostics: [] };
+        }
+        const sorted = [...mode.ts].sort((a, b) => a - b);
+        for (const t of sorted) {
+          if (paramsT.length === 0 || (t - paramsT[paramsT.length - 1]) * totalLen > tol) {
+            paramsT.push(t);
+          }
+        }
       } else if (mode.kind === "distance") {
         if (!Number.isFinite(mode.distanceM) || mode.distanceM <= tol || mode.distanceM >= totalLen - tol) {
           return { ok: false, error: "invalid-parameters", diagnostics: [] };
@@ -1428,6 +1491,15 @@ export function executeStructuralCommand(
         const proj = projectPointOnSegment(mode.point, start.position, end.position);
         if (proj.t <= 0 || proj.t >= 1) return { ok: false, error: "invalid-parameters", diagnostics: [] };
         paramsT.push(proj.t);
+      } else if (mode.kind === "existing-node") {
+        const existing = query.getNode(mode.nodeId);
+        if (!existing || existing.id === start.id || existing.id === end.id) {
+          return { ok: false, error: existing ? "invalid-parameters" : "missing-entity", diagnostics: [] };
+        }
+        const proj = projectPointOnSegment(existing.position, start.position, end.position);
+        if (proj.t <= 0 || proj.t >= 1) return { ok: false, error: "invalid-parameters", diagnostics: [] };
+        paramsT.push(proj.t);
+        reusedInteriorNode = existing;
       } else if (mode.kind === "equal-segments") {
         if (!Number.isInteger(mode.segments) || mode.segments < 2 || mode.segments > 200) {
           return { ok: false, error: "invalid-parameters", diagnostics: [] };
@@ -1443,16 +1515,26 @@ export function executeStructuralCommand(
         }
       }
 
-      const addedNodes: StructuralNode[] = paramsT.map((t, idx) => ({
-        id: makeUniqueId(usedIds),
-        label: nextSequentialLabel("N", usedNodeLabels, model.nodes.length + idx + 1),
-        position: cleanZero(lerp(start.position, end.position, t)),
-        provenance: userProvenance,
-      }));
+      const addedNodes: StructuralNode[] = reusedInteriorNode
+        ? []
+        : paramsT.map((t, idx) => ({
+            id: makeUniqueId(usedIds),
+            label: nextSequentialLabel("N", usedNodeLabels, model.nodes.length + idx + 1),
+            position: cleanZero(lerp(start.position, end.position, t)),
+            provenance: userProvenance,
+          }));
+      const interiorNodes: readonly StructuralNode[] = reusedInteriorNode ? [reusedInteriorNode] : addedNodes;
 
-      const chainNodeIds = [start.id, ...addedNodes.map((n) => n.id), end.id];
+      const chainNodeIds = [start.id, ...interiorNodes.map((n) => n.id), end.id];
       const addedMembers: StructuralMember[] = [];
       for (let i = 0; i < chainNodeIds.length - 1; i++) {
+        const isFirst = i === 0;
+        const isLast = i === chainNodeIds.length - 2;
+        const childStartOffset = isFirst ? member.endOffsetsM?.start : undefined;
+        const childEndOffset = isLast ? member.endOffsetsM?.end : undefined;
+        const childOffsets = childStartOffset || childEndOffset
+          ? { ...(childStartOffset ? { start: childStartOffset } : {}), ...(childEndOffset ? { end: childEndOffset } : {}) }
+          : undefined;
         addedMembers.push({
           id: makeUniqueId(usedIds),
           label: `${member.label}.${i + 1}`,
@@ -1466,11 +1548,20 @@ export function executeStructuralCommand(
           sectionRotationRad: member.sectionRotationRad,
           sectionReflected: member.sectionReflected,
           materialId: member.materialId,
+          ...(childOffsets ? { endOffsetsM: childOffsets, ...(member.endOffsetsFrame ? { endOffsetsFrame: member.endOffsetsFrame } : {}) } : {}),
+          parentMemberId: member.parentMemberId ?? member.id,
           provenance: isIfcProvenance(member.provenance)
             ? { origin: "user", method: "split-from-ifc-derived", references: member.provenance.references }
             : userProvenance,
         });
       }
+
+      // Evolve physical–analytical associations 1:1 -> 1:N without destroying physical link
+      const nextPhysicalAssociations = model.physicalAssociations.flatMap((assoc) =>
+        assoc.analyticalId === member.id
+          ? addedMembers.map((child) => ({ ...assoc, analyticalId: child.id }))
+          : [assoc],
+      );
 
       // Update groups: replace split member with new sub-members
       const nextGroups = model.groups?.map((g) => {
@@ -1485,9 +1576,22 @@ export function executeStructuralCommand(
         ...model,
         nodes: [...model.nodes, ...addedNodes],
         members: [...model.members.filter((m) => m.id !== member.id), ...addedMembers],
+        physicalAssociations: nextPhysicalAssociations,
       };
-      const actions = splitMemberActions(model, member.id, addedMembers, checkpoints, totalLen,
-        [start.position, ...addedNodes.map(({ position }) => position), end.position], () => makeUniqueId(usedIds));
+      const actions = splitMemberActions(
+        model,
+        member.id,
+        addedMembers,
+        checkpoints,
+        totalLen,
+        [start.position, ...interiorNodes.map(({ position }) => position), end.position],
+        () => makeUniqueId(usedIds),
+        {
+          convertCoincidentPointLoadsToNodal: command.convertCoincidentPointLoadsToNodal,
+          interiorNodeIds: interiorNodes.map((n) => n.id),
+          toleranceM: Math.max(tol, 1e-6),
+        },
+      );
       if (!actions) {
         diagnostics.push({ code: "non-transferable-property", category: "authoring", severity: "error",
           entityId: member.id, evidence: ["member-loads"], provenance: member.provenance });
@@ -1512,27 +1616,36 @@ export function executeStructuralCommand(
         nodesToMerge.push(node);
       }
 
-      // Check conflicting supports / loads / physical associations across nodes being merged
+      // Check conflicting supports / loads / rigid links across nodes being merged
       const supportsOnMerged = model.supports.filter((s) => s.target.kind === "node" && uniqueIds.includes(s.target.id));
       const distinctSupportNodes = new Set(supportsOnMerged.map((s) => s.target.id));
+      let identicalSupportsToDedupe = false;
       if (distinctSupportNodes.size > 1) {
-        return {
-          ok: false,
-          error: "conflicting-boundary-condition",
-          diagnostics: [
-            {
-              code: "conflicting-boundary-condition",
-              category: "authoring",
-              severity: "error",
-              evidence: [...distinctSupportNodes],
-              provenance: userProvenance,
-            },
-          ],
-        };
+        const firstSig = JSON.stringify({ c: supportsOnMerged[0].conditions, f: supportsOnMerged[0].frame ?? null });
+        const allIdentical = supportsOnMerged.every(
+          (s) => JSON.stringify({ c: s.conditions, f: s.frame ?? null }) === firstSig,
+        );
+        if (command.deduplicateIdenticalSupports && allIdentical) {
+          identicalSupportsToDedupe = true;
+        } else {
+          return {
+            ok: false,
+            error: "conflicting-boundary-condition",
+            diagnostics: [
+              {
+                code: "conflicting-boundary-condition",
+                category: "authoring",
+                severity: "error",
+                evidence: [...distinctSupportNodes],
+                provenance: userProvenance,
+              },
+            ],
+          };
+        }
       }
       const loadsOnMerged = model.loads.filter((l) => l.target.kind === "node" && uniqueIds.includes(l.target.id));
       const distinctLoadNodes = new Set(loadsOnMerged.map((l) => l.target.id));
-      if (distinctLoadNodes.size > 1) {
+      if (distinctLoadNodes.size > 1 && !command.retargetCompatibleNodalLoads && !command.aggregateCompatibleNodalLoads) {
         return {
           ok: false,
           error: "conflicting-boundary-condition",
@@ -1545,6 +1658,24 @@ export function executeStructuralCommand(
               provenance: userProvenance,
             },
           ],
+        };
+      }
+      // Check if any rigid link collapses into a self-loop
+      const collapsedLinks = (model.rigidLinks ?? []).filter(
+        (rl) => uniqueIds.includes(rl.masterNodeId) && uniqueIds.includes(rl.slaveNodeId),
+      );
+      if (collapsedLinks.length > 0) {
+        return {
+          ok: false,
+          error: "conflicting-boundary-condition",
+          diagnostics: collapsedLinks.map((rl) => ({
+            code: "conflicting-boundary-condition",
+            category: "authoring",
+            severity: "error",
+            entityId: rl.id,
+            evidence: [rl.masterNodeId, rl.slaveNodeId],
+            provenance: rl.provenance,
+          })),
         };
       }
 
@@ -1637,17 +1768,67 @@ export function executeStructuralCommand(
         return { ok: false, error: "short-member", diagnostics };
       }
 
-      // Re-target supports, loads, connections, physical associations from removed nodes to survivor
-      const nextSupports = model.supports.map((s) =>
-        s.target.kind === "node" && removedNodeIds.has(s.target.id)
-          ? { ...s, target: { ...s.target, id: survivor.id } }
-          : s
-      );
-      const nextLoads = model.loads.map((l) =>
+      // Re-target supports, loads, connections, rigid links, physical associations from removed nodes to survivor
+      let keptMergedSupport = false;
+      const nextSupports = model.supports.flatMap((s) => {
+        if (s.target.kind === "node" && uniqueIds.includes(s.target.id)) {
+          if (identicalSupportsToDedupe) {
+            if (keptMergedSupport) return [];
+            keptMergedSupport = true;
+          }
+          return removedNodeIds.has(s.target.id) ? [{ ...s, target: { ...s.target, id: survivor.id } }] : [s];
+        }
+        return [s];
+      });
+      const retargetedLoads = model.loads.map((l) =>
         l.target.kind === "node" && removedNodeIds.has(l.target.id)
           ? { ...l, target: { ...l.target, id: survivor.id } }
           : l
       );
+      let nextLoads = retargetedLoads;
+      if (command.aggregateCompatibleNodalLoads) {
+        const mergedLoads: typeof retargetedLoads[number][] = [];
+        const bucketIdx = new Map<string, number>();
+        for (const l of retargetedLoads) {
+          if (
+            l.target.kind === "node" &&
+            l.target.id === survivor.id &&
+            l.action.type === "point" &&
+            !l.provenance.origin.startsWith("ifc")
+          ) {
+            const key = `${l.caseId ?? ""}|${typeof l.frame === "string" ? l.frame : JSON.stringify(l.frame)}`;
+            const existingIndex = bucketIdx.get(key);
+            if (existingIndex !== undefined) {
+              const prev = mergedLoads[existingIndex];
+              if (prev.action.type === "point") {
+                const f1 = prev.action.forceN ?? [0, 0, 0];
+                const f2 = l.action.forceN ?? [0, 0, 0];
+                const m1 = prev.action.momentNm ?? [0, 0, 0];
+                const m2 = l.action.momentNm ?? [0, 0, 0];
+                const sumF = cleanZero(add(f1, f2));
+                const sumM = cleanZero(add(m1, m2));
+                mergedLoads[existingIndex] = {
+                  ...prev,
+                  action: {
+                    type: "point",
+                    ...(prev.action.forceN || l.action.forceN ? { forceN: sumF } : {}),
+                    ...(prev.action.momentNm || l.action.momentNm ? { momentNm: sumM } : {}),
+                  },
+                };
+                continue;
+              }
+            }
+            bucketIdx.set(key, mergedLoads.length);
+          }
+          mergedLoads.push(l);
+        }
+        nextLoads = mergedLoads;
+      }
+      const nextRigidLinks = model.rigidLinks?.map((rl) => ({
+        ...rl,
+        masterNodeId: removedNodeIds.has(rl.masterNodeId) ? survivor.id : rl.masterNodeId,
+        slaveNodeId: removedNodeIds.has(rl.slaveNodeId) ? survivor.id : rl.slaveNodeId,
+      }));
       const nextConnections = model.connections.map((c) =>
         removedNodeIds.has(c.nodeId) ? { ...c, nodeId: survivor.id } : c
       );
@@ -1667,6 +1848,7 @@ export function executeStructuralCommand(
         loads: nextLoads,
         connections: nextConnections,
         physicalAssociations: nextPhysical,
+        ...(nextRigidLinks ? { rigidLinks: nextRigidLinks } : {}),
       };
       if (nextGroups) (base as { groups?: readonly StructuralGroup[] }).groups = nextGroups;
       const after = withModifications(base);
@@ -1936,6 +2118,162 @@ export function executeStructuralCommand(
         },
         createdIds, createdIds, diagnostics
       );
+    }
+
+    case "create-rigid-link": {
+      const label = command.label.trim();
+      if (!command.id.trim() || !label || usedIds.has(command.id)) {
+        return { ok: false, error: "duplicate-id", diagnostics: [] };
+      }
+      const master = query.getNode(command.masterNodeId);
+      const slave = query.getNode(command.slaveNodeId);
+      if (!master || !slave) return { ok: false, error: "missing-entity", diagnostics: [] };
+      if (master.id === slave.id) return { ok: false, error: "invalid-parameters", diagnostics: [] };
+      if (command.dofs.length === 0) return { ok: false, error: "invalid-parameters", diagnostics: [] };
+      if (command.eccentricityM && !finiteVector(command.eccentricityM)) {
+        return { ok: false, error: "invalid-parameters", diagnostics: [] };
+      }
+      const link: StructuralRigidLink = {
+        id: command.id,
+        label,
+        masterNodeId: master.id,
+        slaveNodeId: slave.id,
+        kind: command.kind,
+        dofs: [...new Set(command.dofs)],
+        frame: command.frame ?? "global",
+        ...(command.eccentricityM ? { eccentricityM: cleanZero(command.eccentricityM) } : {}),
+        ...(command.notes ? { notes: command.notes } : {}),
+        provenance: userProvenance,
+      };
+      const after: StructuralModel = {
+        ...model,
+        rigidLinks: [...(model.rigidLinks ?? []), link],
+      };
+      return finalizeModel(
+        project, model, after, command.type, "cmd.createRigidLink", { label },
+        [link.id], [link.id, master.id, slave.id], diagnostics,
+      );
+    }
+
+    case "update-rigid-link": {
+      const existing = (model.rigidLinks ?? []).find((rl) => rl.id === command.id);
+      if (!existing) return { ok: false, error: "missing-entity", diagnostics: [] };
+      const masterId = command.masterNodeId ?? existing.masterNodeId;
+      const slaveId = command.slaveNodeId ?? existing.slaveNodeId;
+      if (!query.getNode(masterId) || !query.getNode(slaveId)) {
+        return { ok: false, error: "missing-entity", diagnostics: [] };
+      }
+      if (masterId === slaveId) return { ok: false, error: "invalid-parameters", diagnostics: [] };
+      const nextDofs = command.dofs ? [...new Set(command.dofs)] : existing.dofs;
+      if (nextDofs.length === 0) return { ok: false, error: "invalid-parameters", diagnostics: [] };
+      if (command.eccentricityM && !finiteVector(command.eccentricityM)) {
+        return { ok: false, error: "invalid-parameters", diagnostics: [] };
+      }
+      const updated: StructuralRigidLink = {
+        ...existing,
+        label: command.label?.trim() || existing.label,
+        masterNodeId: masterId,
+        slaveNodeId: slaveId,
+        kind: command.kind ?? existing.kind,
+        dofs: nextDofs,
+        frame: command.frame ?? existing.frame,
+        ...(command.eccentricityM !== undefined ? { eccentricityM: cleanZero(command.eccentricityM) } : {}),
+        ...(command.notes !== undefined ? { notes: command.notes } : {}),
+      };
+      const after: StructuralModel = {
+        ...model,
+        rigidLinks: (model.rigidLinks ?? []).map((rl) => (rl.id === existing.id ? updated : rl)),
+      };
+      return finalizeModel(
+        project, model, after, command.type, "cmd.updateRigidLink", { label: updated.label },
+        [], [updated.id, masterId, slaveId], diagnostics,
+      );
+    }
+
+    case "delete-rigid-link": {
+      const existing = (model.rigidLinks ?? []).find((rl) => rl.id === command.id);
+      if (!existing) return { ok: false, error: "missing-entity", diagnostics: [] };
+      const remaining = (model.rigidLinks ?? []).filter((rl) => rl.id !== command.id);
+      const after: StructuralModel = { ...model };
+      if (remaining.length > 0) (after as { rigidLinks?: readonly StructuralRigidLink[] }).rigidLinks = remaining;
+      else delete (after as { rigidLinks?: readonly StructuralRigidLink[] }).rigidLinks;
+      return finalizeModel(
+        project, model, after, command.type, "cmd.deleteRigidLink", { label: existing.label },
+        [], [existing.id, existing.masterNodeId, existing.slaveNodeId], diagnostics,
+      );
+    }
+
+    case "set-member-end-offsets": {
+      const member = query.getMember(command.memberId);
+      if (!member) return { ok: false, error: "missing-entity", diagnostics: [] };
+      const startOff = command.endOffsetsM?.start;
+      const endOff = command.endOffsetsM?.end;
+      if ((startOff && !finiteVector(startOff)) || (endOff && !finiteVector(endOff))) {
+        return { ok: false, error: "invalid-parameters", diagnostics: [] };
+      }
+      const hasStart = startOff && (Math.abs(startOff[0]) > 0 || Math.abs(startOff[1]) > 0 || Math.abs(startOff[2]) > 0);
+      const hasEnd = endOff && (Math.abs(endOff[0]) > 0 || Math.abs(endOff[1]) > 0 || Math.abs(endOff[2]) > 0);
+      recordIfcMemberModification(modifications, member, "set-member-end-offsets");
+      const nextMember: StructuralMember = { ...member };
+      if (hasStart || hasEnd) {
+        (nextMember as { endOffsetsM?: Readonly<{ start?: Vector; end?: Vector }> }).endOffsetsM = {
+          ...(hasStart ? { start: cleanZero(startOff!) } : {}),
+          ...(hasEnd ? { end: cleanZero(endOff!) } : {}),
+        };
+        (nextMember as { endOffsetsFrame?: "global" | "local" }).endOffsetsFrame = command.endOffsetsFrame ?? member.endOffsetsFrame ?? "global";
+        delete (nextMember as { unresolvedEndOffsets?: true }).unresolvedEndOffsets;
+      } else {
+        delete (nextMember as { endOffsetsM?: Readonly<{ start?: Vector; end?: Vector }> }).endOffsetsM;
+        delete (nextMember as { endOffsetsFrame?: "global" | "local" }).endOffsetsFrame;
+        delete (nextMember as { unresolvedEndOffsets?: true }).unresolvedEndOffsets;
+      }
+      const after = withModifications({
+        ...model,
+        members: model.members.map((m) => (m.id === member.id ? nextMember : m)),
+      });
+      return finalizeModel(
+        project, model, after, command.type, "cmd.setEndOffsets", { label: member.label },
+        [], [member.id], diagnostics,
+      );
+    }
+
+    case "connect-intersection": {
+      if (!finiteVector(command.point) || command.memberIds.length === 0) {
+        return { ok: false, error: "invalid-parameters", diagnostics: [] };
+      }
+      const uniqueMemberIds = [...new Set(command.memberIds)];
+      let junctionNodeId = command.existingNodeId;
+      const subCommands: StructuralCommand[] = [];
+      if (junctionNodeId) {
+        if (!query.getNode(junctionNodeId)) return { ok: false, error: "missing-entity", diagnostics: [] };
+      } else {
+        // Reuse an existing node already within project tolerance if present
+        const coincident = model.nodes.find((n) => distance(n.position, command.point) <= Math.max(tol, 1e-6));
+        if (coincident) {
+          junctionNodeId = coincident.id;
+        } else {
+          junctionNodeId = makeUniqueId(usedIds);
+          subCommands.push({
+            type: "create-node",
+            id: junctionNodeId,
+            label: nextSequentialLabel("N", usedNodeLabels, model.nodes.length + 1),
+            position: cleanZero(command.point),
+          });
+        }
+      }
+      for (const mId of uniqueMemberIds) {
+        const mem = query.getMember(mId);
+        if (!mem) return { ok: false, error: "missing-entity", diagnostics: [] };
+        // Skip splitting if node is already an endpoint of this member
+        if (mem.startNodeId === junctionNodeId || mem.endNodeId === junctionNodeId) continue;
+        subCommands.push({
+          type: "split-member",
+          memberId: mId,
+          mode: { kind: "existing-node", nodeId: junctionNodeId },
+        });
+      }
+      if (subCommands.length === 0) return { ok: false, error: "invalid-parameters", diagnostics: [] };
+      return runStructuralTransaction(project, modelId, subCommands, "cmd.connectIntersection");
     }
   }
 }

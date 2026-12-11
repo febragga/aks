@@ -182,7 +182,9 @@ const model = shape({
     referenceZ: optional(vector), rollRad: optional(numeric), sectionId: optional(id), materialId: optional(id),
     sectionRotationRad: optional(numeric), sectionReflected: optional(choices(true, false)),
     endOffsetsM: optional(shape({ start: optional(vector), end: optional(vector) })),
+    endOffsetsFrame: optional(choices("global", "local")),
     unresolvedEndOffsets: optional(choices(true)),
+    parentMemberId: optional(id),
     ifcMaterialAssociations: optional(list(reference)) })),
   surfaces: list(shape({ ...entity, type: choices("surface", "plate", "shell", "membrane"), contoursM: optional(list(list(vector))),
     placement: optional(frame), attributes: optional(attributes) })),
@@ -202,6 +204,18 @@ const model = shape({
   physicalAssociations: list(shape({ analyticalId: id, physical: reference, relation: reference, method: choices("ifc-explicit") })),
   retained: list(shape({ ...entity, attributes, representationIds: list(express) })),
   importDiagnostics: list(diagnostic),
+  rigidLinks: optional(list(shape({
+    ...entity,
+    masterNodeId: id,
+    slaveNodeId: id,
+    eccentricityM: optional(vector),
+    kind: choices("rigid-full", "rigid-translational", "diaphragm-xy", "custom"),
+    dofs: list(choices("tx", "ty", "tz", "rx", "ry", "rz")),
+    frame: either(choices("global", "local"), frame),
+    physicalReferences: optional(list(reference)),
+    notes: optional(string),
+    metadata: optional(record(either(string, numeric, choices(true, false)))),
+  }))),
   groups: optional(list(groupSchema)),
   modifications: optional(list(modificationSchema)),
 });
@@ -260,6 +274,12 @@ function referencesAreValid(project: StructuralProject) {
         || composition.records?.some(({ reference }) => !validSource(reference)))) return false;
     }
     if (model.importDiagnostics.some((item) => !validProvenance(item.provenance) || (item.entityId && !local.has(item.entityId)))) return false;
+    for (const link of model.rigidLinks ?? []) {
+      if (ids.has(link.id) || !validProvenance(link.provenance)) return false;
+      ids.add(link.id);
+      if (local.get(link.masterNodeId) !== "nodes" || local.get(link.slaveNodeId) !== "nodes") return false;
+      if (link.physicalReferences?.some((ref) => !validSource(ref))) return false;
+    }
     for (const group of model.groups ?? []) {
       if (ids.has(group.id) || !validProvenance(group.provenance)) return false;
       ids.add(group.id);
@@ -281,6 +301,14 @@ function parseDocument(value: unknown): StructuralProject {
   const project = value as unknown as StructuralProject;
   if (!referencesAreValid(project)) throw new Error("project-references" satisfies ProjectFileError);
   return project;
+}
+
+/**
+ * Deterministic normalization helper: validates and returns a canonical schemaVersion 1
+ * StructuralProject preserving all V0.2–V0.4.1 fields, IDs, IFC references, loads, and links.
+ */
+export function normalizeStructuralProject(project: StructuralProject): StructuralProject {
+  return parseDocument(project);
 }
 
 export function serializeStructuralProject(project: StructuralProject) {

@@ -12,6 +12,7 @@ import type {
   StructuralModel,
   StructuralNode,
   StructuralProject,
+  StructuralRigidLink,
   StructuralSection,
   StructuralSupport,
 } from "./model.ts";
@@ -62,7 +63,14 @@ export interface StructuralChangeSet {
   readonly combinationsRemoved?: readonly LoadCombination[];
   readonly combinationsUpdated?: readonly EntityUpdate<LoadCombination>[];
   readonly combinationsOrder?: CollectionOrder;
+  readonly connectionsAdded?: readonly StructuralConnection[];
+  readonly connectionsRemoved?: readonly StructuralConnection[];
   readonly connectionsUpdated?: readonly EntityUpdate<StructuralConnection>[];
+  readonly rigidLinksAdded?: readonly StructuralRigidLink[];
+  readonly rigidLinksRemoved?: readonly StructuralRigidLink[];
+  readonly rigidLinksUpdated?: readonly EntityUpdate<StructuralRigidLink>[];
+  readonly physicalAssociationsAdded?: readonly PhysicalAssociation[];
+  readonly physicalAssociationsRemoved?: readonly PhysicalAssociation[];
   readonly physicalAssociationsUpdated?: readonly EntityUpdate<PhysicalAssociation>[];
 }
 
@@ -91,8 +99,9 @@ export function isEmptyChangeSet(change: StructuralChangeSet): boolean {
     change.releasesAdded?.length || change.releasesRemoved?.length || change.releasesUpdated?.length || change.releasesOrder ||
     change.loadCasesAdded?.length || change.loadCasesRemoved?.length || change.loadCasesUpdated?.length || change.loadCasesOrder ||
     change.combinationsAdded?.length || change.combinationsRemoved?.length || change.combinationsUpdated?.length || change.combinationsOrder ||
-    change.connectionsUpdated?.length ||
-    change.physicalAssociationsUpdated?.length
+    change.connectionsAdded?.length || change.connectionsRemoved?.length || change.connectionsUpdated?.length ||
+    change.rigidLinksAdded?.length || change.rigidLinksRemoved?.length || change.rigidLinksUpdated?.length ||
+    change.physicalAssociationsAdded?.length || change.physicalAssociationsRemoved?.length || change.physicalAssociationsUpdated?.length
   );
 }
 
@@ -141,7 +150,14 @@ export function invertChangeSet(change: StructuralChangeSet): StructuralChangeSe
     combinationsRemoved: change.combinationsAdded,
     combinationsUpdated: invertUpdates(change.combinationsUpdated),
     combinationsOrder: change.combinationsOrder && { before: change.combinationsOrder.after, after: change.combinationsOrder.before },
+    connectionsAdded: change.connectionsRemoved,
+    connectionsRemoved: change.connectionsAdded,
     connectionsUpdated: invertUpdates(change.connectionsUpdated),
+    rigidLinksAdded: change.rigidLinksRemoved,
+    rigidLinksRemoved: change.rigidLinksAdded,
+    rigidLinksUpdated: invertUpdates(change.rigidLinksUpdated),
+    physicalAssociationsAdded: change.physicalAssociationsRemoved,
+    physicalAssociationsRemoved: change.physicalAssociationsAdded,
     physicalAssociationsUpdated: invertUpdates(change.physicalAssociationsUpdated),
   };
 }
@@ -204,15 +220,36 @@ function patchModifications(
   return next.length > 0 ? next : undefined;
 }
 
+function associationKey(a: PhysicalAssociation): string {
+  return `${a.analyticalId}|${a.physical.sourceId}|${a.physical.expressId}|${a.relation.expressId}`;
+}
+
 function patchAssociations(
   current: readonly PhysicalAssociation[],
+  added?: readonly PhysicalAssociation[],
+  removed?: readonly PhysicalAssociation[],
   updated?: readonly EntityUpdate<PhysicalAssociation>[]
 ): readonly PhysicalAssociation[] {
-  if (!updated?.length) return current;
-  const keyOf = (a: PhysicalAssociation) =>
-    `${a.analyticalId}|${a.physical.sourceId}|${a.physical.expressId}|${a.relation.expressId}`;
-  const updatedMap = new Map(updated.map((u) => [keyOf(u.before), u.after]));
-  return current.map((item) => updatedMap.get(keyOf(item)) ?? item);
+  if (!added?.length && !removed?.length && !updated?.length) return current;
+  const removedKeys = removed?.length ? new Set(removed.map(associationKey)) : null;
+  const updatedMap = updated?.length ? new Map(updated.map((u) => [associationKey(u.before), u.after])) : null;
+  const next: PhysicalAssociation[] = [];
+  for (const item of current) {
+    const k = associationKey(item);
+    if (removedKeys?.has(k)) continue;
+    next.push(updatedMap?.get(k) ?? item);
+  }
+  if (added?.length) {
+    const existing = new Set(next.map(associationKey));
+    for (const item of added) {
+      const k = associationKey(item);
+      if (!existing.has(k)) {
+        next.push(item);
+        existing.add(k);
+      }
+    }
+  }
+  return next;
 }
 
 export function applyModelChangeSet(model: StructuralModel, change: StructuralChangeSet): StructuralModel {
@@ -228,8 +265,17 @@ export function applyModelChangeSet(model: StructuralModel, change: StructuralCh
     change.modificationsRemoved,
     change.modificationsUpdated
   );
-  const nextConnections = patchCollection(model.connections, undefined, undefined, change.connectionsUpdated);
-  const nextPhysical = patchAssociations(model.physicalAssociations, change.physicalAssociationsUpdated);
+  const nextConnections = patchCollection(model.connections, change.connectionsAdded, change.connectionsRemoved, change.connectionsUpdated);
+  const nextRigidLinks =
+    change.rigidLinksAdded?.length || change.rigidLinksRemoved?.length || change.rigidLinksUpdated?.length
+      ? patchCollection(model.rigidLinks ?? [], change.rigidLinksAdded, change.rigidLinksRemoved, change.rigidLinksUpdated)
+      : model.rigidLinks;
+  const nextPhysical = patchAssociations(
+    model.physicalAssociations,
+    change.physicalAssociationsAdded,
+    change.physicalAssociationsRemoved,
+    change.physicalAssociationsUpdated,
+  );
   const materials = patchCollection(model.materials, change.materialsAdded, change.materialsRemoved, change.materialsUpdated);
   const materialsById = change.materialOrder && new Map(materials.map((material) => [material.id, material]));
 
@@ -247,6 +293,11 @@ export function applyModelChangeSet(model: StructuralModel, change: StructuralCh
     connections: nextConnections,
     physicalAssociations: nextPhysical,
   };
+  if (nextRigidLinks && nextRigidLinks.length > 0) {
+    (result as { rigidLinks?: readonly StructuralRigidLink[] }).rigidLinks = nextRigidLinks;
+  } else {
+    delete (result as { rigidLinks?: readonly StructuralRigidLink[] }).rigidLinks;
+  }
   if (nextGroups && nextGroups.length > 0) {
     (result as { groups?: readonly StructuralGroup[] }).groups = nextGroups;
   } else {
@@ -312,6 +363,7 @@ export function computeModelChangeSet(before: StructuralModel, after: Structural
   const loadCases = diffById(before.loadCases, after.loadCases);
   const combinations = diffById(before.combinations, after.combinations);
   const connections = diffById(before.connections, after.connections);
+  const rigidLinks = diffById(before.rigidLinks ?? [], after.rigidLinks ?? []);
 
   const prevMods = new Map((before.modifications ?? []).map((m) => [m.entityId, m]));
   const nextMods = new Map((after.modifications ?? []).map((m) => [m.entityId, m]));
@@ -327,13 +379,21 @@ export function computeModelChangeSet(before: StructuralModel, after: Structural
     if (!prevMods.has(id)) modsAdded.push(m);
   }
 
+  const physAdded: PhysicalAssociation[] = [];
+  const physRemoved: PhysicalAssociation[] = [];
   const physUpdated: EntityUpdate<PhysicalAssociation>[] = [];
   if (before.physicalAssociations !== after.physicalAssociations) {
-    const len = Math.min(before.physicalAssociations.length, after.physicalAssociations.length);
-    for (let i = 0; i < len; i++) {
-      if (before.physicalAssociations[i] !== after.physicalAssociations[i]) {
-        physUpdated.push({ before: before.physicalAssociations[i], after: after.physicalAssociations[i] });
+    if (before.physicalAssociations.length === after.physicalAssociations.length) {
+      for (let i = 0; i < before.physicalAssociations.length; i++) {
+        if (before.physicalAssociations[i] !== after.physicalAssociations[i]) {
+          physUpdated.push({ before: before.physicalAssociations[i], after: after.physicalAssociations[i] });
+        }
       }
+    } else {
+      const prevMap = new Map(before.physicalAssociations.map((a) => [associationKey(a), a]));
+      const nextMap = new Map(after.physicalAssociations.map((a) => [associationKey(a), a]));
+      for (const [k, a] of prevMap) if (!nextMap.has(k)) physRemoved.push(a);
+      for (const [k, a] of nextMap) if (!prevMap.has(k)) physAdded.push(a);
     }
   }
 
@@ -378,7 +438,14 @@ export function computeModelChangeSet(before: StructuralModel, after: Structural
     combinationsRemoved: combinations.removed,
     combinationsUpdated: combinations.updated,
     combinationsOrder: combinations.order,
+    connectionsAdded: connections.added,
+    connectionsRemoved: connections.removed,
     connectionsUpdated: connections.updated,
+    rigidLinksAdded: rigidLinks.added,
+    rigidLinksRemoved: rigidLinks.removed,
+    rigidLinksUpdated: rigidLinks.updated,
+    physicalAssociationsAdded: physAdded.length ? physAdded : undefined,
+    physicalAssociationsRemoved: physRemoved.length ? physRemoved : undefined,
     physicalAssociationsUpdated: physUpdated.length ? physUpdated : undefined,
   };
 }

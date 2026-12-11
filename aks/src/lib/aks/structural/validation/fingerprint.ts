@@ -64,6 +64,7 @@ export function computeModelFingerprint(project: StructuralProject, model: Struc
     sections: sortedById(model.sections),
     materials: sortedById(model.materials),
     connections: sortedById(model.connections),
+    rigidLinks: sortedById(model.rigidLinks),
     supports: sortedById(model.supports),
     releases: sortedById(model.releases),
     loadCases: sortedById(model.loadCases),
@@ -79,6 +80,76 @@ export function computeModelFingerprint(project: StructuralProject, model: Struc
       .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
   };
   return "fp:" + stableHash(JSON.stringify(canonicalPayload));
+}
+
+/**
+ * Granular domain fingerprints for incremental invalidation (V0.4.1):
+ * - Visual changes (material color, group visibility/color, labels) do NOT change topological/kinematic hashes.
+ * - Material/section edits change mechanicalFingerprint without rebuilding the connectivity graph.
+ */
+export function computeTopologicalFingerprint(model: StructuralModel): string {
+  const payload = {
+    nodes: [...model.nodes]
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((n) => [n.id, canonicalValue(n.position)]),
+    members: [...model.members]
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((m) => [
+        m.id,
+        m.startNodeId,
+        m.endNodeId,
+        m.type,
+        canonicalValue(m.endOffsetsM ?? null),
+        m.endOffsetsFrame ?? "global",
+      ]),
+    surfaces: [...model.surfaces].sort((a, b) => a.id.localeCompare(b.id)).map((s) => s.id),
+    connections: [...model.connections]
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((c) => [c.id, c.nodeId, c.memberId, c.end ?? null, c.status]),
+    rigidLinks: [...(model.rigidLinks ?? [])]
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((rl) => [rl.id, rl.masterNodeId, rl.slaveNodeId, rl.kind, [...rl.dofs].sort(), canonicalValue(rl.eccentricityM ?? null)]),
+  };
+  return "topo:" + stableHash(JSON.stringify(payload));
+}
+
+export function computeKinematicFingerprint(model: StructuralModel): string {
+  const payload = {
+    topo: computeTopologicalFingerprint(model),
+    supports: [...model.supports]
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((s) => [s.id, s.target.kind, s.target.id, canonicalValue(s.conditions), canonicalValue(s.frame ?? null)]),
+    releases: [...model.releases]
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((r) => [r.id, r.memberId, r.end, canonicalValue(r.conditions)]),
+    rigidLinks: [...(model.rigidLinks ?? [])]
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((rl) => [rl.id, rl.masterNodeId, rl.slaveNodeId, rl.kind, [...rl.dofs].sort(), canonicalValue(rl.frame), canonicalValue(rl.eccentricityM ?? null)]),
+    memberFrames: [...model.members]
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((m) => [m.id, canonicalValue(m.referenceZ ?? null), canonicalValue(m.rollRad ?? 0)]),
+  };
+  return "kin:" + stableHash(JSON.stringify(payload));
+}
+
+export function computeMechanicalFingerprint(model: StructuralModel): string {
+  const payload = {
+    kin: computeKinematicFingerprint(model),
+    sections: sortedById(model.sections),
+    materials: [...model.materials]
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((m) => ({
+        id: m.id,
+        constitutiveModel: m.constitutiveModel ?? null,
+        elastic: canonicalValue(m.elastic ?? null),
+        densityKgM3: canonicalValue(m.densityKgM3 ?? null),
+        thermalExpansionPerK: canonicalValue(m.thermalExpansionPerK ?? null),
+      })),
+    loads: sortedById(model.loads),
+    loadCases: sortedById(model.loadCases),
+    combinations: sortedById(model.combinations),
+  };
+  return "mech:" + stableHash(JSON.stringify(payload));
 }
 
 /**
