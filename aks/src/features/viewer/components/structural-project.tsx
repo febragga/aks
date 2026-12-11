@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { useI18n } from "../../../lib/akg/i18n/provider";
 import { isEntityModifiedFromIfc, type StructuralCommand } from "../../../lib/aks/structural/commands";
 import { toSI } from "../../../lib/aks/structural/geometry";
+import type { ConstructionPlane } from "../../../lib/aks/structural/cplane";
 import {
   type Entity,
   type SourceReference,
@@ -21,6 +22,7 @@ import { materialCopy } from "../material-copy";
 import { defaultMaterialUnits, MaterialProperties, MemberMechanicalSummary } from "./material-properties";
 import type { LoadingTab } from "./load-workspace";
 import { loadCopy } from "../load-copy";
+import { SurfaceInspector, SurfaceLibrary, SurfaceModeler, type RegisterSurfacePicker } from "./surface-workspace";
 
 const loadingTabs = new Set<Collection>(["loads", "supports", "releases", "loadCases", "combinations"]);
 
@@ -36,6 +38,9 @@ function useCopy() {
 export function ProjectExplorer({
   project,
   model,
+  cplane,
+  registerSurfacePicker,
+  pickingSurface,
   diagnostics,
   selected,
   selectedIds = [],
@@ -51,6 +56,9 @@ export function ProjectExplorer({
 }: {
   project: StructuralProject;
   model: StructuralModel;
+  cplane?: ConstructionPlane;
+  registerSurfacePicker?: RegisterSurfacePicker;
+  pickingSurface?: boolean;
   diagnostics: StructuralDiagnostic[];
   selected: string | null;
   selectedIds?: readonly string[];
@@ -105,6 +113,9 @@ export function ProjectExplorer({
         {model.label} · {model.nodes.length} {c.categories.nodes.toLowerCase()} · {model.members.length} {c.categories.members.toLowerCase()}
       </p>
       <CreateForms model={model} unit={project.displayLength} onCommand={onCommand} />
+      <SurfaceModeler model={model} cplane={cplane} selection={selectedIds} tolerance={project.toleranceM} unit={project.displayLength}
+        onCommand={onCommand} registerPicker={registerSurfacePicker} picking={pickingSurface} />
+      <SurfaceLibrary model={model} unit={project.displayLength} onCommand={onCommand} />
       {onSection && <button type="button" className="gg-btn gg-btn--secondary aks-section-explorer" onClick={() => onSection()}>
         {getSectionCopy(locale).copy.library}
       </button>}
@@ -119,6 +130,7 @@ export function ProjectExplorer({
               <option value="all">{opt.filterAll}</option>
               <option value="nodes">{opt.filterNodes}</option>
               <option value="members">{opt.filterMembers}</option>
+              <option value="surfaces">{c.categories.surfaces}</option>
             </select>
           </label>
         )}
@@ -379,6 +391,7 @@ export function ProjectInspector({
   selectedIds = [],
   diagnostics,
   unit,
+  tolerance,
   select,
   onSelectComponent,
   onSelectIncident,
@@ -399,6 +412,7 @@ export function ProjectInspector({
   selectedIds?: readonly string[];
   diagnostics: StructuralDiagnostic[];
   unit: StructuralProject["displayLength"];
+  tolerance: number;
   select: Selection;
   onSelectComponent?: () => void;
   onSelectIncident?: () => void;
@@ -420,6 +434,7 @@ export function ProjectInspector({
   const references = entity?.provenance.references ?? [];
   const id = entity?.id ?? "";
   const node = query.getNode(id), member = query.getMember(id);
+  const surface = model.surfaces.find((item) => item.id === id);
   const frame = query.getMemberFrame(id), length = query.getMemberLength(id);
   const section = query.getMemberSection(id) ?? query.getSection(id);
   const material = query.getMemberMaterial(id);
@@ -551,7 +566,9 @@ export function ProjectInspector({
             <p className="aks-project-meta">{categoryLabels[section.category][language]} · {sc.assigned} {query.getSectionMembers(section.id).length}</p>
             <SectionPropertyTable section={section} unit="mm" compact />
           </>}
-          {other && !section && !inspectedMaterial && (
+          {surface?.type === "planar" && <SurfaceInspector key={surface.id} model={model} surface={surface}
+            tolerance={tolerance} unit={unit} onCommand={onCommand} onFit={onFit} />}
+          {other && surface?.type !== "planar" && !section && !inspectedMaterial && (
             <dl className="aks-project-facts">
               {Object.entries(other)
                 .filter(([key, value]) => !["id", "label", "provenance"].includes(key) && value !== undefined)

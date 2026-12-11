@@ -54,6 +54,7 @@ import { createPhysicalSectionsLayer } from "./physical-sections-layer";
 import { LoadGraphicsCache } from "./load-graphics-cache";
 import { isMixedView, layerIndex, paneForSlot, useDualView, type LayerKey, type PaneRole } from "../state/dual-view";
 import { assignLayer, boundsInsidePlanes, maskForPane, structuralBoxHit, visualClipping } from "./dual-view-pass";
+import { buildSurfaceLayer } from "./surface-layer";
 import { createLabelOverlay } from "./label-layout";
 import { visibleStructuralLines } from "./physical-sections-layer";
 import { evaluateSection, hasSectionGeometry } from "../../../lib/aks/structural/sections/engine";
@@ -211,6 +212,7 @@ function SceneController({
   analytical,
   analyticalLayer,
   physicalLayer,
+  surfaceLayer,
   loadLayer,
   paneLoads,
   sceneOrigin,
@@ -234,6 +236,7 @@ function SceneController({
   analytical?: AnalyticalView;
   analyticalLayer?: ReturnType<typeof buildStructuralLayer>;
   physicalLayer?: ReturnType<typeof createPhysicalSectionsLayer>;
+  surfaceLayer?: ReturnType<typeof buildSurfaceLayer>;
   loadLayer?: ReturnType<typeof buildLoadLayer>;
   paneLoads: readonly [ReturnType<typeof buildLoadLayer>?, ReturnType<typeof buildLoadLayer>?];
   sceneOrigin?: Vector;
@@ -248,14 +251,14 @@ function SceneController({
   const sceneDisplayRef = useRef<SceneDisplay | null>(null);
   const motion = useCallback(() => ({ moving: false, pose: "rest" }), []);
   const labels = useRef<ReturnType<typeof createLabelOverlay> | null>(null);
-  const analyticalRef = useRef({ analytical, analyticalLayer, physicalLayer, loadLayer, paneLoads, labelSelection, appearance });
+  const analyticalRef = useRef({ analytical, analyticalLayer, physicalLayer, surfaceLayer, loadLayer, paneLoads, labelSelection, appearance });
   const cameraOptions = useMemo<NonNullable<Parameters<typeof useViewportCameras>[5]>>(() => ({
     analytical: (slot) => activeRole(slot, analyticalRef.current.analytical) === "analytical",
     clipping: (slot) => panePlanes(slot, analyticalRef.current.analytical?.data.origin ?? sceneOrigin),
     drawCaps: (slot) => paneForSlot(slot).clipping.mode === "shared" && activeRole(slot, analyticalRef.current.analytical) !== "analytical",
     begin: () => labels.current?.begin(),
     applyPane: (region, camera, capture) => {
-      const { analytical, analyticalLayer, physicalLayer, loadLayer, paneLoads, labelSelection, appearance } = analyticalRef.current;
+      const { analytical, analyticalLayer, physicalLayer, surfaceLayer, loadLayer, paneLoads, labelSelection, appearance } = analyticalRef.current;
       const visual = useDualView.getState();
       const mixed = isMixedView(visual.preset);
       const pane = paneForSlot(region.slot);
@@ -275,6 +278,7 @@ function SceneController({
       const xray = mixed || role === "analytical" ? pane.xray : true;
       analyticalLayer?.syncResolution(region.width, region.height);
       analyticalLayer?.style(xray && role === "overlay", pane.analyticalOpacity);
+      surfaceLayer?.style(Math.min(appearance.opacity, pane.prismOpacity), pane.analyticalOpacity, xray && role === "overlay");
       const slot = region.slot === 1 && visual.preset === "split" ? 1 : 0;
       const graphic = paneLoads[slot] ?? loadLayer;
       graphic?.style(xray || !mixed, pane.analyticalOpacity);
@@ -304,9 +308,9 @@ function SceneController({
   const visibilityRef = useRef({ hiddenIds, isolatedIds });
 
   useLayoutEffect(() => {
-    analyticalRef.current = { analytical, analyticalLayer, physicalLayer, loadLayer, paneLoads, labelSelection, appearance };
+    analyticalRef.current = { analytical, analyticalLayer, physicalLayer, surfaceLayer, loadLayer, paneLoads, labelSelection, appearance };
     invalidate();
-  }, [analytical, analyticalLayer, physicalLayer, loadLayer, paneLoads, labelSelection, appearance, invalidate]);
+  }, [analytical, analyticalLayer, physicalLayer, surfaceLayer, loadLayer, paneLoads, labelSelection, appearance, invalidate]);
 
   useEffect(() => {
     const parent = gl.domElement.parentElement;
@@ -337,11 +341,15 @@ function SceneController({
       const ids = command.targetIds && (analytical.expandFit?.(command.targetIds) ?? command.targetIds);
       if (role !== "physical" || linked) {
         if (ids) {
-          for (const id of ids) if (analytical.data.byId.has(id) || analytical.data.linesById.has(id)) relevant.union(analytical.data.fitBounds(id));
+          for (const id of ids) if (analytical.data.byId.has(id) || analytical.data.linesById.has(id) || analytical.data.surfacesById.has(id)) relevant.union(analytical.data.fitBounds(id));
         } else relevant.union(analytical.data.bounds);
       }
       if (role !== "analytical" || linked) {
         relevant.union(physicalLayer?.bounds(ids) ?? new Box3());
+        if (analytical) for (const id of ids ?? []) {
+          const surface = analytical.data.surfacesById.get(id);
+          if (surface) relevant.union(surface.bounds);
+        }
         relevant.union(fitBounds(scenePackage, new Box3(), visibilityRef.current.hiddenIds, visibilityRef.current.isolatedIds,
           ids ? { ...command, targetIds: [...ids] } : command));
       }
@@ -535,7 +543,7 @@ function SceneController({
     function pick(event: PointerEvent, confirm: boolean): string | null {
       const hitRegion = cameras.current?.pick(event.clientX, event.clientY, pointerNdc);
       if (!hitRegion) return null;
-      const { analytical: currentAnalytical, analyticalLayer, physicalLayer, loadLayer, paneLoads } = analyticalRef.current;
+      const { analytical: currentAnalytical, analyticalLayer, physicalLayer, surfaceLayer, loadLayer, paneLoads } = analyticalRef.current;
       const { slot } = hitRegion;
       const visual = useDualView.getState();
       const mixed = isMixedView(visual.preset);
@@ -590,9 +598,11 @@ function SceneController({
           if (role === "physical") return null;
           const graphic = paneLoads[slot === 1 && visual.preset === "split" ? 1 : 0] ?? loadLayer;
           return graphic?.pick(raycaster, 6 * height / hitRegion.height, visible)
-            ?? analyticalLayer?.pick(raycaster, hitRegion.width, hitRegion.height, height / hitRegion.height, visible) ?? null;
+            ?? analyticalLayer?.pick(raycaster, hitRegion.width, hitRegion.height, height / hitRegion.height, visible)
+            ?? surfaceLayer?.pick(raycaster, "analytical", visible) ?? null;
         };
-        const physicalHit = () => role === "analytical" || !pane.layers.prisms ? null : physicalLayer?.pick(raycaster, visible) ?? null;
+        const physicalHit = () => role === "analytical" || !pane.layers.prisms ? null
+          : physicalLayer?.pick(raycaster, visible) ?? surfaceLayer?.pick(raycaster, "physical", visible) ?? null;
         if (role !== "overlay" || pane.pickPriority === "analytical") {
           const hit = analyticalHit() ?? physicalHit();
           if (hit) return hit;
@@ -1054,7 +1064,8 @@ export default function Viewport({
   const sourceData = analytical?.data, options = analytical?.options;
   const isolation = analytical?.isolatedStructuralIds;
   const data = useMemo(() => sourceData && isolation ? { ...sourceData,
-    points: sourceData.points.filter(({ id }) => isolation.has(id)), lines: sourceData.lines.filter(({ id }) => isolation.has(id)) } : sourceData,
+    points: sourceData.points.filter(({ id }) => isolation.has(id)), lines: sourceData.lines.filter(({ id }) => isolation.has(id)),
+    surfaces: sourceData.surfaces.filter(({ surface }) => isolation.has(surface.id)) } : sourceData,
   [sourceData, isolation]);
   const analyticalSelectedIds = analytical?.selectedIds;
   const analyticalSelectedId = analytical?.selectedId;
@@ -1114,6 +1125,10 @@ export default function Viewport({
   );
   const labelSelection = useMemo(() => new Set(selectedIdsAnalytical), [selectedIdsAnalytical]);
   const hovered = analytical?.hoveredId, flagged = analytical?.diagnosticId;
+  const surfaceLayer = useMemo(() => data?.surfaces.length ? buildSurfaceLayer(data, dark, options?.axes ?? false) : undefined,
+    [data, dark, options?.axes]);
+  useLayoutEffect(() => surfaceLayer?.highlight(labelSelection, flagged, hovered), [surfaceLayer, labelSelection, flagged, hovered]);
+  useEffect(() => () => surfaceLayer?.dispose(), [surfaceLayer]);
   const highlight = useMemo(() => {
     if (!data || !options || !selectedIdsAnalytical.length) return undefined;
     const filtered = options.diagnostics && flagged ? selectedIdsAnalytical.filter((id) => id !== flagged) : selectedIdsAnalytical;
@@ -1198,6 +1213,7 @@ export default function Viewport({
         <primitive object={scenePackage.model.scene} />
         {cplaneGridLayer && <primitive object={cplaneGridLayer.group} />}
         {analyticalLayer && <primitive object={analyticalLayer.group} />}
+        {surfaceLayer && <primitive object={surfaceLayer.group} dispose={null} />}
         {data && <primitive object={physicalLayer.group} dispose={null} />}
         {loadLayer && <primitive object={loadLayer.group} dispose={null} />}
         {secondaryLoad && <primitive object={secondaryLoad.group} dispose={null} />}
@@ -1247,6 +1263,7 @@ export default function Viewport({
           analytical={analyticalScene}
           analyticalLayer={analyticalLayer}
           physicalLayer={physicalLayer}
+          surfaceLayer={surfaceLayer}
           loadLayer={loadLayer}
           paneLoads={paneLoads}
           sceneOrigin={sceneOrigin}

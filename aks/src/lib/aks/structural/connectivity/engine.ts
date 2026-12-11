@@ -24,7 +24,7 @@ export interface ConnectivityAnalysisOptions {
  * return the cached ConnectivityReport in sub-millisecond time without rebuilding the graph.
  */
 export class ConnectivityEngine {
-  private readonly cache = new Map<string, ConnectivityReport>();
+  private readonly cache = new Map<string, { report: ConnectivityReport; model: StructuralModel }>();
   private readonly maxCacheEntries = 16;
 
   analyze(project: StructuralProject, options?: ConnectivityAnalysisOptions): ConnectivityReport {
@@ -43,9 +43,9 @@ export class ConnectivityEngine {
     const cacheKey = `${model.id}|${kinematicFingerprint}|${JSON.stringify(tolerances)}|${Boolean(options?.includeApparentXYCrossings)}`;
 
     const cached = this.cache.get(cacheKey);
-    if (cached) {
+    if (cached && cached.model.loads === model.loads && cached.model.physicalAssociations === model.physicalAssociations) {
       return {
-        ...cached,
+        ...cached.report,
         modelFingerprint,
         durationMs: Number((performance.now() - startMs).toFixed(3)),
         cacheHit: true,
@@ -71,7 +71,7 @@ export class ConnectivityEngine {
     );
 
     const report: ConnectivityReport = {
-      engineVersion: "0.4.1",
+      engineVersion: "0.4.2",
       modelId: model.id,
       modelFingerprint,
       topologicalFingerprint,
@@ -93,7 +93,7 @@ export class ConnectivityEngine {
       const firstKey = this.cache.keys().next().value;
       if (firstKey !== undefined) this.cache.delete(firstKey);
     }
-    this.cache.set(cacheKey, report);
+    this.cache.set(cacheKey, { report, model });
     return report;
   }
 

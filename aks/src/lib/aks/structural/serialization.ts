@@ -175,6 +175,23 @@ export function isMaterialDocument(value: unknown): value is StructuralMaterial 
   return materialSchema(value);
 }
 
+const confirmation = choices("proposed", "confirmed");
+const surfaceDomain = either(shape({ kind: choices("point"), point }), shape({ kind: choices("line"), start: point, end: point }));
+const surfaceSection = shape({ ...entity, family: choices("homogeneous-constant"), thicknessM: numeric,
+  materialId: optional(id), constitutiveModel: choices("linear-elastic-isotropic", "unspecified"),
+  assumptions: optional(list(string)), metadata: optional(attributes) });
+const nativeSurface = shape({ ...entity, type: choices("planar"),
+  physicalKind: choices("slab", "wall", "foundation-slab", "roof-slab", "ramp", "generic"),
+  behavior: choices("plate", "membrane", "shell", "unspecified"), frame, outer: list(point), sectionId: optional(id),
+  reference: either(shape({ kind: choices("top", "middle", "bottom") }), shape({ kind: choices("custom"), offsetM: numeric })),
+  openings: list(shape({ ...entity, kind: choices("through", "recess", "niche", "interference", "candidate"),
+    loop: list(point), confirmation })),
+  connections: list(shape({ ...entity, target, domain: surfaceDomain, targetDomain: optional(surfaceDomain),
+    memberInterval: optional(point), eccentricityM: optional(vector), continuity: choices("contact", "undefined", "rigid", "released", "elastic"),
+    conditions: optional(conditions), frame: optional(choices("global", "surface-local")), confirmation })),
+  boundaries: list(shape({ ...entity, kind: choices("point-support", "line-support", "edge-restraint", "free-edge"),
+    domain: surfaceDomain, conditions, frame: choices("global", "surface-local") })), confirmation, metadata: optional(attributes) });
+
 const model = shape({
   ...entity,
   nodes: list(shape({ ...entity, position: vector })),
@@ -186,8 +203,9 @@ const model = shape({
     unresolvedEndOffsets: optional(choices(true)),
     parentMemberId: optional(id),
     ifcMaterialAssociations: optional(list(reference)) })),
-  surfaces: list(shape({ ...entity, type: choices("surface", "plate", "shell", "membrane"), contoursM: optional(list(list(vector))),
-    placement: optional(frame), attributes: optional(attributes) })),
+  surfaces: list(either(nativeSurface, shape({ ...entity, type: choices("surface", "plate", "shell", "membrane"), contoursM: optional(list(list(vector))),
+    placement: optional(frame), attributes: optional(attributes) }))),
+  surfaceSections: optional(list(surfaceSection)),
   sections: list(sectionSchema),
   materials: list(materialSchema),
   connections: list(shape({ ...entity, memberId: id, nodeId: id, end: optional(end), status: choices("declared", "proposed"),
@@ -201,7 +219,7 @@ const model = shape({
     action, sourceActionId: optional(id), notes: optional(string), declared: optional(record(declared)) })),
   combinations: list(shape({ ...entity, factors: list(shape({ caseId: id, factor: numeric, reference: optional(reference) })),
     method: optional(choices("linear-superposition")), limitState: optional(choices("uls", "sls", "custom")), notes: optional(string) })),
-  physicalAssociations: list(shape({ analyticalId: id, physical: reference, relation: reference, method: choices("ifc-explicit") })),
+  physicalAssociations: list(shape({ analyticalId: id, physical: reference, relation: reference, method: choices("ifc-explicit", "ifc-derived") })),
   retained: list(shape({ ...entity, attributes, representationIds: list(express) })),
   importDiagnostics: list(diagnostic),
   rigidLinks: optional(list(shape({
@@ -245,6 +263,23 @@ function referencesAreValid(project: StructuralProject) {
       local.set(entity.id, collection);
     }
     const validTarget = (target: { kind: string; id: string }) => local.get(target.id) === target.kind + "s";
+    const surfaceSectionIds = new Set<string>();
+    for (const section of model.surfaceSections ?? []) {
+      if (ids.has(section.id) || !validProvenance(section.provenance) || (section.materialId && local.get(section.materialId) !== "materials")) return false;
+      ids.add(section.id);
+      surfaceSectionIds.add(section.id);
+    }
+    const nativeIds = new Set(model.surfaces.filter((surface) => surface.type === "planar").map(({ id }) => id));
+    for (const surface of model.surfaces) {
+      if (surface.type !== "planar") continue;
+      if (surface.sectionId && !surfaceSectionIds.has(surface.sectionId)) return false;
+      for (const entity of [...surface.openings, ...surface.connections, ...surface.boundaries]) {
+        if (ids.has(entity.id) || !validProvenance(entity.provenance)) return false;
+        ids.add(entity.id);
+      }
+      if (surface.connections.some(({ target }) => !validTarget(target) || target.id === surface.id
+        || (target.kind === "surface" && !nativeIds.has(target.id)))) return false;
+    }
     const members = new Map(model.members.map((item) => [item.id, item]));
     if (model.members.some((m) => local.get(m.startNodeId) !== "nodes" || local.get(m.endNodeId) !== "nodes" ||
       (m.sectionId && local.get(m.sectionId) !== "sections") || (m.materialId && local.get(m.materialId) !== "materials"))) return false;

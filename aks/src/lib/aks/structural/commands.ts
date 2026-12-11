@@ -44,6 +44,7 @@ import { editLoadModel, type LoadsCommand } from "./loads/commands.ts";
 import { splitMemberActions } from "./loads/split.ts";
 import { duplicateActions, poseActions } from "./loads/poses.ts";
 import { reflectComponents } from "./loads/coordinates.ts";
+import { editSurfaceModel, preservesSurfaceReferences, type SurfaceCommand } from "./surfaces/commands.ts";
 import {
   computeModelChangeSet,
   type StructuralChangeSet,
@@ -108,6 +109,7 @@ export interface PolylinePointInput {
 }
 
 export type StructuralCommand =
+  | SurfaceCommand
   | LoadsCommand
   | { readonly type: "create-material"; readonly material: StructuralMaterial }
   | { readonly type: "update-material" | "replace-material-definition"; readonly id: string; readonly expectedRevision: number; readonly material: StructuralMaterial }
@@ -351,7 +353,11 @@ function collectUsedIds(project: StructuralProject): Set<string> {
     ids.add(m.id);
     for (const n of m.nodes) ids.add(n.id);
     for (const mb of m.members) ids.add(mb.id);
-    for (const s of m.surfaces) ids.add(s.id);
+    for (const s of m.surfaces) {
+      ids.add(s.id);
+      if (s.type === "planar") for (const item of [...s.openings, ...s.connections, ...s.boundaries]) ids.add(item.id);
+    }
+    for (const section of m.surfaceSections ?? []) ids.add(section.id);
     for (const sec of m.sections) ids.add(sec.id);
     for (const mat of m.materials) ids.add(mat.id);
     for (const c of m.connections) ids.add(c.id);
@@ -483,6 +489,8 @@ function finalizeModel(
   affectedIds: readonly string[],
   diagnostics: readonly StructuralDiagnostic[]
 ): CommandExecutionResult {
+  if (!preservesSurfaceReferences(beforeModel, afterModel, project.toleranceM))
+    return { ok: false, error: "has-dependencies", diagnostics };
   const nextProject: StructuralProject = {
     ...project,
     models: project.models.map((m) => (m.id === beforeModel.id ? afterModel : m)),
@@ -573,6 +581,18 @@ export function executeStructuralCommand(
   };
 
   switch (command.type) {
+    case "create-surface":
+    case "update-surface":
+    case "delete-surface":
+    case "create-surface-section":
+    case "update-surface-section":
+    case "delete-surface-section":
+    case "reframe-surface": {
+      const edited = editSurfaceModel(model, command, usedIds, tol);
+      if (typeof edited === "string") return { ok: false, error: edited, diagnostics };
+      return finalizeModel(project, model, edited.model, command.type, command.type, undefined,
+        edited.created ? [edited.id] : [], [edited.id], diagnostics);
+    }
     case "set-support":
     case "remove-support":
     case "set-member-release":
@@ -644,6 +664,8 @@ export function executeStructuralCommand(
         return { ok: false, error: "invalid-parameters", diagnostics };
       }
       const ids = new Set(deleting ? query.getMaterialMembers(command.id).map(({ id }) => id) : command.memberIds);
+      const affectedSurfaceSections = deleting ? model.surfaceSections?.filter(({ materialId }) => materialId === command.id) : undefined;
+      if (affectedSurfaceSections?.length && !replacement) return { ok: false, error: "has-dependencies", diagnostics };
       if (deleting && ((!replacement && ids.size) || model.modifications?.some((mod) => mod.original.materialAssignment?.materialId === command.id)
         || [...ids].some((id) => isIfcProvenance(query.getMember(id)!.provenance) && !modifications.get(id)?.original.materialAssignment))) {
         return { ok: false, error: "has-dependencies", diagnostics };
@@ -672,7 +694,9 @@ export function executeStructuralCommand(
         return { ...member, materialId: replacement };
       }) : model.members;
       const materials = deleting ? model.materials.filter(({ id }) => id !== command.id) : model.materials;
-      return finalizeModel(project, model, withModifications({ ...model, materials, members }), command.type, command.type, undefined,
+      const surfaceSections = affectedSurfaceSections?.length ? model.surfaceSections?.map((section) =>
+        section.materialId === existing?.id ? { ...section, materialId: replacement } : section) : model.surfaceSections;
+      return finalizeModel(project, model, withModifications({ ...model, materials, members, ...(surfaceSections && { surfaceSections }) }), command.type, command.type, undefined,
         [], deleting ? [command.id, ...ids] : [...ids], diagnostics);
     }
     case "create-section":

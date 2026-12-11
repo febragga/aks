@@ -1,6 +1,7 @@
 import { distance, finiteVector } from "../geometry.ts";
 import type { SourceReference, StructuralModel, Vector } from "../model.ts";
 import { stableHash } from "../validation/fingerprint.ts";
+import { surfaceToWorld } from "../surfaces/geometry.ts";
 import type {
   BoundingBox3D,
   ComponentConnectivityStatus,
@@ -21,6 +22,7 @@ export function computeConnectedComponents(
   const visited = new Set<string>();
   const rawComponents: {
     readonly nodeIds: string[];
+    readonly surfaceIds: string[];
     readonly memberIds: string[];
     readonly rigidLinkIds: string[];
     readonly supportIds: string[];
@@ -32,13 +34,15 @@ export function computeConnectedComponents(
 
   const nodeToComponentIdx = new Map<string, number>();
 
-  for (const startNode of graph.nodes) {
-    if (visited.has(startNode.id)) continue;
+  const seeds = [...graph.nodes.map(({ id }) => id), ...graph.surfaceById.keys()];
+  for (const startId of seeds) {
+    if (visited.has(startId)) continue;
     const compIdx = rawComponents.length;
-    const queue: string[] = [startNode.id];
-    visited.add(startNode.id);
+    const queue: string[] = [startId];
+    visited.add(startId);
 
     const nodeIds: string[] = [];
+    const surfaceIds: string[] = [];
     const memberSet = new Set<string>();
     const linkSet = new Set<string>();
     const supportSet = new Set<string>();
@@ -49,34 +53,37 @@ export function computeConnectedComponents(
     let minX = Infinity, minY = Infinity, minZ = Infinity;
     let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
     let hasFinitePos = false;
+    function addPosition(position: Vector) {
+      if (!finiteVector(position)) return;
+      hasFinitePos = true;
+      minX = Math.min(minX, position[0]); minY = Math.min(minY, position[1]); minZ = Math.min(minZ, position[2]);
+      maxX = Math.max(maxX, position[0]); maxY = Math.max(maxY, position[1]); maxZ = Math.max(maxZ, position[2]);
+    }
 
     for (let head = 0; head < queue.length; head++) {
       const currentId = queue[head];
-      nodeIds.push(currentId);
-      nodeToComponentIdx.set(currentId, compIdx);
-
       const cNode = graph.nodeById.get(currentId);
-      if (!cNode) continue;
-
-      if (finiteVector(cNode.position)) {
-        hasFinitePos = true;
-        if (cNode.position[0] < minX) minX = cNode.position[0];
-        if (cNode.position[1] < minY) minY = cNode.position[1];
-        if (cNode.position[2] < minZ) minZ = cNode.position[2];
-        if (cNode.position[0] > maxX) maxX = cNode.position[0];
-        if (cNode.position[1] > maxY) maxY = cNode.position[1];
-        if (cNode.position[2] > maxZ) maxZ = cNode.position[2];
+      if (cNode) {
+        nodeIds.push(currentId);
+        nodeToComponentIdx.set(currentId, compIdx);
+        addPosition(cNode.position);
+        for (const mId of cNode.incidentMemberIds) memberSet.add(mId);
+        for (const lId of cNode.rigidLinkIds) linkSet.add(lId);
+        for (const sId of cNode.supportIds) supportSet.add(sId);
+        for (const ldId of cNode.nodalLoadIds) loadSet.add(ldId);
+        for (const assoc of cNode.physicalAssociations) {
+          ifcRefMap.set(`${assoc.physical.sourceId}:${assoc.physical.expressId}`, assoc.physical);
+        }
+      } else {
+        const surface = graph.surfaceById.get(currentId);
+        if (!surface) continue;
+        surfaceIds.push(currentId);
+        for (const point of surface.outer) addPosition(surfaceToWorld(surface.frame, point));
+        for (const id of graph.surfaceSupports.get(currentId) ?? []) supportSet.add(id);
+        for (const load of graph.loadsByEntity.get(currentId) ?? []) loadSet.add(load.id);
       }
 
-      for (const mId of cNode.incidentMemberIds) memberSet.add(mId);
-      for (const lId of cNode.rigidLinkIds) linkSet.add(lId);
-      for (const sId of cNode.supportIds) supportSet.add(sId);
-      for (const ldId of cNode.nodalLoadIds) loadSet.add(ldId);
-      for (const assoc of cNode.physicalAssociations) {
-        ifcRefMap.set(`${assoc.physical.sourceId}:${assoc.physical.expressId}`, assoc.physical);
-      }
-
-      for (const neighbor of graph.adjacency.get(currentId) ?? []) {
+      for (const neighbor of [...(graph.adjacency.get(currentId) ?? []), ...(graph.surfaceAdjacency.get(currentId) ?? [])]) {
         if (!visited.has(neighbor)) {
           visited.add(neighbor);
           queue.push(neighbor);
@@ -85,6 +92,7 @@ export function computeConnectedComponents(
     }
 
     nodeIds.sort((a, b) => a.localeCompare(b));
+    surfaceIds.sort((a, b) => a.localeCompare(b));
     const memberIds = [...memberSet].sort((a, b) => a.localeCompare(b));
     const rigidLinkIds = [...linkSet].sort((a, b) => a.localeCompare(b));
 
@@ -103,7 +111,7 @@ export function computeConnectedComponents(
       }
     }
     for (const assoc of model.physicalAssociations) {
-      if (memberSet.has(assoc.analyticalId)) {
+      if (memberSet.has(assoc.analyticalId) || surfaceIds.includes(assoc.analyticalId)) {
         ifcRefMap.set(`${assoc.physical.sourceId}:${assoc.physical.expressId}`, assoc.physical);
       }
     }
@@ -116,6 +124,7 @@ export function computeConnectedComponents(
 
     rawComponents.push({
       nodeIds,
+      surfaceIds,
       memberIds,
       rigidLinkIds,
       supportIds,
@@ -164,7 +173,7 @@ export function computeConnectedComponents(
     }
   }
 
-  const componentIds = rawComponents.map((rc) => `comp:${stableHash(JSON.stringify([rc.nodeIds, rc.memberIds]))}`);
+  const componentIds = rawComponents.map((rc) => `comp:${stableHash(JSON.stringify([rc.nodeIds, rc.memberIds, ...(rc.surfaceIds.length ? [rc.surfaceIds] : [])]))}`);
 
   const totalSupportedComponents = rawComponents.filter((rc) => rc.supportIds.length > 0).length;
 
@@ -176,9 +185,9 @@ export function computeConnectedComponents(
       .sort((a, b) => a.localeCompare(b));
 
     let status: ComponentConnectivityStatus;
-    if (rc.nodeIds.length === 1 && rc.memberIds.length === 0 && rc.rigidLinkIds.length === 0) {
+    if (!rc.surfaceIds.length && rc.nodeIds.length === 1 && rc.memberIds.length === 0 && rc.rigidLinkIds.length === 0) {
       status = "isolated-node";
-    } else if (rc.memberIds.length === 1 && !hasSupports && !hasLoads) {
+    } else if (!rc.surfaceIds.length && rc.memberIds.length === 1 && !hasSupports && !hasLoads) {
       status = "isolated-member";
     } else if (!hasSupports && hasLoads) {
       status = "loaded-unsupported";
@@ -195,6 +204,7 @@ export function computeConnectedComponents(
       id: componentIds[idx],
       index: idx + 1,
       nodeIds: rc.nodeIds,
+      surfaceIds: rc.surfaceIds,
       memberIds: rc.memberIds,
       rigidLinkIds: rc.rigidLinkIds,
       supportIds: rc.supportIds,
@@ -206,7 +216,7 @@ export function computeConnectedComponents(
       hasLoads,
       hasKinematicReleases: rc.hasKinematicReleases,
       coincidentOtherComponentIds,
-      fingerprint: `cfp:${stableHash(JSON.stringify([rc.nodeIds, rc.memberIds, rc.rigidLinkIds, rc.supportIds, rc.loadIds]))}`,
+      fingerprint: `cfp:${stableHash(JSON.stringify([rc.nodeIds, rc.memberIds, rc.rigidLinkIds, rc.supportIds, rc.loadIds, ...(rc.surfaceIds.length ? [rc.surfaceIds] : [])]))}`,
     };
   });
 }

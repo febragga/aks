@@ -6,7 +6,7 @@ export function structuralSelectionBridge(model: StructuralModel, sourceId?: str
   const incident = new Map<string, Set<string>>();
   const references = new Map<string, SourceReference[]>();
   const host = new Map<string, string>();
-  const memberIds = new Set(model.members.map(({ id }) => id));
+  const derivedIds = new Set([...model.members.map(({ id }) => id), ...model.surfaces.map(({ id }) => id)]);
   const append = (map: Map<string, Set<string>>, key: string, value: string) => {
     const entries = map.get(key);
     if (entries) entries.add(value);
@@ -36,7 +36,7 @@ export function structuralSelectionBridge(model: StructuralModel, sourceId?: str
       for (const id of physicalIds) for (const other of analyticalByPhysical.get(id) ?? []) analytical.add(other);
       for (const id of analytical) {
         const entity = host.get(id) ?? id;
-        if (memberIds.has(entity)) derived.add(entity);
+        if (derivedIds.has(entity)) derived.add(entity);
         for (const other of incident.get(entity) ?? []) derived.add(other);
         for (const component of physicalByEntity.get(entity) ?? []) physical.add(component);
       }

@@ -17,6 +17,7 @@ import {
   type ValidationSeverity,
 } from "../../../lib/aks/structural/validation";
 import { validationCopy } from "../validation-copy";
+import { surfaceCopy } from "../surface-copy";
 import { ViewerPopover } from "./viewer-popover";
 
 const PROFILES: readonly ValidationProfileId[] = ["standard-3d-frame", "axial-truss", "geometry-only", "full-audit"];
@@ -251,6 +252,18 @@ export function ValidationWorkspacePanel({
                 {c.readiness.solverReady}: <strong>{c.readiness.no} (false)</strong>
               </span>
             </div>
+            {report.readiness.surfaceModelReady !== "not-applicable" && <div className="aks-validation-gates">
+              {([
+                ["surfaceReady", report.readiness.surfaceModelReady],
+                ["geometryValid", report.readiness.surfaceGeometryValid],
+                ["propertiesValid", report.readiness.surfacePropertiesValid],
+                ["connections", report.readiness.surfaceConnectionsChecked],
+                ["boundaries", report.readiness.surfaceBoundaryConditionsChecked],
+                ["loadTransfer", report.readiness.loadTransferReady],
+              ] as const).map(([key, ready]) => <span key={key} className="aks-validation-gate" data-ok={upToDate && ready === true}>
+                {surfaceCopy(locale)(key)} · {upToDate && ready === true ? c.readiness.yes : surfaceCopy(locale)("missing")}
+              </span>)}
+            </div>}
             <div className="aks-validation-gates">
               {(
                 [

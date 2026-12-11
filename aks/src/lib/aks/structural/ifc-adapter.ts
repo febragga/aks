@@ -5,14 +5,17 @@ import { ifcClass, ifcGeometry, stepId, stepIds } from "./ifc-geometry.ts";
 import { interpretIfcProfile } from "./sections/ifc-profile.ts";
 import { interpretIfcMaterial } from "./materials/ifc-material.ts";
 import { standardGravityMS2 } from "./materials/engine.ts";
+import { evaluateSurfaceGeometry, locateSurfacePoint, orientSurfaceLoop, projectSurfaceLoops, surfaceToLocal } from "./surfaces/geometry.ts";
+import { checkSurfaceDomain } from "./surfaces/engine.ts";
 import { ifcEnumeration, interpretIfcAction, isIfcLoadAction } from "./loads/ifc-load.ts";
 import {
   emptyStructuralModel, geometryToleranceM, importedId, type DofCondition, type DofConditions, type Entity, type Frame, type LoadCase,
   type Provenance, type SourceReference, type StructuralDiagnostic, type StructuralLoad, type StructuralMaterial,
   type StructuralModel, type StructuralNode, type StructuralProject, type StructuralSection, type StructuralSource, type Vector,
+  type PlanarStructuralSurface, type Point2, type SurfaceKind, type SurfaceOpening, type SurfaceSection,
 } from "./model.ts";
 
-type IfcInput = Pick<IfcSceneInfo, "index" | "schema" | "units" | "structuralResources">;
+type IfcInput = Pick<IfcSceneInfo, "index" | "schema" | "units" | "structuralResources" | "surfaceResources">;
 const named = (item: IfcEntity | undefined, name: string) => ifcClass(item) === name.toUpperCase();
 const boundaryNode = (item: IfcEntity | undefined): item is IfcEntity =>
   named(item, "IfcBoundaryNodeCondition") || named(item, "IfcBoundaryNodeConditionWarping");
@@ -21,6 +24,16 @@ const text = (value: unknown) => typeof value === "string" ? value : undefined;
 const isItem = (item: IfcEntity) => /^IfcStructural(?:.*Member|.*Connection|.*Action|.*Reaction)/i.test(item.className);
 const isMemberRelation = (className: string) => /^IfcRelConnects(?:StructuralMember|WithEccentricity)$/i.test(className);
 const relevant = (item: IfcEntity) => /^Ifc(?:Structural|Boundary|RelConnectsStructural|RelConnectsWithEccentricity)/i.test(item.className);
+const surfaceProduct = (item: IfcEntity) => /^Ifc(?:Slab|Plate|Wall|Footing)(?:StandardCase|ElementedCase)?$/i.test(item.className);
+
+function physicalSurfaceKind(item: IfcEntity): SurfaceKind {
+  const kind = ifcEnumeration(item.attributes.PredefinedType);
+  if (/wall/i.test(item.className)) return "wall";
+  if (kind === "BASESLAB" || /footing/i.test(item.className)) return "foundation-slab";
+  if (kind === "ROOF") return "roof-slab";
+  if (kind === "RAMP") return "ramp";
+  return /slab/i.test(item.className) ? "slab" : "generic";
+}
 
 function convert(value: number, unit?: IfcUnit) {
   if (unit?.siFactor == null || unit.siFactor <= 0 || unit.siOffset) return;
@@ -58,6 +71,7 @@ export function structuralProjectFromIfc(ifc: IfcInput, options: {
   };
   const records = new Map(index.byId);
   for (const resource of ifc.structuralResources ?? []) if (!records.has(resource.expressId)) records.set(resource.expressId, resource);
+  for (const resource of ifc.surfaceResources ?? []) if (!records.has(resource.expressId)) records.set(resource.expressId, resource);
   const get = (id: number | undefined) => id === undefined ? undefined : records.get(id);
   const from = (item: IfcEntity, field: string) => get(stepId(item.attributes[field]));
   const reference = (item: IfcEntity): SourceReference => ({
@@ -117,6 +131,7 @@ export function structuralProjectFromIfc(ifc: IfcInput, options: {
     const retained = new Map<number, StructuralModel["retained"][number]>();
     const members: StructuralModel["members"][number][] = [];
     const surfaces: StructuralModel["surfaces"][number][] = [];
+    const surfaceSections: SurfaceSection[] = [];
     const supports: StructuralModel["supports"][number][] = [];
     const releases: StructuralModel["releases"][number][] = [];
     const nodeFrames = new Map<number, Frame>();
@@ -154,6 +169,17 @@ export function structuralProjectFromIfc(ifc: IfcInput, options: {
       if (missingUnits.length) addDiagnostic("missing-material-properties", material, missingUnits);
       if (conflicts.length || ambiguousClass) addDiagnostic("ambiguous-property", material, conflicts);
       return material;
+    }
+
+    function surfaceSection(item: IfcEntity, surface: PlanarStructuralSurface, thicknessM: number, derived: boolean) {
+      const roots = index.materialAssignment(item.expressId).effective;
+      const material = roots.length === 1 && named(roots[0], "IfcMaterial") ? registerMaterial(roots[0]) : undefined;
+      if (derived && roots.some((root) => !named(root, "IfcMaterial"))) return;
+      const section: SurfaceSection = { id: surface.id + "/section", label: surface.label, provenance: surface.provenance,
+        family: "homogeneous-constant", thicknessM, materialId: material?.id,
+        constitutiveModel: material?.constitutiveModel === "linear-isotropic" ? "linear-elastic-isotropic" : "unspecified" };
+      surfaceSections.push(section);
+      return section.id;
     }
 
     function propertyAssignments(item: IfcEntity) {
@@ -277,11 +303,40 @@ export function structuralProjectFromIfc(ifc: IfcInput, options: {
       const rep = isItem(item) ? geometry.reference(item, sharedPlacement) : undefined;
       if (/^IfcStructuralSurfaceMember/i.test(item.className)) {
         const contours = rep?.ids.length === 1 ? geometry.face(rep.ids[0], rep.frame) : undefined;
-        const surface = { ...entity, type: "surface" as const, contoursM: contours,
-          placement: rep && geometry.projectFrame(rep.frame), attributes: item.attributes };
+        const frame = rep && geometry.projectFrame(rep.frame);
+        const plane = contours?.length && named(item, "IfcStructuralSurfaceMember")
+          ? projectSurfaceLoops(contours[0], contours.slice(1), geometryToleranceM, frame) : undefined;
+        const declared = ifcEnumeration(item.attributes.PredefinedType) ?? "";
+        const behavior = /SHELL/.test(declared) ? "shell" : /PLATE/.test(declared) ? "plate" : /MEMBRANE/.test(declared) ? "membrane" : "unspecified";
+        const thickness = number(item.attributes.Thickness);
+        let surface: StructuralModel["surfaces"][number] = { ...entity, type: "surface", contoursM: contours,
+          placement: frame, attributes: item.attributes };
+        if (plane) {
+          const native: PlanarStructuralSurface = { ...entity, type: "planar", physicalKind: "generic", behavior,
+            frame: plane.frame, outer: plane.outer, reference: { kind: "middle" }, confirmation: "confirmed", boundaries: [], connections: [],
+            openings: plane.holes.map((loop, i) => ({ id: entity.id + "/opening-" + (i + 1), label: entity.label + " · " + (i + 1),
+              provenance: entity.provenance, kind: "through", confirmation: "confirmed", loop })) };
+          if (evaluateSurfaceGeometry(native, geometryToleranceM).properties) {
+            const h = thickness !== undefined ? convert(thickness, units.LENGTHUNIT) : undefined;
+            const interfaces = (index.outgoing.get(item.expressId) ?? []).flatMap((edge): PlanarStructuralSurface["connections"] => {
+              if (!isMemberRelation(edge.className)) return [];
+              const node = nodeByExpress.get(edge.to)?.node;
+              const relation = get(edge.expressId);
+              const [x, y, z] = node ? surfaceToLocal(native.frame, node.position) : [0, 0, Infinity];
+              const domain = { kind: "point", point: [x, y] as const } as const;
+              if (!node || !relation || Math.abs(z) > geometryToleranceM || checkSurfaceDomain(native, domain, geometryToleranceM)) return [];
+              const ready = named(relation, "IfcRelConnectsStructuralMember") && relation.attributes.AppliedCondition == null
+                && relation.attributes.AdditionalConditions == null && relation.attributes.ConditionCoordinateSystem == null
+                && relation.attributes.SupportedLength == null;
+              return [{ ...base(modelScope, relation), target: { kind: "node", id: node.id }, domain, frame: "global",
+                continuity: ready ? "rigid" : "undefined", confirmation: ready ? "confirmed" : "proposed" }];
+            });
+            surface = { ...native, connections: interfaces, sectionId: h !== undefined && h > 0 ? surfaceSection(item, native, h, false) : undefined };
+          }
+        }
         surfaces.push(surface);
         objects.set(item.expressId, surface);
-        addDiagnostic(contours ? "unsupported-record" : "unsupported-representation", surface, [item.expressId]);
+        if (surface.type !== "planar") addDiagnostic(contours ? "unsupported-record" : "unsupported-representation", surface, [item.expressId]);
       }
       if (!named(item, "IfcStructuralCurveMember")) continue;
       const ends = rep?.ids.length === 1 ? geometry.member(rep.ids[0], rep.frame) : undefined;
@@ -374,11 +429,60 @@ export function structuralProjectFromIfc(ifc: IfcInput, options: {
         if (!physical || physical.kind !== "product" || isItem(physical) || !relation) continue;
         retain(relation);
         physicalAssociations.push({ analyticalId: analyticalEntity.id, physical: reference(physical), relation: reference(relation), method: "ifc-explicit" });
+        const surfaceIndex = surfaces.findIndex(({ id }) => id === analyticalEntity.id);
+        const surface = surfaces[surfaceIndex];
+        if (surface?.type === "planar" && surfaceProduct(physical) && surface.physicalKind === "generic")
+          surfaces[surfaceIndex] = { ...surface, physicalKind: physicalSurfaceKind(physical) };
         if (membersWithoutMaterial.has(analyticalEntity.id)) {
           const assignment = index.materialAssignment(physical.expressId).effective;
           if (assignment.length) addDiagnostic("physical-material-without-analytical-assignment", analyticalEntity,
             [physical.expressId, ...assignment.map(({ expressId }) => expressId)]);
         }
+      }
+    }
+    if (options.hasPhysical && (group?.item === assignments[0]?.item || !group && !assignments.length)) {
+      for (const item of index.byId.values()) {
+        if (!surfaceProduct(item) || (/footing/i.test(item.className) && ifcEnumeration(item.attributes.PredefinedType) !== "BASESLAB")
+          || (index.outgoing.get(item.expressId) ?? []).some(({ to, className }) =>
+          /^IfcRel(?:AssignsToProduct|ConnectsStructuralElement)$/i.test(className) && /^IfcStructuralSurfaceMember/i.test(get(to)?.className ?? ""))) continue;
+        const prism = geometry.prism(item);
+        const plane = prism && projectSurfaceLoops(prism.outer, prism.holes, geometryToleranceM, prism.frame);
+        if (!prism || !plane || (physicalSurfaceKind(item) === "wall" && Math.abs(plane.frame.z[2]) > 0.25)) {
+          addDiagnostic("unsupported-representation", retain(item), [item.expressId]); continue;
+        }
+        const entity = base(modelScope, item, "ifc-normal-planar-extrusion", [prism.solid, prism.profile]);
+        const openings: SurfaceOpening[] = plane.holes.map((loop, i) => ({ id: entity.id + "/opening-" + (i + 1),
+          label: entity.label + " · " + (i + 1), provenance: entity.provenance, kind: "through", confirmation: "confirmed", loop }));
+        let unresolvedVoid = false;
+        for (const edge of index.outgoing.get(item.expressId) ?? []) {
+          if (!/^IfcRelVoidsElement$/i.test(edge.className)) continue;
+          const opening = get(edge.to), relation = get(edge.expressId);
+          const solid = opening && geometry.prism(opening);
+          if (!opening || !relation || !solid || solid.holes.length || Math.abs(dot(solid.frame.z, plane.frame.z)) < 1 - 1e-8) {
+            unresolvedVoid = true; continue;
+          }
+          const limits = [solid.start[0], solid.end[0]].map((point) => surfaceToLocal(plane.frame, point)[2]).sort((a, b) => a - b);
+          if (limits[0] > -prism.thicknessM / 2 + geometryToleranceM || limits[1] < prism.thicknessM / 2 - geometryToleranceM) {
+            unresolvedVoid = true; continue;
+          }
+          const loop = orientSurfaceLoop(solid.outer.map((point): Point2 => {
+            const [x, y] = surfaceToLocal(plane.frame, point); return [x, y];
+          }), false);
+          const coincident = openings.findIndex((candidate) => candidate.loop.length === loop.length
+            && loop.every((point) => candidate.loop.some((other) => Math.hypot(point[0] - other[0], point[1] - other[1]) <= geometryToleranceM)));
+          const record = { ...base(modelScope, opening, "ifc-through-void", [relation]), kind: "through", confirmation: "confirmed", loop } as const;
+          if (coincident >= 0) openings[coincident] = record;
+          else if (loop.every((point) => locateSurfacePoint(point, plane.outer, geometryToleranceM) === "inside")) openings.push(record);
+          else unresolvedVoid = true;
+        }
+        const surface: PlanarStructuralSurface = { ...entity, type: "planar", physicalKind: physicalSurfaceKind(item), behavior: "unspecified",
+          frame: plane.frame, outer: plane.outer, openings, boundaries: [], connections: [], confirmation: "proposed", reference: { kind: "middle" },
+          metadata: { geometricThicknessM: prism.thicknessM, ...(unresolvedVoid && { unresolvedVoids: true }) } };
+        if (!evaluateSurfaceGeometry(surface, geometryToleranceM).properties || unresolvedVoid) {
+          addDiagnostic("unsupported-representation", retain(item), [item.expressId, "surface-void"]); continue;
+        }
+        surfaces.push({ ...surface, sectionId: surfaceSection(item, surface, prism.thicknessM, true) });
+        physicalAssociations.push({ analyticalId: surface.id, physical: reference(item), relation: reference(prism.solid), method: "ifc-derived" });
       }
     }
     const caseRecords = entities.filter((item) => !legacy && named(item, "IfcStructuralLoadCase")
@@ -529,7 +633,7 @@ export function structuralProjectFromIfc(ifc: IfcInput, options: {
       const roots = new Set(index.sourceTables.edges.filter(({ kind }) => kind === "material").map(({ to }) => to));
       for (const entry of index.byId.values()) if (named(entry, "IfcMaterial") || roots.has(entry.expressId)) registerMaterial(entry);
     }
-    return { ...model, nodes: [...nodes.values()], members, surfaces, sections: [...sections.values()], materials: [...materials.values()],
+    return { ...model, nodes: [...nodes.values()], members, surfaces, ...(surfaceSections.length && { surfaceSections }), sections: [...sections.values()], materials: [...materials.values()],
       supports, releases, connections, physicalAssociations,
       loadCases: [...cases].map(([id, loadCase]) => ({ ...loadCase, unavailableActions: blockedActions.has(id) ? [...blockedActions.get(id)!.values()] : undefined })),
       loads, combinations,

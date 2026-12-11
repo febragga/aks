@@ -231,7 +231,12 @@ export interface ValidationReadiness {
   readonly supportConnectivityChecked: boolean;
   readonly mechanismScreeningCompleted: boolean;
   readonly unresolvedMechanismWarnings: number;
-  readonly surfaceModelReady: "not-applicable" | false;
+  readonly surfaceGeometryValid: "not-applicable" | boolean;
+  readonly surfacePropertiesValid: "not-applicable" | boolean;
+  readonly surfaceConnectionsChecked: "not-applicable" | boolean;
+  readonly surfaceBoundaryConditionsChecked: "not-applicable" | boolean;
+  readonly surfaceModelReady: "not-applicable" | boolean;
+  readonly loadTransferReady: "not-applicable" | false;
   readonly meshReady: false;
   readonly numericalStabilityVerified: false;
   readonly referentialIntegrity: boolean;
@@ -261,7 +266,7 @@ export interface ValidationCounts {
 }
 
 export interface ValidationReport {
-  readonly engineVersion: "0.4.1";
+  readonly engineVersion: "0.4.2";
   readonly projectId: string;
   readonly modelId: string;
   readonly revisionId: string;

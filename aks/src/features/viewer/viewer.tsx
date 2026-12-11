@@ -76,6 +76,7 @@ import { ViewportTools } from "./components/viewport-tools";
 import { IfcExplorer } from "./components/ifc-panels";
 import { IfcKnowledgeWorkspace } from "./components/ifc-knowledge-workspace";
 import { ProjectExplorer, ProjectInspector } from "./components/structural-project";
+import type { RegisterSurfacePicker } from "./components/surface-workspace";
 import {
   ModelerCommandBar,
   ModelerContextPanel,
@@ -204,6 +205,19 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
   const structure = useStructuralWorkspace();
   const openStructure = structure.open;
   const { view: structuralViewType, selection: structuralSelection, setSelection: setStructuralSelection } = structure;
+  const { setView: setPickerView, setTool: setPickerTool } = structure;
+  const surfacePicker = useRef<Parameters<RegisterSurfacePicker>[0]>(null);
+  const [pickingSurface, setPickingSurface] = useState(false);
+  const registerSurfacePicker = useCallback<RegisterSurfacePicker>((handler) => {
+    surfacePicker.current = handler;
+    setPickingSurface(Boolean(handler));
+    if (handler) {
+      useDualView.getState().setPreset("analytical");
+      useInspection.getState().setTool("selection");
+      setPickerView("analytical");
+      setPickerTool("select");
+    }
+  }, [setPickerView, setPickerTool]);
 
   const isDesktop = useSyncExternalStore(
     desktopLayoutStore.subscribe,
@@ -510,6 +524,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
       }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === "Escape") {
+        if (pickingSurface) { registerSurfacePicker(null); return; }
         setContextMenu(null);
         if (focusMode) setFocusMode(false);
         else if (structuralViewType === "analytical" && structure.interaction.tool !== "select") {
@@ -557,7 +572,8 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [c.errors, focusMode, inspectionTool, loaded, selectedIds, structure, triggerCamera, structuralViewType, structuralSelection, setStructuralSelection]);
+  }, [c.errors, focusMode, inspectionTool, loaded, selectedIds, structure, triggerCamera, structuralViewType, structuralSelection, setStructuralSelection,
+    pickingSurface, registerSurfacePicker]);
 
   const handleDragOver = (e: DragEvent) => {
     e.preventDefault();
@@ -657,10 +673,11 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
   }, [analytical, mixed, setStructuralView]);
   const hasPhysical = Boolean(loaded?.ifc?.rendered);
   const source = !hasPhysical ? "derived" : physicalSource && physicalSource.modelId === structure.model?.id ? physicalSource.source : "original";
-  const derivedPhysical = !analytical && source !== "original" && Boolean(structure.data?.points.length);
+  const hasStructuralGeometry = Boolean(structure.data?.points.length || structure.data?.surfaces.length);
+  const derivedPhysical = !analytical && source !== "original" && hasStructuralGeometry;
   const structuralView = mixed || analytical || derivedPhysical;
   const { model: loadingModel, project: loadingProject } = structure;
-  const canChoosePhysicalSource = hasPhysical && Boolean(structure.model?.members.length);
+  const canChoosePhysicalSource = hasPhysical && Boolean(structure.model?.members.length || structure.data?.surfaces.length);
   const fallbackMembers = useMemo(() => Boolean(structure.model?.members.some(({ id }) => {
     const section = structure.query?.getMemberSection(id);
     return !section || !hasSectionGeometry(evaluateSection(section));
@@ -749,9 +766,10 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     cplane: analytical || mixed ? structure.cplane : undefined,
     grid: analytical || mixed ? structure.grid : undefined,
     preview: analytical || mixed ? structure.preview : undefined,
-    authoringActive: analyticalAuthoring,
-    onPointerMove: structure.handleViewportPointerMove,
+    authoringActive: analyticalAuthoring || pickingSurface,
+    onPointerMove: pickingSurface ? undefined : structure.handleViewportPointerMove,
     onPointerClick: (rawPoint: readonly [number, number, number], screen?: Parameters<typeof structure.handleViewportPointerClick>[1]) => {
+      if (surfacePicker.current) { surfacePicker.current(structure.resolvePoint(rawPoint, screen).point); return; }
       const err = structure.handleViewportPointerClick(rawPoint, screen);
       setErrorMessage(err ? c.errors[err] : null);
     },
@@ -930,7 +948,8 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
   const hoveredLoading = structure.hovered && structure.model && (structure.model.loads.find(({ id }) => id === structure.hovered)
     ?? structure.model.supports.find(({ id }) => id === structure.hovered) ?? structure.model.releases.find(({ id }) => id === structure.hovered));
   const explorer = structure.project && structure.model && <ProjectExplorer key={structure.model.id}
-    project={structure.project} model={structure.model} diagnostics={structure.diagnostics}
+    project={structure.project} model={structure.model} cplane={structure.cplane} diagnostics={structure.diagnostics}
+    registerSurfacePicker={registerSurfacePicker} pickingSurface={pickingSurface}
     selected={structure.selection} selectedIds={structure.selectionIds} selectionFilter={structure.selectionFilter}
     select={(id, multi) => selectStructural(id, multi || multiSelectMode)} onSelectGroup={structure.selectGroupEntities}
     onFilterChange={structure.setSelectionFilter} onCommand={applyCommand} onSection={openSections} onMaterial={openMaterials}
@@ -941,7 +960,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     }} />;
   const inspector = structure.project && structure.model && structure.query && <ProjectInspector
     model={structure.model} query={structure.query} selection={structure.selection} selectedIds={structure.selectionIds}
-    diagnostics={structure.diagnostics} unit={structure.project.displayLength} select={(id) => selectStructural(id)}
+    diagnostics={structure.diagnostics} unit={structure.project.displayLength} tolerance={structure.project.toleranceM} select={(id) => selectStructural(id)}
     onSelectComponent={structure.selectConnectedComponent} onSelectIncident={structure.selectIncidentMembers}
     onInvertSelection={structure.invertSelection} onClearSelection={() => structure.setSelection(null)}
     onCommand={applyCommand} onFit={(id) => handleFrameIds([id])} onSection={openSections} onMaterial={openMaterials}
@@ -1288,7 +1307,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
                       </div>
                     )}
 
-                    {(!mixed && (analytical && !structure.data?.points.length || !analytical && !hasPhysical && !derivedPhysical)) && (
+                    {(!mixed && (analytical && !hasStructuralGeometry || !analytical && !hasPhysical && !derivedPhysical)) && (
                       <p className="aks-viewport-note" role="status">
                         {!analytical ? manual ? c.noManualPhysical : c.noPhysical : hasPhysical ? c.noAnalysis : manual ? c.empty : c.unsupported}
                       </p>

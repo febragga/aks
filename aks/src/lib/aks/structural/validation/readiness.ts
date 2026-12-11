@@ -7,10 +7,10 @@ import type {
 } from "./types.ts";
 
 /**
- * Evaluates formal V0.4.1 analysis readiness from a completed validation pass.
+ * Evaluates model and analysis readiness from a completed validation pass.
  *
  * Strict engineering boundaries:
- * - Zero errors means "modelValid" within implemented V0.4.0–V0.4.1 checks ONLY.
+ * - Zero errors means "modelValid" within implemented checks.
  * - A model with zero 2D surfaces is NOT penalized (`surfaceModelReady: "not-applicable"`).
  * - `numericalStabilityVerified` ALWAYS remains `false` (no global stiffness matrix / eigenvalue analysis).
  * - `solverReady` and `analysisReady` ALWAYS remain `false` (solver is V0.5.0+).
@@ -46,7 +46,7 @@ export function evaluateValidationReadiness(input: {
   const connectivityChecked = ruleRan("CON-001") && ruleRan("CON-002");
   const constraintsChecked = ruleRan("CON-006") && ruleRan("CON-008");
   const supportConnectivityChecked = ruleRan("CON-002") && ruleRan("BND-001");
-  const mechanismScreeningCompleted = ruleRan("CON-009") && ruleRan("CON-010");
+  const mechanismScreeningCompleted = !input.hasSurfaces && ruleRan("CON-009") && ruleRan("CON-010");
   const unresolvedMechanismWarnings = input.issues.filter(
     (i) => i.category === "mechanism-screening" && (i.severity === "error" || i.severity === "warning"),
   ).length;
@@ -69,7 +69,14 @@ export function evaluateValidationReadiness(input: {
     !anyError &&
     !mandatoryInconclusive;
 
-  const surfaceModelReady: "not-applicable" | false = input.hasSurfaces ? false : "not-applicable";
+  const surfacePassed = (...ids: string[]) => input.upToDate && ids.every((id) => resultByRule.get(id)?.status === "passed"
+    && !input.issues.some((issue) => issue.ruleId === id));
+  const surfaceGeometryValid = input.hasSurfaces ? surfacePassed("SRF-GEO-001", "SRF-REF-001", "SRF-OPN-001") : "not-applicable";
+  const surfacePropertiesValid = input.hasSurfaces ? surfacePassed("SRF-SEC-001", "SRF-MAT-001") : "not-applicable";
+  const surfaceConnectionsChecked = input.hasSurfaces ? surfacePassed("SRF-CON-001") : "not-applicable";
+  const surfaceBoundaryConditionsChecked = input.hasSurfaces ? surfacePassed("SRF-BND-001") : "not-applicable";
+  const surfaceModelReady = input.hasSurfaces ? surfaceGeometryValid === true && surfacePropertiesValid === true
+    && surfaceConnectionsChecked === true && surfaceBoundaryConditionsChecked === true && surfacePassed("SRF-IFC-001") : "not-applicable";
 
   const blockingReasons: string[] = [];
   if (!input.upToDate) blockingReasons.push("validation-outdated");
@@ -81,7 +88,8 @@ export function evaluateValidationReadiness(input: {
   if (!boundaryConditionsValid) blockingReasons.push("boundary-or-kinematic-errors");
   if (!loadsValid) blockingReasons.push("load-errors");
   if (mandatoryInconclusive) blockingReasons.push("mandatory-checks-inconclusive");
-  if (input.hasSurfaces) blockingReasons.push("analytical-surface-core-pending-v042");
+  if (surfaceModelReady === false) blockingReasons.push("surface-model-incomplete");
+  if (input.hasSurfaces) blockingReasons.push("surface-load-transfer-pending-v043");
   blockingReasons.push("discretization-and-compiler-pending-v044-v045");
   blockingReasons.push("numerical-stability-unverified-solver-pending-v050");
 
@@ -105,6 +113,11 @@ export function evaluateValidationReadiness(input: {
     mechanismScreeningCompleted,
     unresolvedMechanismWarnings,
     surfaceModelReady,
+    surfaceGeometryValid,
+    surfacePropertiesValid,
+    surfaceConnectionsChecked,
+    surfaceBoundaryConditionsChecked,
+    loadTransferReady: input.hasSurfaces ? false : "not-applicable",
     meshReady: false,
     numericalStabilityVerified: false,
     referentialIntegrity,

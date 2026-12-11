@@ -146,8 +146,11 @@ export function ifcGeometry(records: ReadonlyMap<number, IfcEntity>, lengthFacto
   }
   function face(id: number, frame: Frame): Vector[][] | undefined {
     if (!["IFCFACE", "IFCFACESURFACE"].includes(ifcClass(get(id)) ?? "")) return;
-    const bounds = stepIds(attribute(id, "Bounds"));
-    if (!bounds.length) return;
+    if (ifcClass(get(id)) === "IFCFACESURFACE" && ifcClass(get(stepId(attribute(id, "FaceSurface")))) !== "IFCPLANE") return;
+    const ids = stepIds(attribute(id, "Bounds"));
+    const outer = ids.filter((bound) => ifcClass(get(bound)) === "IFCFACEOUTERBOUND");
+    if (outer.length !== 1 && ids.length !== 1) return;
+    const bounds = outer.length ? [...outer, ...ids.filter((bound) => bound !== outer[0])] : ids;
     const contours: Vector[][] = [];
     for (const bound of bounds) {
       const loop = stepId(attribute(bound, "Bound"));
@@ -157,6 +160,52 @@ export function ifcGeometry(records: ReadonlyMap<number, IfcEntity>, lengthFacto
       contours.push(attribute(bound, "Orientation") === false ? points.reverse() : points);
     }
     return contours;
+  }
+  function prism(entity: IfcEntity) {
+    if (lengthFactor === undefined) return;
+    const bodies = (entity.representations ?? []).filter(({ identifier }) => /^body$/i.test(identifier));
+    if (bodies.length !== 1 || bodies[0].itemIds.length !== 1) return;
+    const solid = get(bodies[0].itemIds[0]);
+    if (!solid || ifcClass(solid) !== "IFCEXTRUDEDAREASOLID") return;
+    const depth = solid.attributes.Depth;
+    const extrusion = direction(stepId(solid.attributes.ExtrudedDirection));
+    if (typeof depth !== "number" || !Number.isFinite(depth) || depth * lengthFactor <= toleranceM || !extrusion
+      || Math.hypot(extrusion[0], extrusion[1]) > 1e-8) return;
+    const local = placement(entity.placement ?? undefined);
+    const world = context(bodies[0].contextId);
+    const position = stepId(solid.attributes.Position);
+    const sectionFrame = position ? axisPlacement(position) : identity;
+    if (!local || !world || !sectionFrame) return;
+    const frame = compose(compose(world, local), sectionFrame);
+    const profile = get(stepId(solid.attributes.SweptArea));
+    if (!profile) return;
+    const profilePosition = stepId(profile.attributes.Position);
+    const profileFrame = profilePosition ? axisPlacement(profilePosition) : identity;
+    if (!profileFrame) return;
+    const contours: Vector[][] = [];
+    if (ifcClass(profile) === "IFCRECTANGLEPROFILEDEF") {
+      const x = profile.attributes.XDim, y = profile.attributes.YDim;
+      if (typeof x !== "number" || typeof y !== "number" || !(x > 0 && y > 0)) return;
+      contours.push([[-x / 2, -y / 2, 0], [x / 2, -y / 2, 0], [x / 2, y / 2, 0], [-x / 2, y / 2, 0]]);
+    } else if (/^IFCARBITRARYCLOSEDPROFILEDEF$|^IFCARBITRARYPROFILEDEFWITHVOIDS$/.test(ifcClass(profile) ?? "")) {
+      for (const id of [...stepIds(profile.attributes.OuterCurve), ...stepIds(profile.attributes.InnerCurves)]) {
+        const curve = get(id);
+        if (!curve || ifcClass(curve) !== "IFCPOLYLINE") return;
+        const points = stepIds(curve.attributes.Points).map(sourcePoint);
+        if (points.length < 4 || !points.every((point): point is Vector => !!point && point[2] === 0)
+          || distance(points[0], points[points.length - 1]) * lengthFactor > toleranceM) return;
+        contours.push(points.slice(0, -1));
+      }
+    }
+    if (!contours.length) return;
+    const mapAt = (loop: Vector[], height: number) => loop.map((point) => {
+      const [x, y] = transformPoint(profileFrame, point);
+      return scale(transformPoint(frame, [x, y, height]), lengthFactor);
+    });
+    const height = depth * extrusion[2];
+    const [outer, ...holes] = contours.map((loop) => mapAt(loop, height / 2));
+    return { outer, holes, start: mapAt(contours[0], 0), end: mapAt(contours[0], height),
+      frame: { ...frame, origin: outer[0] }, thicknessM: depth * lengthFactor, solid, profile };
   }
   function conditionFrame(id: number, parent: Frame): Frame | undefined {
     const local = axisPlacement(id);
@@ -172,5 +221,5 @@ export function ifcGeometry(records: ReadonlyMap<number, IfcEntity>, lengthFacto
     const local = placement(sharedPlacement);
     return world && local ? projectFrame(compose(world, local)) : undefined;
   }
-  return { reference, vertex, member, face, direction, conditionFrame, projectFrame, analysisFrame };
+  return { reference, vertex, member, face, prism, direction, conditionFrame, projectFrame, analysisFrame };
 }

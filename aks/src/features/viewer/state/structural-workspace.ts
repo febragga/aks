@@ -112,7 +112,7 @@ export function useStructuralWorkspace() {
   const tolerance = project?.toleranceM;
   const query = useMemo(() => (model ? structuralQuery(model, tolerance) : undefined), [model, tolerance]);
   const diagnostics = useMemo(() => query?.getDiagnostics() ?? [], [query]);
-  const data = useMemo(() => (model && query ? structuralScene(model, query, origin) : undefined), [model, query, origin]);
+  const data = useMemo(() => (model && query && tolerance !== undefined ? structuralScene(model, query, origin, tolerance) : undefined), [model, query, origin, tolerance]);
 
   const selection = selectionIds.length > 0 ? selectionIds[selectionIds.length - 1] : null;
 
@@ -273,9 +273,10 @@ export function useStructuralWorkspace() {
         return result;
       }
       let nextSelection: string[] | undefined;
-      if (input.type === "delete-section") {
+      if (input.type === "delete-section" || input.type === "delete-surface") {
         nextSelection = selectionIds.filter((id) => id !== input.id);
-      } else if (input.type === "create-section" || input.type === "update-section" || input.type === "duplicate-section") {
+      } else if (input.type === "create-section" || input.type === "update-section" || input.type === "duplicate-section"
+        || input.type === "create-surface-section" || input.type === "update-surface-section" || input.type === "delete-surface-section") {
         nextSelection = undefined;
       } else if (input.type === "delete-node" || input.type === "delete-member" || input.type === "delete-entities") {
         nextSelection = [];
@@ -946,6 +947,7 @@ export function useStructuralWorkspace() {
     setTool,
     cancelTool,
     preview,
+    resolvePoint,
     handleViewportPointerMove,
     handleViewportPointerClick,
     submitCommandBarInput,

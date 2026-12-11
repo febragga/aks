@@ -17,6 +17,7 @@ import {
   type SplitPreview,
 } from "../../../lib/aks/structural/connectivity";
 import { connectivityCopy } from "../connectivity-copy";
+import { structuralCopy } from "../structural-copy";
 import { ViewerPopover } from "./viewer-popover";
 
 type ConnectivityTab = "components" | "merge-split" | "intersections" | "links-offsets" | "load-path" | "screening";
@@ -138,6 +139,7 @@ export function ConnectivityWorkspacePanel({
   const lpCandidates = useMemo(() => {
     if (lpKind === "node") return model.nodes.map((n) => ({ id: n.id, label: n.label }));
     if (lpKind === "member") return model.members.map((m) => ({ id: m.id, label: m.label }));
+    if (lpKind === "surface") return model.surfaces.filter((item) => item.type === "planar" && item.confirmation === "confirmed");
     if (lpKind === "component") return report.components.map((cp) => ({ id: cp.id, label: `#${cp.index} (${cp.nodeIds.length}N/${cp.memberIds.length}M)` }));
     if (lpKind === "support") return model.supports.map((s) => ({ id: s.id, label: s.label }));
     if (lpKind === "load") return model.loads.map((l) => ({ id: l.id, label: l.label }));
@@ -286,12 +288,13 @@ export function ConnectivityWorkspacePanel({
                   </div>
                   <p className="aks-connectivity-card__meta gg-mono">
                     {comp.nodeIds.length}N · {comp.memberIds.length}M · {comp.supportIds.length}S · {comp.loadIds.length}L
+                    {comp.surfaceIds.length > 0 && ` · ${comp.surfaceIds.length} ${structuralCopy[locale].categories.surfaces}`}
                   </p>
                   <div className="aks-connectivity-card__actions">
                     <button
                       type="button"
                       className="gg-btn gg-btn--ghost gg-btn--sm"
-                      onClick={() => onSelectEntities([...comp.nodeIds, ...comp.memberIds], false)}
+                      onClick={() => onSelectEntities([...comp.nodeIds, ...comp.memberIds, ...comp.surfaceIds], false)}
                     >
                       {c.actions.select}
                     </button>
@@ -300,7 +303,7 @@ export function ConnectivityWorkspacePanel({
                       className="gg-btn gg-btn--ghost gg-btn--sm"
                       onClick={() => {
                         setIsolatedCompId(comp.id);
-                        onIsolateEntities([...comp.nodeIds, ...comp.memberIds]);
+                        onIsolateEntities([...comp.nodeIds, ...comp.memberIds, ...comp.surfaceIds]);
                       }}
                     >
                       {c.actions.isolate}
@@ -308,7 +311,7 @@ export function ConnectivityWorkspacePanel({
                     <button
                       type="button"
                       className="gg-btn gg-btn--secondary gg-btn--sm"
-                      onClick={() => onSelectEntities([...comp.nodeIds, ...comp.memberIds], true)}
+                      onClick={() => onSelectEntities([...comp.nodeIds, ...comp.memberIds, ...comp.surfaceIds], true)}
                     >
                       {c.actions.fit}
                     </button>
@@ -657,6 +660,7 @@ export function ConnectivityWorkspacePanel({
                 <select value={lpKind} onChange={(e) => setLpKind(e.target.value as PotentialLoadPathReport["sourceKind"])}>
                   <option value="node">Node</option>
                   <option value="member">Member</option>
+                  <option value="surface">{structuralCopy[locale].categories.surfaces}</option>
                   <option value="component">Component</option>
                   <option value="support">Support</option>
                   <option value="load">Load</option>
@@ -679,6 +683,10 @@ export function ConnectivityWorkspacePanel({
                   <dd className="gg-mono">{loadPathReport.reachableNodeIds.length}</dd>
                   <dt>{c.labels.reachableMembers}</dt>
                   <dd className="gg-mono">{loadPathReport.reachableMemberIds.length}</dd>
+                  {!!loadPathReport.reachableSurfaceIds.length && <>
+                    <dt>{structuralCopy[locale].categories.surfaces}</dt>
+                    <dd className="gg-mono">{loadPathReport.reachableSurfaceIds.length}</dd>
+                  </>}
                   <dt>{c.labels.reachableSupports}</dt>
                   <dd className="gg-mono">{loadPathReport.reachableSupportIds.length}</dd>
                   {loadPathReport.interrupted && (
@@ -692,7 +700,7 @@ export function ConnectivityWorkspacePanel({
                   <button
                     type="button"
                     className="gg-btn gg-btn--secondary gg-btn--sm"
-                    onClick={() => onSelectEntities([...loadPathReport.reachableNodeIds, ...loadPathReport.reachableMemberIds], true)}
+                    onClick={() => onSelectEntities([...loadPathReport.reachableNodeIds, ...loadPathReport.reachableMemberIds, ...loadPathReport.reachableSurfaceIds], true)}
                   >
                     {c.actions.fit}
                   </button>

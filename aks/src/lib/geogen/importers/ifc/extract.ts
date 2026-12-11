@@ -216,6 +216,7 @@ export function extractIfc(api: WebIfc.IfcAPI, runtime: typeof WebIfc, bytes: Ar
       if (Array.isArray(direction) && direction.length) entity.attributes.TrueNorthDirection = direction;
     }
     const structuralResources = new Map<number, IfcEntity>();
+    const surfaceResources = new Map<number, IfcEntity>();
     const structuralFields = ["Axis", "SharedPlacement", "OrientationOf2DPlane", "ConditionCoordinateSystem",
       "ConnectionConstraint", "PlacementRelTo", "RelativePlacement", "Location", "RefDirection", "ParentContext",
       "WorldCoordinateSystem", "VertexGeometry", "EdgeStart", "EdgeEnd", "EdgeElement", "EdgeGeometry", "Points", "Orientation",
@@ -224,16 +225,16 @@ export function extractIfc(api: WebIfc.IfcAPI, runtime: typeof WebIfc, bytes: Ar
       "ConnectionGeometry", "PointOnRelatingElement", "PointOnRelatedElement",
       "SweptArea", "OuterCurve", "InnerCurves", "Profiles", "ParentProfile", "Operator", "ExtrudedDirection",
       "AppliedLoad", "AppliedCondition", "Values"];
-    function retainStructuralResource(id: number, depth: number) {
-      if (depth > 64 || structuralResources.has(id) || structuralResources.size >= 100_000) return;
+    function retainStructuralResource(id: number, depth: number, collection = structuralResources) {
+      if (depth > 64 || collection.has(id) || collection.size >= 100_000) return;
       const row = read(id);
       if (!row) return;
       const className = row.constructor.name === "Object" ? api.GetNameFromTypeCode(row.type) : row.constructor.name;
       const record: IfcEntity = { expressId: id, className, globalId: null, name: label(row.Name) || className,
         kind: "other", representation: null, placement: null, attributes: attributes(row) };
       debit(record);
-      structuralResources.set(id, record);
-      for (const field of structuralFields) for (const target of refs(row[field])) retainStructuralResource(target, depth + 1);
+      collection.set(id, record);
+      for (const field of structuralFields) for (const target of refs(row[field])) retainStructuralResource(target, depth + 1, collection);
     }
     const hasAnalyticalMembers = [...entityById.values()].some(({ className }) => /^IfcStructural.*Member/i.test(className));
     const linkedPhysical = new Set<number>();
@@ -249,12 +250,13 @@ export function extractIfc(api: WebIfc.IfcAPI, runtime: typeof WebIfc, bytes: Ar
           for (const target of refs(row?.[field])) retainStructuralResource(target, 0);
         }
       }
-      if (linkedPhysical.has(entity.expressId)) {
-        if (entity.placement) retainStructuralResource(entity.placement, 0);
+      if (linkedPhysical.has(entity.expressId) || /^Ifc(?:Slab|Plate|Wall|Footing|OpeningElement)(?:StandardCase|ElementedCase)?$/i.test(entity.className)) {
+        const collection = linkedPhysical.has(entity.expressId) ? structuralResources : surfaceResources;
+        if (entity.placement) retainStructuralResource(entity.placement, 0, collection);
         for (const { identifier, itemIds, contextId } of entity.representations ?? []) {
           if (!/^(Axis|Reference|Body)$/i.test(identifier) || itemIds.length !== 1) continue;
-          retainStructuralResource(itemIds[0], 0);
-          if (contextId) retainStructuralResource(contextId, 0);
+          retainStructuralResource(itemIds[0], 0, collection);
+          if (contextId) retainStructuralResource(contextId, 0, collection);
         }
       }
       if (!/^Ifc(?:Structural|RelConnectsStructural|RelConnectsWithEccentricity)/i.test(entity.className)) continue;
@@ -400,6 +402,7 @@ export function extractIfc(api: WebIfc.IfcAPI, runtime: typeof WebIfc, bytes: Ar
       entities: [...entityById.values()], edges, sets, relationshipIssues, units, geo, originMeters, resources: [...resources.values()],
       parts: [...parts], warnings: [...warnings], failedProducts: [...invalid], transferBytes, semanticBytes,
       ...(structuralResources.size ? { structuralResources: [...structuralResources.values()] } : {}),
+      ...(surfaceResources.size ? { surfaceResources: [...surfaceResources.values()].filter(({ expressId }) => !structuralResources.has(expressId)) } : {}),
     };
     return { document, timings: { parsing, semantics, geometry: performance.now() - geometryStart } };
   } finally { api.CloseModel(model); }

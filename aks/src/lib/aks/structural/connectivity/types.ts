@@ -82,6 +82,9 @@ export interface StructuralConnectivityGraph {
   readonly nodes: readonly ConnectivityNode[];
   readonly nodeById: ReadonlyMap<string, ConnectivityNode>;
   readonly adjacency: ReadonlyMap<string, readonly string[]>;
+  readonly surfaceById: ReadonlyMap<string, import("../model.ts").PlanarStructuralSurface>;
+  readonly surfaceAdjacency: ReadonlyMap<string, readonly string[]>;
+  readonly surfaceSupports: ReadonlyMap<string, readonly string[]>;
   readonly memberAdjacency: ReadonlyMap<string, readonly StructuralIncidence[]>;
   readonly rigidLinksByNode: ReadonlyMap<string, readonly StructuralRigidLink[]>;
   readonly supportsByNode: ReadonlyMap<string, readonly StructuralSupport[]>;
@@ -109,6 +112,7 @@ export interface ConnectedComponent {
   readonly id: string;
   readonly index: number;
   readonly nodeIds: readonly string[];
+  readonly surfaceIds: readonly string[];
   readonly memberIds: readonly string[];
   readonly rigidLinkIds: readonly string[];
   readonly supportIds: readonly string[];
@@ -307,11 +311,12 @@ export interface MechanismScreeningReport {
 
 export interface PotentialLoadPathReport {
   readonly inspectionKind: "potential-load-path-topological";
-  readonly sourceKind: "load" | "node" | "member" | "component" | "support" | "load-case";
+  readonly sourceKind: "load" | "node" | "member" | "surface" | "component" | "support" | "load-case";
   readonly sourceId: string;
   readonly originNodeIds: readonly string[];
   readonly reachableNodeIds: readonly string[];
   readonly reachableMemberIds: readonly string[];
+  readonly reachableSurfaceIds: readonly string[];
   readonly reachableRigidLinkIds: readonly string[];
   readonly reachableSupportIds: readonly string[];
   readonly involvedComponentIds: readonly string[];
@@ -324,7 +329,7 @@ export interface PotentialLoadPathReport {
 }
 
 export interface ConnectivityReport {
-  readonly engineVersion: "0.4.1";
+  readonly engineVersion: "0.4.2";
   readonly modelId: string;
   readonly modelFingerprint: string;
   readonly topologicalFingerprint: string;

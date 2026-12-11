@@ -95,17 +95,18 @@ export function runMechanismScreening(
   const supportById = new Map(model.supports.map((s) => [s.id, s]));
 
   // Detect unsupported 2D/surface or non-standard configurations upfront
-  const hasUnsupportedSurfaceEntities = model.surfaces.length > 0;
+  const unsupportedSurfaces = model.surfaces.filter((surface) => surface.type !== "planar" || surface.confirmation === "confirmed");
+  const hasUnsupportedSurfaceEntities = unsupportedSurfaces.length > 0;
   if (hasUnsupportedSurfaceEntities) {
     findings.push(
       makeFinding({
         level: 1,
         status: "unsupported-configuration",
         severity: "info",
-        entityIds: model.surfaces.map((s) => s.id),
+        entityIds: unsupportedSurfaces.map((s) => s.id),
         code: "MECH-UNSUPPORTED-2D-SURFACES",
         hypothesis: "V0.4.1 mechanism screening covers 0D/1D frame, truss, support, release, and rigid-link topologies.",
-        detail: `${model.surfaces.length} surface entity(ies) present; 2D surface mechanism screening requires V0.4.2+`,
+        detail: `${unsupportedSurfaces.length} surface entity(ies) present; mixed-dimensional mechanism screening is pending FEM.`,
         limitation: "Surface entities are excluded from V0.4.1 rigid-body screening.",
       }),
     );

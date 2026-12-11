@@ -67,6 +67,7 @@ export interface IfcDocument {
   geo: IfcEntity[];
   originMeters: Vec3;
   structuralResources?: IfcEntity[];
+  surfaceResources?: IfcEntity[];
   resources: IfcResource[];
   parts: [number, IfcPart[]][];
   warnings: string[];

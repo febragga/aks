@@ -19,8 +19,12 @@ import type {
   StructuralConnectivityGraph,
   StructuralIncidence,
 } from "./types.ts";
+import { evaluateSurfaceBoundary, evaluateSurfaceConnection, surfaceModelIndex } from "../surfaces/engine.ts";
+import { evaluateSurfaceGeometry } from "../surfaces/geometry.ts";
 
 interface GraphCacheEntry {
+  readonly tolerance: number;
+  readonly model: StructuralModel;
   readonly kinematicFingerprint: string;
   readonly modelFingerprint: string;
   readonly graph: StructuralConnectivityGraph;
@@ -53,7 +57,8 @@ export function buildConnectivityGraph(
   const modelFingerprint = computeModelFingerprint(project, model);
 
   const cached = graphCache.get(model.id);
-  if (cached && cached.kinematicFingerprint === kinematicFingerprint) {
+  if (cached && cached.kinematicFingerprint === kinematicFingerprint && cached.tolerance === project.toleranceM
+    && cached.model.physicalAssociations === model.physicalAssociations && cached.model.loads === model.loads) {
     if (cached.modelFingerprint === modelFingerprint) return cached.graph;
     // Topology & kinematics identical (e.g. only visual color/label/material changed):
     // reuse derived graph without rebuilding adjacency or incidence lists!
@@ -70,6 +75,36 @@ export function buildConnectivityGraph(
   const loadsByEntity = new Map<string, StructuralLoad[]>();
   const physicalByAnalytical = new Map<string, PhysicalAssociation[]>();
   const relations: ConnectivityRelation[] = [];
+  const surfaceById = new Map(model.surfaces.flatMap((surface) => surface.type === "planar" ? [[surface.id, surface] as const] : [])
+    .sort(([a], [b]) => a.localeCompare(b)));
+  const surfaceAdjacency = new Map<string, string[]>();
+  const surfaceSupports = new Map<string, string[]>();
+  if (surfaceById.size) {
+    const index = surfaceModelIndex(model);
+    for (const surface of surfaceById.values()) {
+      if (surface.confirmation !== "confirmed" || !evaluateSurfaceGeometry(surface, project.toleranceM).properties) continue;
+      for (const boundary of surface.boundaries) {
+        if (boundary.kind === "free-edge" || evaluateSurfaceBoundary(surface, boundary, project.toleranceM)) continue;
+        appendMap(surfaceSupports, surface.id, boundary.id);
+        relations.push({ id: `rel:srf:${boundary.id}`, dimension: boundary.domain.kind === "point" ? "0d-2d" : "1d-2d",
+          kind: "support", sourceId: boundary.id, targetId: surface.id, directed: true });
+      }
+      for (const connection of surface.connections) {
+        if (connection.confirmation !== "confirmed" || evaluateSurfaceConnection(surface, connection, index, project.toleranceM)) continue;
+        const { kind, id } = connection.target;
+        const other = kind === "surface" ? surfaceById.get(id) : undefined;
+        if (other && (other.confirmation !== "confirmed" || !evaluateSurfaceGeometry(other, project.toleranceM).properties)) continue;
+        const member = kind === "member" ? index.members.get(id) : undefined;
+        for (const targetId of member ? [member.startNodeId, member.endNodeId] : [id]) {
+          appendMap(surfaceAdjacency, surface.id, targetId);
+          appendMap(surfaceAdjacency, targetId, surface.id);
+        }
+        relations.push({ id: `rel:srf:${connection.id}`, dimension: kind === "node" ? "0d-2d" : kind === "member" ? "1d-2d" : "2d-2d",
+          kind: kind === "node" ? "surface-point-connection" : kind === "member" ? "surface-line-connection" : "surface-surface-connection",
+          sourceId: id, targetId: surface.id, directed: false, metadata: { continuity: connection.continuity } });
+      }
+    }
+  }
 
   for (const node of model.nodes) {
     adjacency.set(node.id, new Set());
@@ -257,7 +292,7 @@ export function buildConnectivityGraph(
       connectionIds: conns.map((c) => c.id),
       nodalLoadIds: nLoads.map((l) => l.id),
       physicalAssociations: physicalByAnalytical.get(node.id) ?? [],
-      isIsolated: incidentMemberIds.length === 0 && links.length === 0,
+      isIsolated: incidentMemberIds.length === 0 && links.length === 0 && !surfaceAdjacency.has(node.id),
       hasSupport: sups.length > 0,
     };
     nodes.push(cNode);
@@ -272,6 +307,9 @@ export function buildConnectivityGraph(
     nodes,
     nodeById,
     adjacency: adjacencyLists,
+    surfaceById,
+    surfaceAdjacency,
+    surfaceSupports,
     memberAdjacency,
     rigidLinksByNode,
     supportsByNode,
@@ -286,7 +324,7 @@ export function buildConnectivityGraph(
     const firstKey = graphCache.keys().next().value;
     if (firstKey !== undefined) graphCache.delete(firstKey);
   }
-  graphCache.set(model.id, { kinematicFingerprint, modelFingerprint, graph });
+  graphCache.set(model.id, { tolerance: project.toleranceM, model, kinematicFingerprint, modelFingerprint, graph });
   return graph;
 }
 

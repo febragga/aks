@@ -4,6 +4,7 @@ import type { StructuralQuery } from "../../../lib/aks/structural/query";
 import { getHiddenEntityIds } from "../../../lib/aks/structural/selection.ts";
 import { resolveActionSpan } from "../../../lib/aks/structural/loads/span.ts";
 import { add } from "../../../lib/aks/structural/geometry.ts";
+import { evaluateSurfaceGeometry, surfaceMidOffset, surfaceToWorld } from "../../../lib/aks/structural/surfaces/geometry.ts";
 import { normalizeGltf, type ImportedScene } from "../../../lib/geogen/importers/akg-gltf.ts";
 import type { LoadedScenePackage } from "../../../lib/geogen/importers/scene-package";
 
@@ -64,7 +65,7 @@ export function modelDirection(viewDir: Vector): Vector {
   return [viewDir[0], -viewDir[2], viewDir[1]];
 }
 
-export function structuralScene(model: StructuralModel, query: StructuralQuery, origin: Vector) {
+export function structuralScene(model: StructuralModel, query: StructuralQuery, origin: Vector, tolerance: number) {
   const hidden = getHiddenEntityIds(model);
   const modifiedIds = new Set((model.modifications ?? []).map((m) => m.entityId));
   const points = model.nodes
@@ -111,13 +112,31 @@ export function structuralScene(model: StructuralModel, query: StructuralQuery, 
   const bounds = new Box3();
   const vector = new Vector3();
   for (const { position } of points) bounds.expandByPoint(vector.set(...position));
+  const surfaceSections = new Map((model.surfaceSections ?? []).map((section) => [section.id, section]));
+  const surfaces = model.surfaces.flatMap((surface) => {
+    if (surface.type !== "planar" || hidden.has(surface.id)) return [];
+    const geometry = evaluateSurfaceGeometry(surface, tolerance).properties;
+    if (!geometry) return [];
+    const section = surface.sectionId ? surfaceSections.get(surface.sectionId) : undefined;
+    const thickness = section?.thicknessM ?? 0;
+    const mid = surfaceMidOffset(surface, section);
+    const surfaceBounds = new Box3();
+    const heights = thickness > 0 && mid !== undefined ? [0, mid - thickness / 2, mid + thickness / 2] : [0];
+    for (const point of surface.outer) for (const height of heights)
+      surfaceBounds.expandByPoint(vector.set(...viewPosition(surfaceToWorld(surface.frame, point, height), origin)));
+    bounds.union(surfaceBounds);
+    return [{ surface, section, material: section?.materialId ? query.getMaterial(section.materialId) : undefined,
+      bounds: surfaceBounds, centroid: geometry.centroidLocal }];
+  });
+  const surfacesById = new Map(surfaces.map((item) => [item.surface.id, item]));
   const fitBounds = (id?: string | null) => {
     const point = id && byId.get(id), line = id && linesById.get(id);
     if (point) return new Box3().setFromCenterAndSize(new Vector3(...point.position), new Vector3(1, 1, 1));
     if (line) return new Box3().setFromPoints([new Vector3(...line.start), new Vector3(...line.end)]);
+    if (id && surfacesById.has(id)) return surfacesById.get(id)!.bounds.clone();
     return bounds;
   };
-  return { points, lines, supports, byId, linesById, bounds, fitBounds, origin, globalOrigin: viewPosition([0, 0, 0], origin) };
+  return { points, lines, surfaces, supports, byId, linesById, surfacesById, bounds, fitBounds, origin, globalOrigin: viewPosition([0, 0, 0], origin) };
 }
 
 export type StructuralScene = ReturnType<typeof structuralScene>;

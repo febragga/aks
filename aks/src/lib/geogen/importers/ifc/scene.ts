@@ -26,6 +26,7 @@ export interface IfcSceneInfo {
   relationships: number;
   geo: IfcDocument["geo"];
   structuralResources?: IfcDocument["structuralResources"];
+  surfaceResources?: IfcDocument["surfaceResources"];
   originMeters: Vec3;
   units: IfcDocument["units"];
   failedProducts: number[];
@@ -260,7 +261,7 @@ export async function buildIfcScene(doc: IfcDocument, name: string, hash: string
       ifc: { index, componentToExpress, expressToComponent, expressToCore, schema: doc.sourceSchema, title: doc.title, views: doc.views,
         sourceEntities: doc.sourceEntities, products: products.length, rendered, withoutRepresentation: products.filter(({ representation }) => representation === null).length,
         spatial: Object.keys(layers).length, sets: doc.sets.length - quantities, quantities, relationships: relationships.length, geo: doc.geo,
-        units: doc.units, structuralResources: doc.structuralResources, originMeters: doc.originMeters,
+        units: doc.units, structuralResources: doc.structuralResources, surfaceResources: doc.surfaceResources, originMeters: doc.originMeters,
         failedProducts: doc.failedProducts, warnings, transferBytes: doc.transferBytes, semanticBytes: doc.semanticBytes,
         timings: { ...times, normalization } },
     };

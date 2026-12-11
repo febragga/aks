@@ -1,4 +1,5 @@
 import type { SupportedLocale } from "../../lib/akg/i18n/config";
+import { surfaceCopy, surfaceIssueCopy } from "./surface-copy";
 import type {
   StructuralEntityKind,
   ValidationCategory,
@@ -1041,7 +1042,9 @@ export function validationCopy(locale: L): ValidationCopyBundle {
   const sugs = SUGGESTIONS[locale];
   return {
     ...base,
-    formatMessage: (issue) => interpolate(msgs[issue.messageKey] ?? issue.messageKey, issue.messageParams),
-    formatSuggestion: (issue) => sugs[issue.suggestionKey] ?? issue.suggestionKey,
+    formatMessage: (issue) => issue.ruleId.startsWith("SRF-")
+      ? surfaceIssueCopy(locale, issue.messageKey, String(issue.messageParams?.label ?? issue.entityIds[0])) ?? issue.messageKey
+      : interpolate(msgs[issue.messageKey] ?? issue.messageKey, issue.messageParams),
+    formatSuggestion: (issue) => issue.ruleId.startsWith("SRF-") ? surfaceCopy(locale)("inspect") : sugs[issue.suggestionKey] ?? issue.suggestionKey,
   };
 }

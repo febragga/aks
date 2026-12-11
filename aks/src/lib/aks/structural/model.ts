@@ -72,11 +72,70 @@ export interface StructuralMember extends Entity {
 }
 
 export type SourceAttributes = Readonly<Record<string, string | number | boolean | null | readonly (string | number | boolean | null)[]>>;
-export interface StructuralSurface extends Entity {
+export interface LegacyStructuralSurface extends Entity {
   readonly type: "surface" | "plate" | "shell" | "membrane";
   readonly contoursM?: readonly (readonly Vector[])[];
   readonly placement?: Frame;
   readonly attributes?: SourceAttributes;
+}
+
+export type SurfaceKind = "slab" | "wall" | "foundation-slab" | "roof-slab" | "ramp" | "generic";
+export type SurfaceBehavior = "plate" | "membrane" | "shell" | "unspecified";
+export type SurfaceReference = { readonly kind: "top" | "middle" | "bottom" }
+  | { readonly kind: "custom"; readonly offsetM: number };
+export type SurfaceConfirmation = "proposed" | "confirmed";
+export type SurfaceDomain = { readonly kind: "point"; readonly point: Point2 }
+  | { readonly kind: "line"; readonly start: Point2; readonly end: Point2 };
+
+export interface SurfaceOpening extends Entity {
+  readonly kind: "through" | "recess" | "niche" | "interference" | "candidate";
+  readonly loop: readonly Point2[];
+  readonly confirmation: SurfaceConfirmation;
+}
+
+export interface SurfaceConnection extends Entity {
+  readonly target: { readonly kind: "node" | "member" | "surface"; readonly id: string };
+  readonly domain: SurfaceDomain;
+  readonly targetDomain?: SurfaceDomain;
+  readonly memberInterval?: readonly [number, number];
+  readonly eccentricityM?: Vector;
+  readonly continuity: "contact" | "undefined" | "rigid" | "released" | "elastic";
+  readonly conditions?: DofConditions;
+  readonly frame?: "global" | "surface-local";
+  readonly confirmation: SurfaceConfirmation;
+}
+
+export interface SurfaceBoundaryCondition extends Entity {
+  readonly kind: "point-support" | "line-support" | "edge-restraint" | "free-edge";
+  readonly domain: SurfaceDomain;
+  readonly conditions: DofConditions;
+  readonly frame: "global" | "surface-local";
+}
+
+export interface PlanarStructuralSurface extends Entity {
+  readonly type: "planar";
+  readonly physicalKind: SurfaceKind;
+  readonly behavior: SurfaceBehavior;
+  readonly frame: Frame;
+  readonly outer: readonly Point2[];
+  readonly sectionId?: string;
+  readonly reference: SurfaceReference;
+  readonly openings: readonly SurfaceOpening[];
+  readonly connections: readonly SurfaceConnection[];
+  readonly boundaries: readonly SurfaceBoundaryCondition[];
+  readonly confirmation: SurfaceConfirmation;
+  readonly metadata?: SourceAttributes;
+}
+
+export type StructuralSurface = LegacyStructuralSurface | PlanarStructuralSurface;
+
+export interface SurfaceSection extends Entity {
+  readonly family: "homogeneous-constant";
+  readonly thicknessM: number;
+  readonly materialId?: string;
+  readonly constitutiveModel: "linear-elastic-isotropic" | "unspecified";
+  readonly assumptions?: readonly string[];
+  readonly metadata?: SourceAttributes;
 }
 
 export interface SectionGeometry {
@@ -308,7 +367,7 @@ export interface PhysicalAssociation {
   readonly analyticalId: string;
   readonly physical: SourceReference;
   readonly relation: SourceReference;
-  readonly method: "ifc-explicit";
+  readonly method: "ifc-explicit" | "ifc-derived";
 }
 
 export interface RetainedRecord extends Entity {
@@ -396,6 +455,7 @@ export interface StructuralModel extends Entity {
   readonly nodes: readonly StructuralNode[];
   readonly members: readonly StructuralMember[];
   readonly surfaces: readonly StructuralSurface[];
+  readonly surfaceSections?: readonly SurfaceSection[];
   readonly sections: readonly StructuralSection[];
   readonly materials: readonly StructuralMaterial[];
   readonly connections: readonly StructuralConnection[];

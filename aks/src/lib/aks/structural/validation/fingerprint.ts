@@ -60,7 +60,10 @@ export function computeModelFingerprint(project: StructuralProject, model: Struc
     modelId: model.id,
     nodes: sortedById(model.nodes),
     members: sortedById(model.members),
-    surfaces: sortedById(model.surfaces),
+    surfaces: sortedById(model.surfaces.map((surface) => surface.type !== "planar" ? surface : ({ ...surface,
+      openings: sortedById(surface.openings), connections: sortedById(surface.connections), boundaries: sortedById(surface.boundaries),
+    }))),
+    surfaceSections: sortedById(model.surfaceSections),
     sections: sortedById(model.sections),
     materials: sortedById(model.materials),
     connections: sortedById(model.connections),
@@ -102,7 +105,13 @@ export function computeTopologicalFingerprint(model: StructuralModel): string {
         canonicalValue(m.endOffsetsM ?? null),
         m.endOffsetsFrame ?? "global",
       ]),
-    surfaces: [...model.surfaces].sort((a, b) => a.id.localeCompare(b.id)).map((s) => s.id),
+    surfaces: sortedById(model.surfaces.map((surface) => surface.type !== "planar" ? { id: surface.id } : ({
+      id: surface.id, behavior: surface.behavior, frame: surface.frame, outer: surface.outer, confirmation: surface.confirmation,
+      openings: sortedById(surface.openings.map(({ id, loop, kind, confirmation }) => ({ id, loop, kind, confirmation }))),
+      connections: sortedById(surface.connections.map(({ id, target, domain, targetDomain, memberInterval, eccentricityM, continuity,
+        confirmation, conditions, frame }) => ({ id, target, domain, targetDomain, memberInterval, eccentricityM, continuity, confirmation, conditions, frame }))),
+      boundaries: sortedById(surface.boundaries.map(({ id, kind, domain, conditions, frame }) => ({ id, kind, domain, conditions, frame }))),
+    }))),
     connections: [...model.connections]
       .sort((a, b) => a.id.localeCompare(b.id))
       .map((c) => [c.id, c.nodeId, c.memberId, c.end ?? null, c.status]),
@@ -136,6 +145,7 @@ export function computeMechanicalFingerprint(model: StructuralModel): string {
   const payload = {
     kin: computeKinematicFingerprint(model),
     sections: sortedById(model.sections),
+    surfaceSections: sortedById(model.surfaceSections),
     materials: [...model.materials]
       .sort((a, b) => a.id.localeCompare(b.id))
       .map((m) => ({

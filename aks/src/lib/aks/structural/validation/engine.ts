@@ -11,6 +11,7 @@ import { integrityRules } from "./rules/integrity.ts";
 import { loadRules } from "./rules/loads.ts";
 import { materialRules } from "./rules/material.ts";
 import { sectionRules } from "./rules/section.ts";
+import { surfaceRules } from "./rules/surfaces.ts";
 import { resolveValidationTolerances } from "./tolerances.ts";
 import type {
   ValidationCounts,
@@ -89,6 +90,7 @@ export function createDefaultValidationRegistry(): ValidationRuleRegistry {
     ...loadRules,
     ...ifcConsistencyRules,
     ...connectivityRules,
+    ...surfaceRules,
   ]);
 }
 
@@ -119,6 +121,7 @@ export class ValidationEngine {
       readiness: {
         ...report.readiness,
         modelValid: false,
+        surfaceModelReady: report.readiness.surfaceModelReady === "not-applicable" ? "not-applicable" : false,
         validationUpToDate: false,
         statusKey: "validation-incomplete",
         blockingReasons: report.readiness.blockingReasons.includes("validation-outdated")
@@ -312,7 +315,7 @@ export class ValidationEngine {
     }
 
     const report: ValidationReport = {
-      engineVersion: "0.4.1",
+      engineVersion: "0.4.2",
       projectId: project.id,
       modelId: model.id,
       revisionId: project.revisionId,

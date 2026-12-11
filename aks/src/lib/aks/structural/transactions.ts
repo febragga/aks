@@ -14,7 +14,9 @@ import type {
   StructuralProject,
   StructuralRigidLink,
   StructuralSection,
+  StructuralSurface,
   StructuralSupport,
+  SurfaceSection,
 } from "./model.ts";
 
 export interface EntityUpdate<T> {
@@ -24,6 +26,8 @@ export interface EntityUpdate<T> {
 
 export interface StructuralChangeSet {
   readonly modelId: string;
+  readonly surfaces?: EntityUpdate<readonly StructuralSurface[]>;
+  readonly surfaceSections?: EntityUpdate<StructuralModel["surfaceSections"]>;
   readonly nodesAdded?: readonly StructuralNode[];
   readonly nodesRemoved?: readonly StructuralNode[];
   readonly nodesUpdated?: readonly EntityUpdate<StructuralNode>[];
@@ -78,7 +82,7 @@ type CollectionOrder = Readonly<{ before: readonly string[]; after: readonly str
 
 export function isEmptyChangeSet(change: StructuralChangeSet): boolean {
   return !(
-    change.nodesAdded?.length ||
+    change.surfaces || change.surfaceSections || change.nodesAdded?.length ||
     change.nodesRemoved?.length ||
     change.nodesUpdated?.length ||
     change.membersAdded?.length ||
@@ -111,6 +115,8 @@ export function invertChangeSet(change: StructuralChangeSet): StructuralChangeSe
 
   return {
     modelId: change.modelId,
+    surfaces: change.surfaces && { before: change.surfaces.after, after: change.surfaces.before },
+    surfaceSections: change.surfaceSections && { before: change.surfaceSections.after, after: change.surfaceSections.before },
     nodesAdded: change.nodesRemoved?.length ? [...change.nodesRemoved] : undefined,
     nodesRemoved: change.nodesAdded?.length ? [...change.nodesAdded] : undefined,
     nodesUpdated: invertUpdates(change.nodesUpdated),
@@ -282,6 +288,7 @@ export function applyModelChangeSet(model: StructuralModel, change: StructuralCh
   const result: StructuralModel = {
     ...model,
     nodes: nextNodes,
+    surfaces: change.surfaces?.after ?? model.surfaces,
     members: nextMembers,
     sections: patchCollection(model.sections, change.sectionsAdded, change.sectionsRemoved, change.sectionsUpdated),
     materials: materialsById && change.materialOrder ? change.materialOrder.after.map((id) => materialsById.get(id)!) : materials,
@@ -293,6 +300,11 @@ export function applyModelChangeSet(model: StructuralModel, change: StructuralCh
     connections: nextConnections,
     physicalAssociations: nextPhysical,
   };
+  if (change.surfaceSections) {
+    const mutable = result as { surfaceSections?: readonly SurfaceSection[] };
+    if (change.surfaceSections.after) mutable.surfaceSections = change.surfaceSections.after;
+    else delete mutable.surfaceSections;
+  }
   if (nextRigidLinks && nextRigidLinks.length > 0) {
     (result as { rigidLinks?: readonly StructuralRigidLink[] }).rigidLinks = nextRigidLinks;
   } else {
@@ -399,6 +411,8 @@ export function computeModelChangeSet(before: StructuralModel, after: Structural
 
   return {
     modelId: after.id,
+    surfaces: before.surfaces !== after.surfaces ? { before: before.surfaces, after: after.surfaces } : undefined,
+    surfaceSections: before.surfaceSections !== after.surfaceSections ? { before: before.surfaceSections, after: after.surfaceSections } : undefined,
     nodesAdded: nodes.added,
     nodesRemoved: nodes.removed,
     nodesUpdated: nodes.updated,

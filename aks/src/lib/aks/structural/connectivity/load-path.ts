@@ -39,6 +39,9 @@ export function inspectPotentialLoadPath(
   if (selection.kind === "node") {
     if (graph.nodeById.has(selection.id)) originNodeSet.add(selection.id);
     else interruptionReason = "selected-node-not-found";
+  } else if (selection.kind === "surface") {
+    if (graph.surfaceById.get(selection.id)?.confirmation === "confirmed") originNodeSet.add(selection.id);
+    else interruptionReason = "selected-surface-not-confirmed";
   } else if (selection.kind === "member") {
     const m = memberById.get(selection.id);
     if (m) {
@@ -51,6 +54,7 @@ export function inspectPotentialLoadPath(
     const comp = compById.get(selection.id);
     if (comp) {
       for (const nId of comp.nodeIds) originNodeSet.add(nId);
+      for (const id of comp.surfaceIds) if (graph.surfaceById.get(id)?.confirmation === "confirmed") originNodeSet.add(id);
     } else {
       interruptionReason = "selected-component-not-found";
     }
@@ -115,8 +119,9 @@ export function inspectPotentialLoadPath(
     }
   }
 
-  const originNodeIds = [...originNodeSet].sort((a, b) => a.localeCompare(b));
-  if (originNodeIds.length === 0) {
+  const origins = [...originNodeSet].sort((a, b) => a.localeCompare(b));
+  const originNodeIds = origins.filter((id) => graph.nodeById.has(id));
+  if (origins.length === 0) {
     return {
       inspectionKind: "potential-load-path-topological",
       sourceKind: selection.kind,
@@ -124,6 +129,7 @@ export function inspectPotentialLoadPath(
       originNodeIds: [],
       reachableNodeIds: [],
       reachableMemberIds: [],
+      reachableSurfaceIds: [],
       reachableRigidLinkIds: [],
       reachableSupportIds: [],
       involvedComponentIds: [],
@@ -137,16 +143,28 @@ export function inspectPotentialLoadPath(
   }
 
   // BFS traversal respecting detached 6-DOF releases (an end with all 3 translations released breaks force path!)
-  const visitedNodes = new Set<string>(originNodeIds);
-  const queue = [...originNodeIds];
+  const visitedNodes = new Set<string>(origins);
+  const queue = [...origins];
   const reachableMembers = new Set<string>();
   const reachableLinks = new Set<string>();
   const reachableSupports = new Set<string>();
   const ambiguousRelations = new Set<string>();
   const releaseBoundaryMembers = new Set<string>();
+  const surfaceMembers = new Map<string, string[]>();
+  for (const relation of graph.relations) if (relation.kind === "surface-line-connection") {
+    const members = surfaceMembers.get(relation.targetId) ?? [];
+    members.push(relation.sourceId);
+    surfaceMembers.set(relation.targetId, members);
+  }
 
   for (let head = 0; head < queue.length; head++) {
     const nodeId = queue[head];
+    for (const other of graph.surfaceAdjacency.get(nodeId) ?? []) if (!visitedNodes.has(other)) {
+      visitedNodes.add(other);
+      queue.push(other);
+    }
+    for (const id of graph.surfaceSupports.get(nodeId) ?? []) reachableSupports.add(id);
+    for (const id of surfaceMembers.get(nodeId) ?? []) reachableMembers.add(id);
     const cNode = graph.nodeById.get(nodeId);
     if (!cNode) continue;
 
@@ -186,7 +204,7 @@ export function inspectPotentialLoadPath(
   }
 
   const involvedComponentIds = components
-    .filter((c) => c.nodeIds.some((nId) => visitedNodes.has(nId)))
+    .filter((c) => c.nodeIds.some((nId) => visitedNodes.has(nId)) || c.surfaceIds.some((id) => visitedNodes.has(id)))
     .map((c) => c.id)
     .sort((a, b) => a.localeCompare(b));
 
@@ -203,8 +221,9 @@ export function inspectPotentialLoadPath(
     sourceKind: selection.kind,
     sourceId: selection.id,
     originNodeIds,
-    reachableNodeIds: [...visitedNodes].sort((a, b) => a.localeCompare(b)),
+    reachableNodeIds: [...visitedNodes].filter((id) => graph.nodeById.has(id)).sort((a, b) => a.localeCompare(b)),
     reachableMemberIds: [...reachableMembers].sort((a, b) => a.localeCompare(b)),
+    reachableSurfaceIds: [...visitedNodes].filter((id) => graph.surfaceById.has(id)).sort((a, b) => a.localeCompare(b)),
     reachableRigidLinkIds: [...reachableLinks].sort((a, b) => a.localeCompare(b)),
     reachableSupportIds: [...reachableSupports].sort((a, b) => a.localeCompare(b)),
     involvedComponentIds,
