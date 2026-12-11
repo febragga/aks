@@ -26,8 +26,17 @@ import { usePresentation } from "./state/presentation-store";
 import { connectDualViewPreferences, isMixedView, useDualView, type DualPreset } from "./state/dual-view";
 import { setLoadingView } from "./state/load-display";
 import { DualViewToolbar, SplitPaneChrome } from "./components/dual-view-controls";
+import { ValidationPopoverButton } from "./components/validation-panel";
 import { structuralSelectionBridge } from "../../lib/aks/structural/selection-bridge";
 import { inspectDiscrepancies, type ModelDiscrepancy } from "../../lib/aks/structural/discrepancies";
+import {
+  computeModelFingerprint,
+  validateStructuralProject,
+  type ValidationFix,
+  type ValidationIssue,
+  type ValidationProfileId,
+  type ValidationReport,
+} from "../../lib/aks/structural/validation";
 import { ifcDiscrepancyInput } from "./scene/ifc-discrepancy-input";
 import { useAppSettings } from "./state/settings-store";
 import { useViewerStore } from "./state/viewer-store";
@@ -615,6 +624,9 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
   const previousSplit = useRef(false);
   const setStructuralView = structure.setView;
   const [discrepanciesOpen, setDiscrepanciesOpen] = useState(false);
+  const [validationProfile, setValidationProfile] = useState<ValidationProfileId>("standard-3d-frame");
+  const [validationReport, setValidationReport] = useState<ValidationReport | null>(null);
+  const [validationHighlight, setValidationHighlight] = useState(true);
   const mixed = isMixedView(dualPreset);
   const analytical = mixed ? (dualPreset === "overlay" || panes[activePane === 1 ? 1 : 0].role !== "physical") : structure.view === "analytical";
   useEffect(() => {
@@ -773,6 +785,56 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     useInspection.getState().setTool("selection");
     setContextMenu(null);
   }
+  const currentValidationFingerprint = useMemo(
+    () => (loadingProject && loadingModel ? computeModelFingerprint(loadingProject, loadingModel) : null),
+    [loadingProject, loadingModel],
+  );
+  const activeValidationReport =
+    validationReport && loadingModel && validationReport.modelId === loadingModel.id ? validationReport : null;
+  const validationUpToDate = Boolean(
+    activeValidationReport &&
+      currentValidationFingerprint &&
+      activeValidationReport.modelFingerprint === currentValidationFingerprint &&
+      activeValidationReport.profile === validationProfile,
+  );
+  function runValidation(nextProfile: ValidationProfileId = validationProfile, projectOverride = loadingProject, modelOverride = loadingModel) {
+    if (!projectOverride || !modelOverride) return;
+    const physical = ifc && boundSourceId ? ifcDiscrepancyInput(ifc, boundSourceId, projectOverride.toleranceM) : undefined;
+    const nextReport = validateStructuralProject(projectOverride, {
+      modelId: modelOverride.id,
+      profile: nextProfile,
+      physicalReferences: physical,
+    });
+    setValidationReport(nextReport);
+  }
+  function selectValidationIssue(issue: ValidationIssue, fit = false) {
+    const entityIds = issue.entityIds.filter((id) => Boolean(structure.query?.getEntity(id)));
+    if (entityIds.length > 0) {
+      structure.selectEntities(entityIds);
+      if (validationHighlight) structure.setDiagnosticId(entityIds[0]);
+      const physicalIds = bridge ? [...bridge.resolve(entityIds, []).physical] : [];
+      if (physicalIds.length > 0) useViewerStore.getState().selectMany(physicalIds);
+      if (fit) handleFrameIds([...entityIds, ...physicalIds]);
+    } else if (fit) {
+      handleFrameIds();
+    }
+  }
+  function applyValidationFixInWorkspace(fix: ValidationFix) {
+    if (!loadingProject || !loadingModel || !currentValidationFingerprint) {
+      return { ok: false, error: "model-not-found" };
+    }
+    if (fix.safety !== "safe-deterministic") return { ok: false, error: "fix-not-safe" };
+    if (fix.modelFingerprint !== currentValidationFingerprint) return { ok: false, error: "stale-revision" };
+    const result = structure.executeTransaction(fix.commands, "validation-fix:" + fix.ruleId);
+    if (!result.ok) {
+      setErrorMessage(c.errors[result.error] ?? result.error);
+      return { ok: false, error: result.error };
+    }
+    setErrorMessage(null);
+    const updatedModel = result.project.models.find((m) => m.id === loadingModel.id);
+    if (updatedModel) runValidation(validationProfile, result.project, updatedModel);
+    return { ok: true };
+  }
   function chooseDiscrepancy(item: ModelDiscrepancy, action: "select" | "fit" | "isolate") {
     if (!mixed && item.physicalId) changePreset("overlay");
     const ids = item.analyticalId ? [item.analyticalId] : [];
@@ -929,6 +991,26 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
               <DualViewToolbar preset={dualPreset} onPreset={changePreset} physical={c.physical} analytical={c.analytical}
                 mobile={compactSplit} inspector={inspector} inspectorLabel={c.inspector} closeLabel={copy.controlsClose}
                 requestDiscrepancies={setDiscrepanciesOpen} discrepancies={discrepancies} onDiscrepancy={chooseDiscrepancy} />
+              {structure.model && (
+                <ValidationPopoverButton
+                  model={structure.model}
+                  report={activeValidationReport}
+                  upToDate={validationUpToDate}
+                  profile={validationProfile}
+                  highlightEnabled={validationHighlight}
+                  onProfileChange={(next) => {
+                    setValidationProfile(next);
+                    runValidation(next);
+                  }}
+                  onValidate={() => runValidation(validationProfile)}
+                  onToggleHighlight={(enabled) => {
+                    setValidationHighlight(enabled);
+                    if (!enabled) structure.setDiagnosticId(null);
+                  }}
+                  onSelectIssue={selectValidationIssue}
+                  onApplyFix={applyValidationFixInWorkspace}
+                />
+              )}
             </div>
             {!mixed && !analytical && canChoosePhysicalSource && <label className="aks-view-field">{sc.physicalSource}
               <select value={source} onChange={(event) => setPhysicalSource({ modelId: structure.model?.id,

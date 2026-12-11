@@ -9970,3 +9970,382 @@ dialog::backdrop {
   .aks-dual-toolbar .aks-view-switch > button { padding-inline: 7px; }
   .aks-dual-toolbar .aks-view-switch { gap: 2px; }
 }
+
+/* ==========================================================================
+   AKS V0.4.0 — Structural Validation Panel & Issue Inspector
+   ========================================================================== */
+
+.aks-validation-popover {
+  inline-size: min(30rem, calc(100vw - 24px));
+  max-block-size: min(44rem, 78dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gg-border-strong) transparent;
+}
+
+.aks-validation-panel {
+  display: grid;
+  gap: 10px;
+  font-size: 0.78rem;
+  color: var(--gg-text-primary);
+}
+
+.aks-validation-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.aks-validation-head__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.aks-validation-head__controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.aks-validation-profile select {
+  min-block-size: 28px;
+  padding: 2px 8px;
+  border-radius: var(--gg-radius-sm);
+  border: 1px solid var(--gg-border-subtle);
+  background: var(--gg-bg-app);
+  color: var(--gg-text-primary);
+  font-size: 0.74rem;
+}
+
+.aks-validation-state {
+  padding: 2px 7px;
+  border-radius: var(--gg-radius-sm);
+  font-size: 0.68rem;
+  font-weight: 600;
+  border: 1px solid var(--gg-border-subtle);
+  background: var(--gg-bg-subtle);
+  color: var(--gg-text-secondary);
+}
+
+.aks-validation-state[data-state="invalid"] {
+  color: var(--gg-danger);
+  background: var(--gg-danger-bg);
+  border-color: var(--gg-danger-border);
+}
+
+.aks-validation-state[data-state="valid-with-warnings"],
+.aks-validation-state[data-state="outdated"],
+.aks-validation-state[data-state="inconclusive"] {
+  color: var(--gg-status-warning);
+  border-color: color-mix(in srgb, var(--gg-status-warning) 45%, transparent);
+}
+
+.aks-validation-state[data-state="up-to-date"] {
+  color: var(--gg-status-success);
+  border-color: color-mix(in srgb, var(--gg-status-success) 45%, transparent);
+}
+
+.aks-validation-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.aks-validation-outdated {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: var(--gg-radius-sm);
+  border: 1px solid color-mix(in srgb, var(--gg-status-warning) 45%, transparent);
+  background: color-mix(in srgb, var(--gg-status-warning) 10%, var(--gg-bg-panel));
+  color: var(--gg-text-primary);
+  font-size: 0.74rem;
+}
+
+.aks-validation-counts {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.aks-validation-counts > div {
+  display: grid;
+  gap: 2px;
+  padding: 6px 5px;
+  border-radius: var(--gg-radius-sm);
+  border: 1px solid var(--gg-border-subtle);
+  background: var(--gg-bg-subtle);
+  text-align: center;
+}
+
+.aks-validation-counts span {
+  font-size: 0.64rem;
+  color: var(--gg-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aks-validation-counts strong {
+  font-size: 0.86rem;
+}
+
+.aks-validation-counts > div[data-kind="error"] strong { color: var(--gg-danger); }
+.aks-validation-counts > div[data-kind="warning"] strong { color: var(--gg-status-warning); }
+.aks-validation-counts > div[data-kind="passed"] strong { color: var(--gg-status-success); }
+
+.aks-validation-readiness {
+  display: grid;
+  gap: 6px;
+  padding: 9px 10px;
+  border-radius: var(--gg-radius-sm);
+  border: 1px solid var(--gg-border-subtle);
+  background: var(--gg-bg-app);
+}
+
+.aks-validation-readiness__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+
+.aks-validation-readiness__status {
+  color: var(--gg-text-secondary);
+  font-size: 0.72rem;
+}
+
+.aks-validation-readiness__flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 0.72rem;
+  color: var(--gg-text-secondary);
+}
+
+.aks-validation-gates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.aks-validation-gate {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  border: 1px solid var(--gg-border-subtle);
+  background: var(--gg-bg-subtle);
+}
+
+.aks-validation-gate[data-ok="true"] {
+  color: var(--gg-status-success);
+}
+
+.aks-validation-gate[data-ok="false"] {
+  color: var(--gg-danger);
+  border-color: var(--gg-danger-border);
+}
+
+.aks-validation-note {
+  color: var(--gg-text-muted);
+  font-size: 0.7rem;
+  line-height: 1.4;
+}
+
+.aks-validation-filters {
+  display: grid;
+  gap: 6px;
+}
+
+.aks-validation-filters input[type="search"],
+.aks-validation-filters select {
+  min-inline-size: 0;
+  min-block-size: 30px;
+  padding: 3px 7px;
+  border-radius: var(--gg-radius-sm);
+  border: 1px solid var(--gg-border-subtle);
+  background: var(--gg-bg-app);
+  color: var(--gg-text-primary);
+  font-size: 0.74rem;
+}
+
+.aks-validation-filters__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.aks-validation-list-wrap {
+  max-block-size: 200px;
+  overflow-y: auto;
+  border: 1px solid var(--gg-border-subtle);
+  border-radius: var(--gg-radius-sm);
+  background: var(--gg-bg-app);
+  padding: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gg-border-strong) transparent;
+}
+
+.aks-validation-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 3px;
+}
+
+.aks-validation-row {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--gg-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .aks-validation-row:hover {
+    background: var(--gg-bg-subtle);
+  }
+}
+
+.aks-validation-row[aria-pressed="true"] {
+  background: var(--gg-accent-soft);
+  border-color: var(--gg-accent-border);
+}
+
+.aks-validation-row__icon {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+li[data-severity="error"] .aks-validation-row__icon { color: var(--gg-danger); }
+li[data-severity="warning"] .aks-validation-row__icon { color: var(--gg-status-warning); }
+li[data-severity="info"] .aks-validation-row__icon { color: var(--gg-accent); }
+
+.aks-validation-row__body {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.aks-validation-row__meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.69rem;
+  color: var(--gg-text-secondary);
+}
+
+.aks-validation-row__msg {
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+
+.aks-validation-fix-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: var(--gg-accent-soft);
+  color: var(--gg-accent);
+  font-size: 0.65rem;
+}
+
+.aks-validation-inspector {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--gg-radius-sm);
+  border: 1px solid var(--gg-border-subtle);
+  background: var(--gg-bg-subtle);
+}
+
+.aks-validation-inspector__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.aks-validation-inspector__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.aks-validation-inspector__msg {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.aks-validation-facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 10px;
+  font-size: 0.73rem;
+}
+
+.aks-validation-facts dt {
+  color: var(--gg-text-secondary);
+}
+
+.aks-validation-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.aks-validation-fix-box {
+  display: grid;
+  gap: 6px;
+}
+
+.aks-validation-fix-preview {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 5px;
+  border: 1px solid var(--gg-accent-border);
+  background: var(--gg-bg-panel);
+}
+
+.aks-validation-fix-preview ul {
+  margin: 0;
+  padding-left: 16px;
+  display: grid;
+  gap: 3px;
+  font-size: 0.73rem;
+}
+
+.aks-validation-feedback {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--gg-status-success);
+}
+
+@media (max-width: 600px) {
+  .aks-validation-counts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .aks-validation-filters__row {
+    grid-template-columns: 1fr;
+  }
+}
