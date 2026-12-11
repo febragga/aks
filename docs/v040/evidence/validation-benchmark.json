@@ -1,0 +1,72 @@
+{
+  "version": "0.4.0",
+  "node": "v22.14.0",
+  "platform": "win32-x64",
+  "timestamp": "2026-12-11T20:15:50.928Z",
+  "results": [
+    {
+      "targetScale": 100,
+      "nodes": 27,
+      "members": 54,
+      "supports": 9,
+      "totalEntities": 90,
+      "coldMs": 19.94,
+      "warmCacheMs": 0.404,
+      "errors": 0,
+      "warnings": 0,
+      "passedRules": 28,
+      "modelValid": true,
+      "solverReady": false,
+      "heapDeltaMB": 1.61,
+      "cacheHit": true
+    },
+    {
+      "targetScale": 1000,
+      "nodes": 343,
+      "members": 882,
+      "supports": 49,
+      "totalEntities": 1274,
+      "coldMs": 54.56,
+      "warmCacheMs": 3.031,
+      "errors": 0,
+      "warnings": 0,
+      "passedRules": 28,
+      "modelValid": true,
+      "solverReady": false,
+      "heapDeltaMB": 8.04,
+      "cacheHit": true
+    },
+    {
+      "targetScale": 10000,
+      "nodes": 2744,
+      "members": 7644,
+      "supports": 196,
+      "totalEntities": 10584,
+      "coldMs": 502.07,
+      "warmCacheMs": 26.776,
+      "errors": 0,
+      "warnings": 0,
+      "passedRules": 28,
+      "modelValid": true,
+      "solverReady": false,
+      "heapDeltaMB": 69.07,
+      "cacheHit": true
+    },
+    {
+      "targetScale": 50000,
+      "nodes": 13824,
+      "members": 39744,
+      "supports": 576,
+      "totalEntities": 54144,
+      "coldMs": 3813.83,
+      "warmCacheMs": 162.195,
+      "errors": 0,
+      "warnings": 0,
+      "passedRules": 28,
+      "modelValid": true,
+      "solverReady": false,
+      "heapDeltaMB": 163.85,
+      "cacheHit": true
+    }
+  ]
+}
