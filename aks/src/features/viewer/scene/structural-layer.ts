@@ -248,6 +248,10 @@ export function buildCPlaneGridLayer(
 
   for (const item of [minor, major, uAxis, vAxis]) {
     if (item) {
+      item.material.depthWrite = false;
+      item.material.polygonOffset = true;
+      item.material.polygonOffsetFactor = 2;
+      item.material.polygonOffsetUnits = 4;
       lists.push(item);
       group.add(item);
     }

@@ -46,7 +46,7 @@ export function buildSurfaceLayer(data: StructuralScene, dark: boolean, axes: bo
     const proposed = surface.confirmation === "proposed";
     const color = proposed ? surfaceColors.proposed : surfaceColors.regular;
     const plane = new Mesh(new ShapeGeometry(shape), new MeshBasicMaterial({ color, side: DoubleSide,
-      transparent: true, opacity: .22, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }));
+      transparent: true, opacity: .22, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
     plane.layers.set(layerIndex.members);
     plane.userData.surfaceId = id;
     plane.renderOrder = 1;
