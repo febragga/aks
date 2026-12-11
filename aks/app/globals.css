@@ -9985,6 +9985,10 @@ dialog::backdrop {
 }
 
 .aks-validation-panel {
+  --aks-val-ok: light-dark(#146c3a, #6ee7a8);
+  --aks-val-warn: light-dark(#8a4b00, #facc15);
+  --aks-val-err: light-dark(#a61b1b, #fca5a5);
+  --aks-val-note: light-dark(#475569, #cbd5e1);
   display: grid;
   gap: 10px;
   font-size: 0.78rem;
@@ -10032,7 +10036,7 @@ dialog::backdrop {
 }
 
 .aks-validation-state[data-state="invalid"] {
-  color: var(--gg-danger);
+  color: var(--aks-val-err);
   background: var(--gg-danger-bg);
   border-color: var(--gg-danger-border);
 }
@@ -10040,13 +10044,13 @@ dialog::backdrop {
 .aks-validation-state[data-state="valid-with-warnings"],
 .aks-validation-state[data-state="outdated"],
 .aks-validation-state[data-state="inconclusive"] {
-  color: var(--gg-status-warning);
-  border-color: color-mix(in srgb, var(--gg-status-warning) 45%, transparent);
+  color: var(--aks-val-warn);
+  border-color: color-mix(in srgb, var(--aks-val-warn) 45%, transparent);
 }
 
 .aks-validation-state[data-state="up-to-date"] {
-  color: var(--gg-status-success);
-  border-color: color-mix(in srgb, var(--gg-status-success) 45%, transparent);
+  color: var(--aks-val-ok);
+  border-color: color-mix(in srgb, var(--aks-val-ok) 45%, transparent);
 }
 
 .aks-validation-bar {
@@ -10096,9 +10100,9 @@ dialog::backdrop {
   font-size: 0.86rem;
 }
 
-.aks-validation-counts > div[data-kind="error"] strong { color: var(--gg-danger); }
-.aks-validation-counts > div[data-kind="warning"] strong { color: var(--gg-status-warning); }
-.aks-validation-counts > div[data-kind="passed"] strong { color: var(--gg-status-success); }
+.aks-validation-counts > div[data-kind="error"] strong { color: var(--aks-val-err); }
+.aks-validation-counts > div[data-kind="warning"] strong { color: var(--aks-val-warn); }
+.aks-validation-counts > div[data-kind="passed"] strong { color: var(--aks-val-ok); }
 
 .aks-validation-readiness {
   display: grid;
@@ -10147,16 +10151,16 @@ dialog::backdrop {
 }
 
 .aks-validation-gate[data-ok="true"] {
-  color: var(--gg-status-success);
+  color: var(--aks-val-ok);
 }
 
 .aks-validation-gate[data-ok="false"] {
-  color: var(--gg-danger);
+  color: var(--aks-val-err);
   border-color: var(--gg-danger-border);
 }
 
 .aks-validation-note {
-  color: var(--gg-text-muted);
+  color: var(--aks-val-note);
   font-size: 0.7rem;
   line-height: 1.4;
 }
@@ -10233,8 +10237,8 @@ dialog::backdrop {
   flex-shrink: 0;
 }
 
-li[data-severity="error"] .aks-validation-row__icon { color: var(--gg-danger); }
-li[data-severity="warning"] .aks-validation-row__icon { color: var(--gg-status-warning); }
+li[data-severity="error"] .aks-validation-row__icon { color: var(--aks-val-err); }
+li[data-severity="warning"] .aks-validation-row__icon { color: var(--aks-val-warn); }
 li[data-severity="info"] .aks-validation-row__icon { color: var(--gg-accent); }
 
 .aks-validation-row__body {
@@ -10338,7 +10342,7 @@ li[data-severity="info"] .aks-validation-row__icon { color: var(--gg-accent); }
 .aks-validation-feedback {
   margin: 0;
   font-size: 0.72rem;
-  color: var(--gg-status-success);
+  color: var(--aks-val-ok);
 }
 
 @media (max-width: 600px) {
