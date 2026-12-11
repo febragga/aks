@@ -1,8 +1,28 @@
 # HANDOFF — AKS (`Architecture, Knowledge & Structures`)
 
-- **Estado atual** `V0.3.5 — Dual View System` (`aks@0.3.5`) **aprovada com limitações** (`Approved with limitations`, `solverReady: false`, `FIX-M05` encerrado). Próxima etapa: **`V0.4.0 — Structural Validation Engine`** (arquitetura preliminar pronta em `docs/v040/`).
-- **Workspace** `C:/Site-AKS`, branch `feat/dual-view-system` criada sobre a baseline verificada da V0.3.4 (`feat/loads-supports` · `63892bc`; `main` permanece em `f88320c` aguardando merge humano sequencial de `feat/loads-supports` e `feat/dual-view-system`).
-- **Relatórios técnicos e revisão Phase C** [Revisão V0.3.5](docs/v035/V035_REVIEW.md) · [Achados](docs/v035/V035_FINDINGS.md) · [Avaliação de release](docs/v035/V035_RELEASE_ASSESSMENT.md) · [Handoff final V0.3.5](docs/v035/V035_FINAL_HANDOFF.md) · [Arquitetura preliminar V0.4.0](docs/v040/V040_PRELIMINARY_ARCHITECTURE.md)
+- **Estado atual** `V0.4.0 — Structural Validation Engine` (`aks@0.4.0`) **implementada e verificada** (`Approved with limitations`, `modelValid` operacional dentro das 49 regras implementadas, **`solverReady: false`**, `FIX-M05` confirmado encerrado). Próxima etapa: **`V0.4.1 — Connectivity & Stability Engine`**.
+- **Workspace** `C:/Site-AKS`, branch `feat/structural-validation-engine` criada sobre `main` (`e84a4eb`). Não realizado merge automático na `main` nem push remoto.
+- **Documentação V0.4.0** [Auditoria Baseline](docs/v040/V040_BASELINE_AUDIT.md) · [Arquitetura da Validation Engine](docs/v040/VALIDATION_ENGINE_ARCHITECTURE.md) · [Catálogo de Regras (49)](docs/v040/VALIDATION_RULE_CATALOG.md) · [Matriz de Testes](docs/v040/VALIDATION_TEST_MATRIX.md) · [Sub-roadmap V0.4](docs/v040/V04_SUBROADMAP.md) · [Relatório Técnico V0.4.0](docs/v040/V040_TECHNICAL_REPORT.md) · [Handoff para V0.4.1 + Preparação 2D V0.4.2](docs/v040/V040_FINAL_HANDOFF_TO_V041.md)
+
+## V0.4.0 — Structural Validation Engine (11/12/2026)
+
+- **Validation Core desacoplado de UI/Three.js (`aks/src/lib/aks/structural/validation/`):**
+  - Política centralizada de tolerâncias em SI (`tolerances.ts`), identidade determinística independente de ordem e sem timestamps (`fingerprint.ts`), contexto com spatial hashing 3D para nós e AABBs de barras (`context.ts`), registro modular com ordenação topológica por dependências (`registry.ts`) e taxonomia 0D/1D/2D (`types.ts`) pronta para lajes/superfícies na `V0.4.2`.
+  - **49 regras determinísticas** em 7 categorias: integridade referencial (`REF-001`–`REF-008`), geometria (`GEO-001`–`GEO-010`), seções paramétricas/DXF (`SEC-001`–`SEC-006`), materiais e compatibilidade isotrópica (`MAT-001`–`MAT-006`), vínculos e liberações (`BND-001`–`BND-006`), carregamentos/casos/combinações (`LOD-001`–`LOD-008`) e consistência IFC físico–analítica (`IFC-001`–`IFC-005`).
+  - **Correções transacionais seguras (`fixes.ts`):** prévia explícita, verificação estrita de fingerprint/revisão (`stale-revision`), execução via Command Bus com Undo/Redo e revalidação automática.
+  - **Readiness Gate (`readiness.ts`):** avaliação formal em 8 eixos separando `modelValid` de **`solverReady: false`** (literal estrito).
+- **Validation UI (`validation-panel.tsx`, `validation-copy.ts`, `viewer.tsx`, `globals.css`):**
+  - Painel dedicado em `PT-BR`, `EN` e `FR` preservando identidade Vermelho Mineral e contraste WCAG 2.2 AA (tokens `light-dark()` corrigidos após auditoria Axe), integrado ao Explorer, Inspector e Dual View com destaque não destrutivo, 7 filtros, Issue Inspector, aviso de revisão desatualizada e prévia/aplicação de correções seguras.
+- **Roadmap oficial sincronizada (`ROADMAP.md`, `aks/src/lib/aks/roadmap.ts`):** 6 macrofases e 39 marcos incorporando `V0.4.0`–`V0.4.5`, evolução `V0.5.0`–`V1.0.0` e `Structural Design Engine` de longo prazo, validada 1:1 por `tests/roadmap.test.mjs` e `scripts/verify-roadmap.mjs`.
+- **Verificações reproduzidas:**
+  - `npm run typecheck`: PASS (`0` erros) · `npm run lint`: PASS (`0` erros)
+  - `npm test`: PASS (**`193/193`**, 184 existentes + 9 suítes novas `18.1`–`18.9`)
+  - `npm run test:ifc-reference`: PASS (`5/5` IfcOpenShell `0.8.5`) · `npm run test:loads-ifc-reference`: PASS (`5/5`)
+  - `npm run benchmark:validation`: `90` entidades (`19.94 ms` frio / `0.404 ms` cache), `1.274` (`54.56 ms` / `3.031 ms`), `10.584` (`502.07 ms` / `26.776 ms`), `54.144` (`3,813.83 ms` / `162.195 ms`, `163.85 MB` heap delta)
+  - Builds: `npm run build` (Next.js) PASS · `GEOGEN_STATIC_EXPORT=1 npm run build` PASS
+  - Playwright + Axe WCAG 2.2 AA: `test:validation:browser`, `test:roadmap:browser`, `test:aks`, `test:dual-view:browser` — todos PASS (`0` erros, `0` violações Axe)
+- **Limitações registradas:** `solverReady: false`; conectividade topológica completa e mecanismos pertencem à `V0.4.1`; superfícies/lajes nativas à `V0.4.2`; validação em tablet físico e GPU dedicada segue pendente.
+- **Próximo passo:** Revisão humana de `feat/structural-validation-engine` e início da **`V0.4.1 — Connectivity & Stability Engine`** conforme [V040_FINAL_HANDOFF_TO_V041.md](docs/v040/V040_FINAL_HANDOFF_TO_V041.md).
 
 ## Polimento de UI da Viewport e Menu `...` (11/12/2026)
 

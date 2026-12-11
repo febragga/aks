@@ -72,12 +72,12 @@ try {
   await pt.page.goto(`${baseUrl}/#roadmap`, { waitUntil: "networkidle" });
   const dialog = pt.page.locator("dialog.aks-roadmap-dialog[open]");
   await dialog.waitFor({ timeout: 10_000 });
-  assert.equal(await dialog.locator("details[data-milestone]").count(), 19);
-  await dialog.getByText("V0.3.2").first().waitFor();
-  await dialog.getByText("V0.3.3").first().waitFor();
-  await dialog.locator('[data-milestone="v0.3.3"] [data-status="implemented"]').first().waitFor();
-  await dialog.locator('[data-milestone="v0.3.4"] [data-status="implemented"]').first().waitFor();
+  assert.equal(await dialog.locator("details[data-milestone]").count(), 39);
+  await dialog.getByText("V0.3.5", { exact: true }).first().waitFor();
+  await dialog.getByText("V0.4.0", { exact: true }).first().waitFor();
   await dialog.locator('[data-milestone="v0.3.5"] [data-status="implemented"]').first().waitFor();
+  await dialog.locator('[data-milestone="v0.4.0"] [data-status="implemented"]').first().waitFor();
+  await dialog.locator('[data-milestone="v0.4.1"] [data-status="planned"]').first().waitFor();
   await scanAxe(pt.page, "roadmapDesktopLightPT");
   await capture(pt.page, "01-roadmap-desktop-light-pt");
 
@@ -102,7 +102,7 @@ try {
   await pt.page.locator("dialog.aks-roadmap-dialog[open]").waitFor({ state: "detached", timeout: 5_000 });
   await scanAxe(pt.page, "homeDesktopLightPT");
   await pt.context.close();
-  report.runs.push("Desktop PT-BR light: direct /#roadmap, 19 milestones, MEP phase filter & expansion, Escape close, navbar reopen, button close, 0 Axe violations.");
+  report.runs.push("Desktop PT-BR light: direct /#roadmap, 39 milestones, MEP phase filter & expansion, Escape close, navbar reopen, button close, 0 Axe violations.");
 
   // 5. Dark tablet FR (768x1024)
   const fr = await createPage({

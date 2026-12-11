@@ -25,30 +25,50 @@ test("Roadmap structured data stays 1:1 synchronized with ROADMAP.md", () => {
     ["V0.3.4", "Loads & Supports"],
     ["V0.3.5", "Dual View System"],
     ["V0.4.0", "Structural Validation Engine"],
-    ["V0.5.0", "Structural Solver"],
-    ["V0.6.0", "Structural Results"],
-    ["V0.7.0", "Surface & FEM Analysis"],
-    ["V0.7.1", "MEP Federation & Clash Coordination"],
-    ["V0.7.2", "Structural Openings Engine"],
-    ["V0.7.3", "Opening Analysis & Structural Verification"],
+    ["V0.4.1", "Connectivity & Stability Engine"],
+    ["V0.4.2", "Analytical Surface Core"],
+    ["V0.4.3", "Load Transfer Engine"],
+    ["V0.4.4", "Discretization & Mesh Engine"],
+    ["V0.4.5", "Solver Interface & Readiness"],
+    ["V0.5.0", "Linear Static Solver: 3D Frame"],
+    ["V0.5.1", "Solver Benchmarking & Numerical Stability"],
+    ["V0.5.2", "Multiple Load Cases & Combinations"],
+    ["V0.5.3", "Solver Performance & Sparse Matrices"],
+    ["V0.5.4", "Experimental Plate Solver"],
+    ["V0.5.5", "Experimental Coupled Frame & Plate Solver"],
+    ["V0.6.0", "Structural Results Core"],
+    ["V0.6.1", "Axial, Shear & Moment Diagrams"],
+    ["V0.6.2", "Deformed Shape & Displacements"],
+    ["V0.6.3", "Surface Results & Contour Maps"],
+    ["V0.6.4", "Load Combination Envelopes"],
+    ["V0.6.5", "Structural Analysis Reports"],
+    ["V0.7.0", "Advanced Surface & FEM Engine"],
+    ["V0.7.1", "MEP Federation"],
+    ["V0.7.2", "Structural Openings"],
+    ["V0.7.3", "Opening Analysis & Verification"],
     ["V0.7.4", "Intelligent MEP Resolution"],
-    ["V0.8.0", "Structural Interoperability"],
+    ["V0.7.5", "Ribbed & Orthotropic Slabs"],
+    ["V0.7.6", "Flat Slabs & Variable Thickness"],
+    ["V0.7.7", "Foundation Surfaces & Elastic Supports"],
+    ["V0.7.8", "Curved Shells"],
+    ["V0.8.0", "IFC & BCF Interoperability"],
     ["V0.9.0", "Validation & Benchmarking"],
-    ["V1.0.0", "Structural Analysis"],
+    ["V1.0.0", "First Stable Release"],
+    ["Long-Term", "Structural Design Engine"],
   ];
 
   assert.equal(ROADMAP_MILESTONES.length, expectedMilestones.length);
-  assert.equal(ROADMAP_PHASES.length, 5);
+  assert.equal(ROADMAP_PHASES.length, 6);
   const app = JSON.parse(readFileSync(path.join(repoRoot, "aks/package.json"), "utf8"));
   assert.equal(ROADMAP_META.currentVersion, "V" + app.version);
-  assert.equal(ROADMAP_META.nextVersion, "V0.4.0");
-  assert.equal(ROADMAP_MILESTONES.find(({ id }) => id === "v0.3.3").status, "implemented");
-  assert.equal(ROADMAP_MILESTONES.find(({ id }) => id === "v0.3.4").status, "implemented");
+  assert.equal(ROADMAP_META.nextVersion, "V0.4.1");
+  assert.equal(ROADMAP_MILESTONES.find(({ id }) => id === "v0.3.5").status, "implemented");
+  assert.equal(ROADMAP_MILESTONES.find(({ id }) => id === "v0.4.0").status, "implemented");
   assert.equal(ROADMAP_MILESTONES.find(({ id }) => id === ROADMAP_META.currentMilestoneId).status, "implemented");
-  for (const mepId of ["v0.7.1", "v0.7.2", "v0.7.3", "v0.7.4"]) {
-    assert.equal(ROADMAP_MILESTONES.find(({ id }) => id === mepId).status, "planned");
+  for (const futureId of ["v0.4.1", "v0.4.2", "v0.4.3", "v0.4.4", "v0.4.5", "v0.5.0", "v0.7.1", "v0.7.2", "v0.7.3", "v0.7.4", "v1.0.0", "v1.x-design"]) {
+    assert.equal(ROADMAP_MILESTONES.find(({ id }) => id === futureId).status, "planned");
   }
-  assert.match(markdown, /^- \*\*Etapa atual:\*\* `V0\.3\.5`/m);
+  assert.match(markdown, /^- \*\*Etapa atual:\*\* `V0\.4\.0`/m);
 
   let lastMarkdownPos = -1;
   for (let i = 0; i < expectedMilestones.length; i++) {

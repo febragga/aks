@@ -1,12 +1,12 @@
 # AKS — Roadmap (`Architecture, Knowledge & Structures`)
 
-- **Etapa atual:** `V0.3.5` — Dual View System *(implementada com limitações · `Approved with limitations`)*
-- **Próxima etapa:** `V0.4.0` — Structural Validation Engine
+- **Etapa atual:** `V0.4.0` — Structural Validation Engine *(implementada com limitações · `solverReady: false`)*
+- **Próxima etapa:** `V0.4.1` — Connectivity & Stability Engine
 - **Responsável:** Fernando Braga
 - **Repositório independente:** `https://github.com/febragga/aks`
 - **Fonte estruturada sincronizada com o site:** [aks/src/lib/aks/roadmap.ts](aks/src/lib/aks/roadmap.ts) *(consistência verificada automaticamente por `aks/tests/roadmap.test.mjs`)*
 
-> A validação matemática acompanha cada etapa que introduz cálculo. A `V0.9.0` amplia a cobertura e a homologação independente. Nenhuma etapa utiliza datas de lançamento fictícias ou percentuais arbitrários.
+> A validação matemática acompanha cada etapa que introduz cálculo. A `V0.9.0` amplia a cobertura e a homologação independente. Nenhuma etapa utiliza datas de lançamento fictícias ou percentuais arbitrários. Nenhuma funcionalidade futura é marcada como implementada.
 
 ---
 
@@ -58,103 +58,165 @@
 - Domínio independente de materiais estruturais: categorias iniciais (concreto, aço estrutural, aço de armadura, madeira, alumínio, alvenaria, genéricos e personalizados), propriedades elásticas isotrópicas ($E, G, \nu, K$), massa/peso específico, dilatação térmica, resistências, classe estrutural, modelo constitutivo e proveniência por propriedade.
 - Extração IFC (`IFC2x3`, `IFC4`, `IFC4.3` experimental), Material Library, gráfico elástico e visualização por material em barras e prismas derivados.
 - Revisão independente pós-correções (`2184181`) concluída com parecer **`Approved with limitations`**: `FIX-M01`–`FIX-M04` e `FIX-M06`–`FIX-M09` verificados independentemente (oráculos Python 50 dígitos); `FIX-M05` encerrado na `V0.3.5`.
-- Extensibilidade planejada para ortotropia, anisotropia, não linearidade e efeitos diferidos sem declarar suporte de solver antes de implementação validada.
 - Documentação: [Auditoria V0.3.3](docs/v033/V033_AUDIT.md) · [Relatório técnico](docs/v033/TECHNICAL_REPORT.md) · [Revisão pós-correções](docs/v033/V033_POST_FIX_INDEPENDENT_REVIEW.md) · [Regressão](docs/v033/V033_FIX_REGRESSION_REPORT.md)
 
 ### V0.3.4 — Loads & Supports *(implementada com limitações)*
 
 - Apoios com seis graus de liberdade (fixo, livre, mola, orientados), liberações em extremidades de barras, cargas pontuais, distribuídas, momentos, variações térmicas, peso próprio declarativo derivado (exigindo $\rho$ e $A$ válidos), casos e combinações lineares.
 - Resultantes mecânicas em torno da origem global (Neumaier), física polar vs axial no espelhamento, cinemática térmica livre e interpretação IFC condicionada à evidência disponível (`solverReady: false`).
-- Revisão independente Phase C concluída com parecer **`Approved with limitations`** após correções locais `FIX-L01`–`FIX-L04` (`168/168` testes, oráculos Python 50 dígitos + Gauss-Legendre, 5/5 corpus IFC, Playwright + Axe normal/estático).
+- Revisão independente Phase C concluída com parecer **`Approved with limitations`** após correções locais `FIX-L01`–`FIX-L04` (`168/168` testes, oráculos Python 50 dígitos + Gauss-Legendre, `5/5` corpus IFC, Playwright + Axe normal/estático).
 - Documentação: [Relatório técnico](docs/v034/TECHNICAL_REPORT.md) · [Revisão independente](docs/v034/V034_REVIEW.md) · [Verificação matemática](docs/v034/V034_INDEPENDENT_MATHEMATICAL_VERIFICATION.md) · [Avaliação de release](docs/v034/V034_RELEASE_ASSESSMENT.md)
 
 ### V0.3.5 — Dual View System *(implementada com limitações)*
 
 - Integração completa entre Modelo Físico e Modelo Analítico (`Physical`, `Analytical`, `Overlay`, `Split`), estilos por seção e por material, seleção/câmera/cortes sincronizados, inspeção de discrepâncias físico–analíticas e atualização incremental de buffers WebGL (`InstancedMesh` + `instanceColor`).
 - `FIX-M05` encerrado (`0` reconstruções de geometria / `0` escritas de matriz em edição de cor em `10.000` barras), cache LRU de cargas (`1,40 ms` p50 aquecido em `10.000` barras) e escalonamento de rótulos (`REV-L07` + `FIX-DV01`).
-- Revisão independente Phase C concluída com parecer **`Approved with limitations`** (`solverReady: false`) após correções locais `FIX-DV01`, `FIX-DV02`, `FIX-DV04` e `FIX-DV05` (`184/184` testes, oráculos Python 50 dígitos, `5/5` + `5/5` IFC, builds normal/estático, `11/11` suítes Playwright + Axe). Limitações registradas: carga fria `10k` (`66,30 ms` p50), FPS Split sob SwiftShader e ausência de teste em GPU dedicada/tablet físico.
+- Revisão independente Phase C concluída com parecer **`Approved with limitations`** (`solverReady: false`) após correções locais `FIX-DV01`, `FIX-DV02`, `FIX-DV04` e `FIX-DV05`.
 - Documentação: [Relatório técnico](docs/v035/TECHNICAL_REPORT.md) · [Revisão independente](docs/v035/V035_REVIEW.md) · [Avaliação de release](docs/v035/V035_RELEASE_ASSESSMENT.md) · [Handoff final](docs/v035/V035_FINAL_HANDOFF.md)
 
 ---
 
-## 3. Structural Analysis
+## 3. Structural Validation & Analysis Readiness
 
-### V0.4.0 — Structural Validation Engine *(planejada)*
+### V0.4.0 — Structural Validation Engine *(implementada)*
 
-- Conectividade, componentes isolados, barras duplicadas, completude de seções, materiais e apoios, consistência elástica, investigação de estabilidade cinemática e mecanismos com bloqueio explícito pré-solver.
-- Documentação: [Diagnósticos estruturais](docs/STRUCTURAL_DIAGNOSTICS.md) · [Arquitetura preliminar V0.4.0](docs/v040/V040_PRELIMINARY_ARCHITECTURE.md)
+- Motor centralizado, determinístico e extensível de validação estrutural desacoplado de Three.js e React, operando sobre snapshots consistentes do `StructuralProject` com política centralizada de tolerâncias em SI e preparação arquitetural para entidades 2D (lajes/placas/cascas).
+- 49 regras modulares cobrindo integridade referencial (`REF-001`–`REF-008`), geometria (`GEO-001`–`GEO-010`), seções paramétricas/DXF (`SEC-001`–`SEC-006`), materiais e compatibilidade isotrópica (`MAT-001`–`MAT-006`), vínculos e liberações (`BND-001`–`BND-006`), carregamentos/casos/combinações (`LOD-001`–`LOD-008`) e consistência IFC físico–analítica (`IFC-001`–`IFC-005`).
+- Painel dedicado de Validação Estrutural (PT-BR, EN, FR) integrado ao Explorer, Inspector e Dual View System com destaque não destrutivo, Issue Inspector, filtros, controle de revisão desatualizada, infraestrutura de correções transacionais reversíveis com prévia explícita e gate formal de prontidão (`modelValid` distinto de `solverReady: false`).
+- Documentação: [Auditoria Baseline](docs/v040/V040_BASELINE_AUDIT.md) · [Arquitetura da Engine](docs/v040/VALIDATION_ENGINE_ARCHITECTURE.md) · [Catálogo de Regras](docs/v040/VALIDATION_RULE_CATALOG.md) · [Sub-roadmap V0.4](docs/v040/V04_SUBROADMAP.md) · [Relatório Técnico V0.4.0](docs/v040/V040_TECHNICAL_REPORT.md) · [Handoff para V0.4.1](docs/v040/V040_FINAL_HANDOFF_TO_V041.md)
 
-### V0.5.0 — Structural Solver *(planejada)*
+### V0.4.1 — Connectivity & Stability Engine *(planejada)*
 
-- Avaliação de arquitetura (WASM local, API Python/PyNite ou híbrida), validação do contrato `SolverInput`/`SolverOutput` e integração inicial de análise elástica linear 3D de reticulados.
-- Documentação: [Arquitetura do Solver](docs/AKS_SOLVER_ARCHITECTURE.md)
+- Grafo de conectividade estrutural, componentes conexos, união controlada de nós, divisão de barras, detecção de interseções, conectividade de apoios, compatibilidade de liberações, ligações rígidas, excentricidades de extremidade (`end offsets`), triagem preliminar de mecanismos, inspetor de caminhos de carga, visualização de conectividade e benchmarks.
 
-### V0.6.0 — Structural Results *(planejada)*
+### V0.4.2 — Analytical Surface Core *(planejada)*
 
-- Reações de apoio, deslocamentos nodais, deformada escalada, esforços normais ($N$), cortantes ($V_y, V_z$), momentos fletores ($M_y, M_z$), torção ($T$), diagramas interativos e verificação de equilíbrio global.
+- Entidades analíticas nativas de superfície (`surface` / `opening`), geometria e contornos poligonais, seções e espessuras de superfície, propriedades constitutivas, referenciais locais, planos de referência e offsets, aberturas analíticas, conexões ponto/linha/superfície, modelagem manual de lajes, adaptadores IFC de lajes e superfícies analíticas, validação 2D, representação físico–analítica, persistência/migração nativa e benchmarks.
 
-### V0.7.0 — Surface & FEM Analysis *(planejada)*
+### V0.4.3 — Load Transfer Engine *(planejada)*
 
-- Discretização por elementos finitos, modelagem e análise de placas, cascas, paredes estruturais e outros elementos de superfície, preparando suporte a materiais ortotrópicos.
+- Esquema de cargas superficiais (uniformes, regionais, lineares e pontuais sobre superfícies), peso próprio de superfícies, áreas tributárias, distribuição unidirecional e bidirecional aproximada de lajes, cargas equivalentes em barras, contratos de projeção de carga para FEM, proveniência de carga, conservação de forças e momentos, prevenção de dupla contagem e visualização da transferência de cargas.
+
+### V0.4.4 — Discretization & Mesh Engine *(planejada)*
+
+- Esquema de malha, discretização de barras, malhas quadrilaterais, triangulares e poligonais, restrições de aberturas, nós compartilhados, refinamento global e local, validação de qualidade de malha, mapeamento de graus de liberdade, condições de contorno e cargas, invalidação e regeneração incremental, visualização do modelo de elementos finitos e benchmarks de discretização.
+
+### V0.4.5 — Solver Interface & Readiness *(planejada)*
+
+- Contratos `AnalysisRequest` e `AnalysisResult`, capacidades do solver, compilador do modelo de análise, registro global de graus de liberdade, compilador de restrições, registro de formulações de elementos, compilador de cargas, interface de adaptadores de solver, avaliação de backends, prontidão formal de análise, fingerprinting do modelo, infraestrutura de Worker de análise, benchmarks do compilador e handoff final para a `V0.5`.
 
 ---
 
-## 4. Multidisciplinary Coordination
+## 4. Structural Analysis
 
-> **Dependências arquiteturais registradas (não implementadas na V0.3.3):** as etapas `V0.7.1`–`V0.7.4` reutilizarão o núcleo geométrico BVH/distâncias já preservado em `aks/src/lib/akg/clash/`, o contrato `StructuralProject` (seções, materiais, resultados e malhas FEM de `V0.3.1`–`V0.7.0`) e o rastreio semântico IFC (`IfcOpeningElement`, `IfcRelVoidsElement`, `GlobalId`).
+### V0.5.0 — Linear Static Solver: 3D Frame *(planejada)*
 
-### V0.7.1 — MEP Federation & Clash Coordination *(planejada)*
+- Integração do primeiro solver elástico linear estático para pórticos e treliças 3D consumindo o modelo compilado da `V0.4.5`, com verificação explícita de condicionamento e equilíbrio.
+- Documentação: [Arquitetura do Solver](docs/AKS_SOLVER_ARCHITECTURE.md)
 
-- Federação IFC multidisciplinar (estrutura + instalações MEP).
-- Coordenadas compartilhadas e validação de alinhamento entre disciplinas.
-- Hard Clash e Soft Clash.
-- Clearance Analysis.
-- Reconhecimento de aberturas existentes (`IfcOpeningElement` / `IfcRelVoidsElement`).
-- Revisões e agrupamento de interferências.
+### V0.5.1 — Solver Benchmarking & Numerical Stability *(planejada)*
+
+- Homologação numérica contra soluções analíticas fechadas e solvers de referência, diagnóstico de condicionamento de matriz, sensibilidade a rigidez contrastante e regressão de precisão.
+
+### V0.5.2 — Multiple Load Cases & Combinations *(planejada)*
+
+- Resolução eficiente para múltiplos casos de carga via reutilização de fatoração, superposição linear auditável e avaliação de combinações de estado limite.
+
+### V0.5.3 — Solver Performance & Sparse Matrices *(planejada)*
+
+- Montagem e solução esparsa de sistemas lineares, reordenação de graus de liberdade, execução em Worker sem bloqueio da UI e benchmarks de escalabilidade.
+
+### V0.5.4 — Experimental Plate Solver *(planejada)*
+
+- Formulação experimental de elementos de placa para lajes discretizadas na `V0.4.4`, com limites de teoria de placa fina/espessa explicitamente declarados e benchmarks de convergência.
+
+### V0.5.5 — Experimental Coupled Frame & Plate Solver *(planejada)*
+
+- Acoplamento experimental entre barras 3D e elementos de placa compartilhando nós e graus de liberdade compatíveis, preservando verificações de equilíbrio global.
+
+### V0.6.0 — Structural Results Core *(planejada)*
+
+- Núcleo de armazenamento, indexação e consulta de resultados estruturais imutáveis associados à revisão do modelo e ao caso/combinação avaliado.
+
+### V0.6.1 — Axial, Shear & Moment Diagrams *(planejada)*
+
+- Diagramas interativos de esforço normal ($N$), cortantes ($V_y, V_z$), momentos fletores ($M_y, M_z$) e torção ($T$) com amostragem exata ao longo das barras e sondagem pontual.
+
+### V0.6.2 — Deformed Shape & Displacements *(planejada)*
+
+- Visualização de deformada escalada, deslocamentos nodais, rotações e reações de apoio com controle de escala e verificação visual de compatibilidade.
+
+### V0.6.3 — Surface Results & Contour Maps *(planejada)*
+
+- Mapas de contorno e isofaixas de deslocamentos, momentos de placa, cortantes e forças de membrana sobre elementos de superfície discretizados.
+
+### V0.6.4 — Load Combination Envelopes *(planejada)*
+
+- Cálculo e visualização de envoltórias máximas e mínimas entre combinações de carga com rastreabilidade do caso determinante por estação ou nó.
+
+### V0.6.5 — Structural Analysis Reports *(planejada)*
+
+- Relatórios técnicos estruturados de análise com resumo do modelo, validações, verificações de equilíbrio global, reações, deslocamentos e esforços extremos.
+
+### V0.7.0 — Advanced Surface & FEM Engine *(planejada)*
+
+- Evolução do motor FEM de superfícies para modelos estruturais gerais de lajes, paredes portantes, acoplamentos complexos e estudos de convergência de malha.
+
+---
+
+## 5. Multidisciplinary Coordination
+
+> **Dependências arquiteturais registradas (não implementadas na V0.4.0):** as etapas `V0.7.1`–`V0.7.4` reutilizarão o núcleo geométrico BVH/distâncias já preservado em `aks/src/lib/akg/clash/`, o contrato `StructuralProject` e o rastreio semântico IFC (`IfcOpeningElement`, `IfcRelVoidsElement`, `GlobalId`).
+
+### V0.7.1 — MEP Federation *(planejada)*
+
+- Federação IFC multidisciplinar (estrutura + instalações MEP), coordenadas compartilhadas, alinhamento entre disciplinas, Hard Clash, Soft Clash, Clearance Analysis, reconhecimento de aberturas existentes (`IfcOpeningElement` / `IfcRelVoidsElement`), revisões e agrupamento de interferências.
 - Referência de núcleo preservado: [Clash Detection Engine](docs/CLASH_DETECTION_ENGINE.md)
 
-### V0.7.2 — Structural Openings Engine *(planejada)*
+### V0.7.2 — Structural Openings *(planejada)*
 
-- Propostas paramétricas de aberturas.
-- Furos circulares e retangulares.
-- Passagens em vigas, lajes e paredes.
-- Luvas, shafts e agrupamento de passagens próximas.
-- Operações booleanas não destrutivas sobre a geometria derivada.
-- Histórico transacional e associação semântica entre elementos MEP, aberturas e elementos estruturais.
+- Propostas paramétricas de aberturas circulares e retangulares em vigas, lajes e paredes, luvas, shafts, agrupamento de passagens próximas, operações booleanas não destrutivas, histórico transacional e associação semântica MEP–abertura–estrutura.
 
-### V0.7.3 — Opening Analysis & Structural Verification *(planejada)*
+### V0.7.3 — Opening Analysis & Verification *(planejada)*
 
-- Verificação estrutural e normativa aplicável.
-- Propriedades locais de seções reduzidas na região da abertura.
-- Interferência com armaduras e protensão.
-- Análise localizada por FEM quando aplicável.
-- Comparação quantitativa de resultados antes e depois das aberturas.
-- Fluxo de revisão e aprovação explícita por responsável técnico.
+- Verificação estrutural e normativa aplicável para aberturas, propriedades locais de seções reduzidas, interferência com armaduras/protensão, análise localizada por FEM quando aplicável, comparação quantitativa antes/depois e aprovação explícita por responsável técnico.
 
 ### V0.7.4 — Intelligent MEP Resolution *(planejada)*
 
-- Otimização multiobjetivo.
-- Propostas alternativas de aberturas.
-- Sugestões de desvio de instalações.
-- Revisão assistida de soluções estruturais.
-- Indicação de necessidade de reforços.
-- Comparação estruturada de alternativas.
+- Otimização multiobjetivo para propostas alternativas de aberturas, sugestões de desvio de instalações, revisão assistida de soluções estruturais, indicação de reforços e comparação estruturada de alternativas.
 
 ---
 
-## 5. Interoperability & Release
+## 6. Advanced Surfaces, Interoperability & Release
 
-### V0.8.0 — Structural Interoperability *(planejada)*
+### V0.7.5 — Ribbed & Orthotropic Slabs *(planejada)*
 
-- Exportações e intercâmbio analítico estruturado com integrações externas.
-- Intercâmbio de solicitações e aberturas IFC (`IfcOpeningElement` / `VoidingFeature`).
-- BCF Issues para rastreamento de interferências e decisões de coordenação.
-- Relatórios de coordenação e engenharia com rastreabilidade ponta a ponta.
+- Modelagem analítica e constitutiva de lajes nervuradas e propriedades ortotrópicas de rigidez à flexão e membrana com integração ao motor de validação e FEM.
+
+### V0.7.6 — Flat Slabs & Variable Thickness *(planejada)*
+
+- Lajes lisas, capitéis, ábacos e regiões de espessura variável com preparação geométrica e analítica para verificações de punção.
+
+### V0.7.7 — Foundation Surfaces & Elastic Supports *(planejada)*
+
+- Superfícies de fundação (radier, sapatas associadas) e apoios elásticos distribuídos sobre solo com parâmetros de mola explícitos e verificáveis.
+
+### V0.7.8 — Curved Shells *(planejada)*
+
+- Formulação e discretização de cascas curvas e geometrias espaciais de superfície com sistemas locais consistentes e verificação de convergência.
+
+### V0.8.0 — IFC & BCF Interoperability *(planejada)*
+
+- Exportações e intercâmbio analítico estruturado, solicitações e aberturas em IFC (`IfcOpeningElement` / `VoidingFeature`), BCF Issues para coordenação e relatórios com rastreabilidade ponta a ponta.
 
 ### V0.9.0 — Validation & Benchmarking *(planejada)*
 
 - Homologação ampliada com soluções analíticas fechadas, bibliografia técnica, casos reproduzíveis, solvers independentes e verificação em dispositivos físicos.
 
-### V1.0.0 — Structural Analysis *(planejada)*
+### V1.0.0 — First Stable Release *(planejada)*
 
-- Primeira versão estável, com escopo computacional validado, resultados reproduzíveis, interoperabilidade consolidada e limitações documentadas.
+- Primeira versão estável do AKS, com escopo computacional validado, resultados reproduzíveis, interoperabilidade consolidada e limitações documentadas.
+
+### Long-Term — Structural Design Engine *(planejada)*
+
+- Motor de dimensionamento normativo de longo prazo (pós-V1.0.0): concreto armado, estruturas metálicas, detalhamento e armaduras de lajes, verificação de punção, verificações de estados limites de serviço (SLS) e otimização estrutural assistida, sempre sob responsabilidade explícita do engenheiro estrutural habilitado.

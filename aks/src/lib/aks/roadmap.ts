@@ -5,6 +5,7 @@ export type LocalizedText = Readonly<Record<RoadmapLocale, string>>;
 export type RoadmapPhaseId =
   | "foundation"
   | "structural-authoring"
+  | "validation-readiness"
   | "structural-analysis"
   | "multidisciplinary-coordination"
   | "interoperability-release";
@@ -46,12 +47,12 @@ const docRef = (repoPath: string, pt: string, en: string, fr: string): RoadmapDo
 const t = (pt: string, en: string, fr: string): LocalizedText => ({ "pt-BR": pt, en, fr });
 
 export const ROADMAP_META = {
-  currentMilestoneId: "v0.3.5",
-  currentVersion: "V0.3.5",
-  currentName: "Dual View System",
-  nextMilestoneId: "v0.4.0",
-  nextVersion: "V0.4.0",
-  nextName: "Structural Validation Engine",
+  currentMilestoneId: "v0.4.0",
+  currentVersion: "V0.4.0",
+  currentName: "Structural Validation Engine",
+  nextMilestoneId: "v0.4.1",
+  nextVersion: "V0.4.1",
+  nextName: "Connectivity & Stability Engine",
 } as const;
 
 export const ROADMAP_STATUS_LABELS: Readonly<Record<RoadmapStatus, LocalizedText>> = {
@@ -83,18 +84,32 @@ export const ROADMAP_PHASES: readonly RoadmapPhase[] = [
     ),
   },
   {
-    id: "structural-analysis",
+    id: "validation-readiness",
     order: 3,
+    name: t(
+      "Structural Validation & Analysis Readiness",
+      "Structural Validation & Analysis Readiness",
+      "Validation structurelle et préparation à l’analyse",
+    ),
+    summary: t(
+      "Validação determinística, conectividade e estabilidade, núcleo analítico de superfícies, transferência de cargas, discretização FEM e compilação para solver.",
+      "Deterministic validation, connectivity and stability, analytical surface core, load transfer, FEM discretization, and solver compilation.",
+      "Validation déterministe, connectivité et stabilité, noyau analytique de surfaces, transfert de charges, maillage MEF et compilation solveur.",
+    ),
+  },
+  {
+    id: "structural-analysis",
+    order: 4,
     name: t("Structural Analysis", "Structural Analysis", "Analyse structurelle"),
     summary: t(
-      "Validação pré-cálculo, integração de solver linear 3D, pós-processamento de resultados e análise de elementos de superfície.",
-      "Pre-analysis validation, 3D linear solver integration, results post-processing, and surface/FEM discretization.",
-      "Validation pré-calcul, intégration du solveur linéaire 3D, post-traitement des résultats et analyse de surfaces/MEF.",
+      "Solvers lineares estáticos 3D e de placa, benchmarks numéricos, pós-processamento completo de esforços/deformadas, envoltórias e motor FEM avançado.",
+      "3D frame and experimental plate linear static solvers, numerical benchmarks, results post-processing, envelopes, and advanced FEM engine.",
+      "Solveurs statiques linéaires 3D et plaques expérimentaux, benchmarks numériques, post-traitement des résultats, enveloppes et moteur MEF avancé.",
     ),
   },
   {
     id: "multidisciplinary-coordination",
-    order: 4,
+    order: 5,
     name: t("Multidisciplinary Coordination", "Multidisciplinary Coordination", "Coordination multidisciplinaire"),
     summary: t(
       "Federação IFC com instalações MEP, detecção de interferências, aberturas estruturais paramétricas, verificação estrutural e resolução assistida.",
@@ -104,12 +119,16 @@ export const ROADMAP_PHASES: readonly RoadmapPhase[] = [
   },
   {
     id: "interoperability-release",
-    order: 5,
-    name: t("Interoperability & Release", "Interoperability & Release", "Interopérabilité et version stable"),
+    order: 6,
+    name: t(
+      "Advanced Surfaces, Interoperability & Release",
+      "Advanced Surfaces, Interoperability & Release",
+      "Surfaces avancées, interopérabilité et version stable",
+    ),
     summary: t(
-      "Intercâmbio analítico e de coordenação (IFC/BCF), validação ampliada contra benchmarks independentes e consolidação da V1.0.0.",
-      "Analytical and coordination exchange (IFC/BCF), extended independent validation/benchmarking, and V1.0.0 release consolidation.",
-      "Échanges analytiques et de coordination (IFC/BCF), validation indépendante étendue et consolidation de la V1.0.0.",
+      "Lajes especiais e cascas, intercâmbio IFC/BCF, homologação independente, V1.0.0 e motor de dimensionamento normativo de longo prazo.",
+      "Specialized slabs and shells, IFC/BCF exchange, independent validation, V1.0.0 stable release, and long-term code-based structural design engine.",
+      "Dalles spéciales et coques, échanges IFC/BCF, validation indépendante, version stable V1.0.0 et moteur de dimensionnement réglementaire à long terme.",
     ),
   },
 ];
@@ -319,17 +338,17 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
         "Moteur élastique 6 paires, catalogue brésilien/international, interprétation IFC2x3/IFC4 (IFC4.3 expérimental), bibliothèque et feuille de route.",
       ),
       t(
-        "Revisão independente pós-correções aprovada com limitações (FIX-M01 a M04 e M06 a M09 verificados por oráculos independentes; FIX-M05 transferido para a V0.3.5).",
-        "Independent post-fix review approved with limitations (FIX-M01 to M04 and M06 to M09 verified via independent oracles; FIX-M05 deferred to V0.3.5).",
-        "Revue indépendante post-corrections approuvée avec limites (FIX-M01 à M04 et M06 à M09 vérifiés par oracles indépendants ; FIX-M05 reporté en V0.3.5).",
+        "Revisão independente pós-correções aprovada com limitações (FIX-M01 a M04 e M06 a M09 verificados por oráculos independentes; FIX-M05 encerrado na V0.3.5).",
+        "Independent post-fix review approved with limitations (FIX-M01 to M04 and M06 to M09 verified via independent oracles; FIX-M05 closed in V0.3.5).",
+        "Revue indépendante post-corrections approuvée avec limites (FIX-M01 à M04 et M06 à M09 vérifiés par oracles indépendants ; FIX-M05 clôturé en V0.3.5).",
       ),
     ],
     dependencies: ["v0.3.1", "v0.3.2"],
     limitations: [
       t(
         "Apenas elasticidade linear isotrópica pronta para análise; FIX-M05 (buffers WebGL incrementais) encerrado na V0.3.5 e IFC4.3 segue experimental.",
-        "Only linear isotropic elasticity is analysis-ready; FIX-M05 (incremental WebGL buffers) is now closed in V0.3.5 and IFC4.3 remains experimental.",
-        "Seule l’élasticité linéaire isotrope est prête pour l’analyse ; FIX-M05 (tampons WebGL incrémentaux) est clôturé en V0.3.5 et IFC4.3 reste expérimental.",
+        "Only linear isotropic elasticity is analysis-ready; FIX-M05 (incremental WebGL buffers) is closed in V0.3.5 and IFC4.3 remains experimental.",
+        "Seule l’élasticité linéaire isotrope est prête pour l’analyse ; FIX-M05 est clôturé en V0.3.5 et IFC4.3 reste expérimental.",
       ),
     ],
     docs: [
@@ -392,14 +411,9 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
         "Affichage simultané physique + analytique (Physique, Analytique, Superposition, Divisé), caméras liées ou indépendantes, sélection croisée et inspection des écarts.",
       ),
       t(
-        "FIX-M05 encerrado (0 reconstruções de geometria em edição de cor), cache LRU por caso de carga (1,40 ms aquecido em 10k barras) e escalonamento de rótulos.",
-        "FIX-M05 closed (0 geometry rebuilds on color edit), per-case LRU load cache (1.40 ms warm on 10k members), and label decluttering.",
-        "FIX-M05 clôturé (0 reconstruction géométrique sur changement de couleur), cache LRU de charges (1,40 ms à chaud sur 10k barres) et gestion des étiquettes.",
-      ),
-      t(
-        "Revisão independente Phase C aprovada com limitações (FIX-DV01/DV02/DV04/DV05, 184 testes, oráculos Python 50 dígitos, WEBGL_lose_context e Playwright + Axe).",
-        "Independent Phase C review approved with limitations (FIX-DV01/DV02/DV04/DV05, 184 tests, 50-digit Python oracles, WEBGL_lose_context, and Playwright + Axe).",
-        "Revue indépendante Phase C approuvée avec limites (FIX-DV01/DV02/DV04/DV05, 184 tests, oracles Python 50 chiffres, WEBGL_lose_context et Playwright + Axe).",
+        "FIX-M05 encerrado (0 reconstruções de geometria em edição de cor), cache LRU por caso de carga e escalonamento de rótulos.",
+        "FIX-M05 closed (0 geometry rebuilds on color edit), per-case LRU load cache, and label decluttering.",
+        "FIX-M05 clôturé (0 reconstruction géométrique sur changement de couleur), cache LRU de charges et gestion des étiquettes.",
       ),
     ],
     dependencies: ["v0.3.3", "v0.3.4"],
@@ -409,11 +423,6 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
         "Simultaneous display does not imply automatic equivalence between physical geometry and analytical connectivity; solverReady remains false.",
         "L’affichage simultané n’implique pas d’équivalence automatique entre géométrie physique et connectivité analytique ; solverReady reste faux.",
       ),
-      t(
-        "Primeira carga fria de gravidade em 10k barras (66,30 ms p50) e FPS de Split sob ANGLE SwiftShader; validação em GPU dedicada e tablet físico segue pendente.",
-        "First cold gravity pass on 10k members (66.30 ms p50) and Split FPS measured under ANGLE SwiftShader; dedicated GPU and physical tablet validation remain pending.",
-        "Premier chargement à froid de gravité sur 10k barres (66,30 ms p50) et FPS Split mesurés sous ANGLE SwiftShader ; validation GPU dédiée et tablette physique en attente.",
-      ),
     ],
     docs: [
       docRef("docs/DUAL_VIEW_SYSTEM.md", "Dual View System", "Dual View System", "Système double vue"),
@@ -422,104 +431,555 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
       docRef("docs/v035/V035_RELEASE_ASSESSMENT.md", "Avaliação de release V0.3.5", "V0.3.5 Release Assessment", "Évaluation de version V0.3.5"),
     ],
   },
+  // =========================================================================
+  // Phase 3: V0.4 — Structural Validation & Analysis Readiness
+  // =========================================================================
   {
     id: "v0.4.0",
     version: "V0.4.0",
     name: "Structural Validation Engine",
-    phase: "structural-analysis",
-    status: "planned",
+    phase: "validation-readiness",
+    status: "implemented",
     description: t(
-      "Motor de auditoria pré-cálculo para verificar conectividade, componentes isolados, barras duplicadas, completude de seções/materiais/apoios e riscos cinemáticos.",
-      "Pre-analysis audit engine checking connectivity, isolated components, duplicate members, section/material/support completeness, and kinematic mechanisms.",
-      "Moteur d’audit pré-calcul vérifiant connectivité, composantes isolées, barres dupliquées, complétude sections/matériaux/appuis et mécanismes cinématiques.",
+      "Motor centralizado, determinístico e extensível de validação estrutural (49 regras modulares), tolerâncias SI, correções transacionais reversíveis, painel integrado de validação e gate formal de prontidão com preparação arquitetural para entidades 2D.",
+      "Centralized, deterministic, extensible structural validation engine (49 modular rules), SI tolerances, reversible transactional fixes, integrated validation workspace, and formal readiness gate prepared for 2D entities.",
+      "Moteur centralisé, déterministe et extensible de validation structurelle (49 règles modulaires), tolérances SI, corrections transactionnelles réversibles, panneau de validation et porte de préparation prête pour les entités 2D.",
     ),
     deliverables: [
       t(
-        "Regras explícitas de prontidão por tipo de análise (estática linear 3D, axial, flexão, torção, peso próprio, análise térmica).",
-        "Explicit readiness rules per analysis type (3D linear static, axial, bending, torsion, self-weight, thermal).",
-        "Règles explicites de préparation par type d’analyse (statique linéaire 3D, axial, flexion, torsion, poids propre, thermique).",
+        "49 regras determinísticas independentes da UI cobrindo integridade referencial, geometria (spatial hashing), seções/DXF, materiais, vínculos/liberações, cargas/combinações e consistência IFC físico–analítica.",
+        "49 UI-independent deterministic rules covering referential integrity, geometry (spatial hashing), sections/DXF, materials, supports/releases, loads/combinations, and IFC physical–analytical consistency.",
+        "49 règles déterministes indépendantes de l’UI couvrant l’intégrité référentielle, géométrie (hachage spatial), sections/DXF, matériaux, appuis/relaxations, charges/combinaisons et cohérence IFC.",
       ),
       t(
-        "Diagnósticos acionáveis com navegação direta ao elemento afetado e bloqueio transparente antes do solver.",
-        "Actionable diagnostics with direct entity navigation and transparent pre-solver gating.",
-        "Diagnostics exploitables avec navigation directe vers l’élément affecté et verrouillage transparent avant le solveur.",
+        "Painel de Validação Estrutural (PT-BR, EN, FR) sincronizado com Explorer, Inspector e Dual View, filtros avançados, destaque não destrutivo, correções transacionais com prévia/Undo/Redo e readiness gate (solverReady permanece false).",
+        "Structural Validation panel (PT-BR, EN, FR) synced with Explorer, Inspector, and Dual View, advanced filters, non-destructive highlights, previewed Undo/Redo fixes, and readiness gate (solverReady remains false).",
+        "Panneau de validation structurelle (PT-BR, EN, FR) synchronisé avec l’Explorateur, l’Inspecteur et la double vue, filtres, surbrillance non destructive, corrections avec aperçu/Annuler/Rétablir et readiness gate (solverReady reste faux).",
       ),
     ],
     dependencies: ["v0.3.4", "v0.3.5"],
     limitations: [
       t(
-        "Verificação pré-cálculo detecta inconsistências conhecidas, mas não substitui revisão de engenharia.",
-        "Pre-analysis checks detect known modeling issues but do not replace engineering review.",
-        "Les contrôles pré-calcul détectent les incohérences connues sans remplacer la revue d’ingénierie.",
+        "solverReady permanece falso; análise completa de mecanismos, conectividade topológica, entidades 2D nativas, transferência de cargas superficiais e malhas pertencem às etapas V0.4.1–V0.4.5.",
+        "solverReady remains false; full mechanism screening, topological connectivity, native 2D surfaces, surface load transfer, and meshing belong to V0.4.1–V0.4.5.",
+        "solverReady reste faux ; détection complète des mécanismes, connectivité topologique, surfaces 2D natives, transfert de charges et maillage relèvent de V0.4.1–V0.4.5.",
       ),
     ],
     docs: [
-      docRef("docs/STRUCTURAL_DIAGNOSTICS.md", "Diagnósticos estruturais", "Structural Diagnostics", "Diagnostics structurels"),
-      docRef("docs/v040/V040_PRELIMINARY_ARCHITECTURE.md", "Arquitetura preliminar V0.4.0", "V0.4.0 Preliminary Architecture", "Architecture préliminaire V0.4.0"),
+      docRef("docs/v040/V040_BASELINE_AUDIT.md", "Auditoria Baseline V0.4.0", "V0.4.0 Baseline Audit", "Audit de référence V0.4.0"),
+      docRef("docs/v040/VALIDATION_ENGINE_ARCHITECTURE.md", "Arquitetura da Validation Engine", "Validation Engine Architecture", "Architecture du moteur de validation"),
+      docRef("docs/v040/VALIDATION_RULE_CATALOG.md", "Catálogo de Regras", "Validation Rule Catalog", "Catalogue des règles"),
+      docRef("docs/v040/V04_SUBROADMAP.md", "Sub-roadmap V0.4", "V0.4 Sub-roadmap", "Sous-feuille de route V0.4"),
+      docRef("docs/v040/V040_TECHNICAL_REPORT.md", "Relatório Técnico V0.4.0", "V0.4.0 Technical Report", "Rapport technique V0.4.0"),
+      docRef("docs/v040/V040_FINAL_HANDOFF_TO_V041.md", "Handoff para V0.4.1", "Handoff to V0.4.1", "Transfert vers V0.4.1"),
     ],
   },
   {
-    id: "v0.5.0",
-    version: "V0.5.0",
-    name: "Structural Solver",
-    phase: "structural-analysis",
+    id: "v0.4.1",
+    version: "V0.4.1",
+    name: "Connectivity & Stability Engine",
+    phase: "validation-readiness",
     status: "planned",
     description: t(
-      "Contrato versionado SolverInput/SolverOutput e integração inicial de análise elástica linear 3D de estruturas reticuladas.",
-      "Versioned SolverInput/SolverOutput contract and initial 3D linear-elastic frame/truss analysis integration.",
-      "Contrat versionné SolverInput/SolverOutput et intégration initiale de l’analyse élastique linéaire 3D des structures réticulées.",
+      "Grafo de conectividade estrutural, componentes conexos, união controlada de nós, divisão de barras, interseções, links rígidos, offsets de extremidade, triagem preliminar de mecanismos e inspetor de caminhos de carga.",
+      "Structural connectivity graph, connected components, controlled node merging, member splitting, intersections, rigid links, end offsets, preliminary mechanism screening, and load path inspector.",
+      "Graphe de connectivité structurelle, composantes connexes, fusion contrôlée des nœuds, division de barres, intersections, liens rigides, décalages d’extrémité, tri préliminaire des mécanismes et chemins de charge.",
     ),
     deliverables: [
       t(
-        "Avaliação de arquitetura (WASM local, API Python/PyNite ou híbrido) com benchmark reproduzível.",
-        "Architecture evaluation (local WASM, Python/PyNite API, or hybrid) with reproducible benchmarks.",
-        "Évaluation d’architecture (WASM local, API Python/PyNite ou hybride) avec benchmarks reproductibles.",
+        "Grafo topológico de conectividade, detecção de componentes isolados, compatibilidade de apoios e liberações, rigid links e end offsets.",
+        "Topological connectivity graph, isolated component detection, support/release compatibility, rigid links, and end offsets.",
+        "Graphe topologique de connectivité, détection des composantes isolées, compatibilité appuis/relaxations, liens rigides et décalages.",
       ),
       t(
-        "Execução determinística de análise elástica linear 3D para casos e combinações validados, com relatório de condicionamento.",
-        "Deterministic 3D linear-elastic execution for validated cases and combinations, with conditioning diagnostics.",
-        "Exécution déterministe d’analyse élastique linéaire 3D pour cas et combinaisons validés, avec diagnostics de conditionnement.",
+        "Triagem cinemática preliminar de mecanismos, visualização de conectividade, inspetor de caminhos de carga e benchmarks.",
+        "Preliminary kinematic mechanism screening, connectivity visualization, load path inspector, and benchmarks.",
+        "Tri cinématique préliminaire des mécanismes, visualisation de connectivité, inspecteur de chemins de charge et benchmarks.",
       ),
     ],
     dependencies: ["v0.4.0"],
     limitations: [
       t(
-        "Restrito à elasticidade linear de pequenos deslocamentos em barras na primeira integração.",
-        "Restricted to small-displacement linear elasticity of frame members in the initial integration.",
-        "Limité à l’élasticité linéaire en petits déplacements sur barres lors de la première intégration.",
+        "Triagem cinemática preliminar não substitui a verificação de singularidade da matriz de rigidez pelo solver.",
+        "Preliminary kinematic screening does not replace stiffness-matrix singularity checks in the solver.",
+        "Le tri cinématique préliminaire ne remplace pas la vérification de singularité de la matrice de rigidité par le solveur.",
+      ),
+    ],
+    docs: [
+      docRef("docs/v040/V04_SUBROADMAP.md", "Sub-roadmap V0.4", "V0.4 Sub-roadmap", "Sous-feuille de route V0.4"),
+      docRef("docs/v040/V040_FINAL_HANDOFF_TO_V041.md", "Handoff V0.4.0 → V0.4.1", "Handoff V0.4.0 → V0.4.1", "Transfert V0.4.0 → V0.4.1"),
+    ],
+  },
+  {
+    id: "v0.4.2",
+    version: "V0.4.2",
+    name: "Analytical Surface Core",
+    phase: "validation-readiness",
+    status: "planned",
+    description: t(
+      "Entidades analíticas nativas de superfície para lajes, placas e paredes: contornos poligonais, espessuras, planos de referência, aberturas analíticas, conexões 0D/1D/2D e adaptadores IFC de lajes.",
+      "Native analytical surface entities for slabs, plates, and walls: polygonal boundaries, thicknesses, reference planes, analytical openings, 0D/1D/2D connections, and IFC slab adapters.",
+      "Entités analytiques natives de surface pour dalles, plaques et voiles : contours polygonaux, épaisseurs, plans de référence, ouvertures analytiques, connexions 0D/1D/2D et adaptateurs IFC.",
+    ),
+    deliverables: [
+      t(
+        "Esquema nativo de superfícies, eixos locais, aberturas analíticas, modelagem manual de lajes, adaptadores IFC e validação 2D na Validation Engine.",
+        "Native surface schema, local coordinate systems, analytical openings, manual slab modeling, IFC adapters, and 2D validation rules.",
+        "Schéma natif de surfaces, repères locaux, ouvertures analytiques, modélisation manuelle de dalles, adaptateurs IFC et validation 2D.",
+      ),
+      t(
+        "Representação físico–analítica sincronizada de superfícies, persistência nativa com migração de esquema e benchmarks.",
+        "Synchronized physical–analytical surface representation, native persistence with schema migration, and benchmarks.",
+        "Représentation physique–analytique synchronisée des surfaces, persistance native avec migration de schéma et benchmarks.",
+      ),
+    ],
+    dependencies: ["v0.4.1"],
+    limitations: [
+      t(
+        "Sem cálculo de esforços de laje ou geração automática de malhas FEM nesta etapa.",
+        "No slab internal force solver or automatic FEM meshing in this milestone.",
+        "Aucun calcul d’efforts de dalle ni génération automatique de maillage MEF à cette étape.",
+      ),
+    ],
+    docs: [docRef("docs/v040/V04_SUBROADMAP.md", "Sub-roadmap V0.4", "V0.4 Sub-roadmap", "Sous-feuille de route V0.4")],
+  },
+  {
+    id: "v0.4.3",
+    version: "V0.4.3",
+    name: "Load Transfer Engine",
+    phase: "validation-readiness",
+    status: "planned",
+    description: t(
+      "Cargas superficiais uniformes, regionais, lineares e pontuais, peso próprio de lajes, áreas tributárias, distribuição unidirecional/bidirecional aproximada, contratos de projeção FEM e conservação estática.",
+      "Uniform, regional, line, and point surface loads, surface self-weight, tributary areas, one-way and approximate two-way distribution, FEM load projection contracts, and force/moment conservation.",
+      "Charges surfaciques uniformes, régionales, linéaires et ponctuelles, poids propre de dalles, aires tributaires, distribution unidirectionnelle/bidirectionnelle, contrats de projection MEF et conservation statique.",
+    ),
+    deliverables: [
+      t(
+        "Esquema de cargas superficiais, áreas tributárias, cargas equivalentes em barras, proveniência explícita e prevenção de dupla contagem.",
+        "Surface load schema, tributary areas, equivalent member loads, explicit provenance, and double-counting prevention.",
+        "Schéma de charges surfaciques, aires tributaires, charges équivalentes sur barres, provenance explicite et prévention du double comptage.",
+      ),
+      t(
+        "Verificação de conservação de forças e momentos, contratos de projeção para elementos finitos e visualização de transferência de cargas.",
+        "Force and moment conservation checks, finite-element projection contracts, and load transfer visualization.",
+        "Vérification de conservation des forces et moments, contrats de projection MEF et visualisation du transfert de charges.",
+      ),
+    ],
+    dependencies: ["v0.4.2"],
+    limitations: [
+      t(
+        "Distribuição tributária aproximada é explícita e não substitui análise acoplada por elementos finitos para geometrias irregulares.",
+        "Approximate tributary distribution is explicitly flagged and does not replace coupled FEM analysis on irregular slabs.",
+        "La distribution tributaire approchée est explicitement signalée et ne remplace pas une analyse MEF couplée sur dalles irrégulières.",
+      ),
+    ],
+    docs: [docRef("docs/v040/V04_SUBROADMAP.md", "Sub-roadmap V0.4", "V0.4 Sub-roadmap", "Sous-feuille de route V0.4")],
+  },
+  {
+    id: "v0.4.4",
+    version: "V0.4.4",
+    name: "Discretization & Mesh Engine",
+    phase: "validation-readiness",
+    status: "planned",
+    description: t(
+      "Discretização de barras e malhas quadrilaterais, triangulares e poligonais com restrições de aberturas, nós compartilhados, métricas de qualidade, mapeamento de GDL/vínculos/cargas e regeneração incremental.",
+      "Member discretization and quadrilateral, triangular, and polygonal meshes with opening constraints, shared nodes, quality metrics, DOF/BC/load mapping, and incremental regeneration.",
+      "Discrétisation des barres et maillages quadrilatéraux, triangulaires et polygonaux avec contraintes d’ouvertures, nœuds partagés, métriques de qualité, mappage DDL/appuis/charges et régénération incrémentale.",
+    ),
+    deliverables: [
+      t(
+        "Esquema de malha, refinamento global/local, validação de qualidade de elementos, invalidação automática e visualização do modelo discretizado.",
+        "Mesh schema, global/local refinement, element quality validation, automatic invalidation, and FEM discretization visualization.",
+        "Schéma de maillage, raffinement global/local, validation de qualité, invalidation automatique et visualisation du modèle discrétisé.",
+      ),
+      t(
+        "Mapeamento consistente de graus de liberdade, condições de contorno e cargas, com benchmarks de discretização.",
+        "Consistent mapping of degrees of freedom, boundary conditions, and loads, with discretization benchmarks.",
+        "Mappage cohérent des degrés de liberté, conditions aux limites et charges, avec benchmarks de discrétisation.",
+      ),
+    ],
+    dependencies: ["v0.4.3"],
+    limitations: [
+      t(
+        "Malha gerada prepara a entrada do solver sem executar ainda resolução de rigidez.",
+        "Generated meshes prepare solver input without yet executing stiffness resolution.",
+        "Les maillages générés préparent l’entrée du solveur sans exécuter la résolution de rigidité.",
+      ),
+    ],
+    docs: [docRef("docs/v040/V04_SUBROADMAP.md", "Sub-roadmap V0.4", "V0.4 Sub-roadmap", "Sous-feuille de route V0.4")],
+  },
+  {
+    id: "v0.4.5",
+    version: "V0.4.5",
+    name: "Solver Interface & Readiness",
+    phase: "validation-readiness",
+    status: "planned",
+    description: t(
+      "Contratos AnalysisRequest/AnalysisResult, compilador do modelo de análise, registro global de GDL, compilador de restrições e cargas, avaliação de backends, Worker de análise e handoff final para a V0.5.",
+      "AnalysisRequest/AnalysisResult contracts, analysis model compiler, global DOF registry, constraint and load compilers, backend evaluation, analysis worker, and final V0.5 handoff.",
+      "Contrats AnalysisRequest/AnalysisResult, compilateur de modèle d’analyse, registre global DDL, compilateurs de contraintes et charges, évaluation des backends, Worker d’analyse et transfert V0.5.",
+    ),
+    deliverables: [
+      t(
+        "Compilador determinístico de modelo, registro global de GDL, registro de formulações de elementos, fingerprinting e interface de adaptador de solver.",
+        "Deterministic model compiler, global DOF registry, element formulation registry, model fingerprinting, and solver adapter interface.",
+        "Compilateur déterministe, registre global DDL, registre de formulations d’éléments, empreinte de modèle et interface d’adaptateur de solveur.",
+      ),
+      t(
+        "Infraestrutura de Worker de análise, avaliação comparativa de backends de solver, benchmarks de compilação e readiness formal.",
+        "Analysis worker infrastructure, comparative solver backend evaluation, compiler benchmarks, and formal analysis readiness.",
+        "Infrastructure Worker d’analyse, évaluation comparative des backends, benchmarks de compilation et préparation formelle.",
+      ),
+    ],
+    dependencies: ["v0.4.4"],
+    limitations: [
+      t(
+        "Define e valida o contrato completo de compilação; a resolução numérica inicia na V0.5.0.",
+        "Defines and validates the complete compilation contract; numerical solving begins in V0.5.0.",
+        "Définit et valide le contrat complet de compilation ; la résolution numérique commence en V0.5.0.",
+      ),
+    ],
+    docs: [
+      docRef("docs/v040/V04_SUBROADMAP.md", "Sub-roadmap V0.4", "V0.4 Sub-roadmap", "Sous-feuille de route V0.4"),
+      docRef("docs/AKS_SOLVER_ARCHITECTURE.md", "Arquitetura do Solver", "Solver Architecture", "Architecture du solveur"),
+    ],
+  },
+  // =========================================================================
+  // Phase 4: Structural Analysis (V0.5.0 – V0.7.0)
+  // =========================================================================
+  {
+    id: "v0.5.0",
+    version: "V0.5.0",
+    name: "Linear Static Solver: 3D Frame",
+    phase: "structural-analysis",
+    status: "planned",
+    description: t(
+      "Integração do solver elástico linear estático para estruturas reticuladas 3D consumindo o modelo compilado da V0.4.5, com verificação de condicionamento e equilíbrio.",
+      "Linear static solver integration for 3D frames and trusses consuming the V0.4.5 compiled model with conditioning and equilibrium checks.",
+      "Intégration du solveur statique linéaire pour portiques et treillis 3D consommant le modèle compilé V0.4.5 avec contrôles d’équilibre.",
+    ),
+    deliverables: [
+      t(
+        "Montagem de rigidez de barras 3D, resolução linear estática determinística e relatório explícito de condicionamento e equilíbrio global.",
+        "3D frame element stiffness assembly, deterministic linear static solving, and explicit conditioning and global equilibrium reports.",
+        "Assemblage de rigidité 3D, résolution statique linéaire déterministe et rapports explicites de conditionnement et d’équilibre global.",
+      ),
+    ],
+    dependencies: ["v0.4.5"],
+    limitations: [
+      t(
+        "Restrito a elasticidade linear de pequenos deslocamentos em barras 3D.",
+        "Restricted to small-displacement linear elasticity of 3D frame elements.",
+        "Limité à l’élasticité linéaire en petits déplacements sur éléments barres 3D.",
       ),
     ],
     docs: [docRef("docs/AKS_SOLVER_ARCHITECTURE.md", "Arquitetura do Solver", "Solver Architecture", "Architecture du solveur")],
   },
   {
-    id: "v0.6.0",
-    version: "V0.6.0",
-    name: "Structural Results",
+    id: "v0.5.1",
+    version: "V0.5.1",
+    name: "Solver Benchmarking & Numerical Stability",
     phase: "structural-analysis",
     status: "planned",
     description: t(
-      "Pós-processamento visual e numérico de reações de apoio, deslocamentos, deformada escalada e diagramas interativos de esforços internos.",
-      "Visual and numerical post-processing for support reactions, nodal displacements, scaled deformed shapes, and interactive internal force diagrams.",
-      "Post-traitement visuel et numérique des réactions d’appui, déplacements nodaux, déformées et diagrammes d’efforts internes.",
+      "Homologação numérica do solver 3D contra soluções analíticas fechadas e solvers de referência, diagnóstico de singularidades e estabilidade numérica.",
+      "Numerical verification of the 3D solver against closed-form analytical solutions and reference solvers, singularity diagnostics, and stability analysis.",
+      "Homologation numérique du solveur 3D face aux solutions analytiques fermées et solveurs de référence, diagnostics de singularité et stabilité.",
     ),
     deliverables: [
       t(
-        "Diagramas de esforço normal (N), cortante (Vy, Vz), momento fletor (My, Mz) e torção (T) com inspeção pontual e envoltórias.",
-        "Axial (N), shear (Vy, Vz), bending moment (My, Mz), and torsion (T) diagrams with point probing and envelopes.",
-        "Diagrammes d’effort normal (N), tranchant (Vy, Vz), moment fléchissant (My, Mz) et torsion (T) avec sondage et enveloppes.",
-      ),
-      t(
-        "Verificação de equilíbrio global (ΣF = 0, ΣM = 0) exibida junto aos resultados por caso e combinação.",
-        "Global equilibrium check (ΣF = 0, ΣM = 0) reported alongside results per load case and combination.",
-        "Vérification de l’équilibre global (ΣF = 0, ΣM = 0) affichée avec les résultats par cas et combinaison.",
+        "Suíte de benchmarks clássicos de pórticos e treliças 3D com oráculos independentes e critérios explícitos de erro relativo e condicionamento.",
+        "Classical 3D frame and truss benchmark suite with independent oracles and explicit relative-error and conditioning criteria.",
+        "Suite de benchmarks classiques 3D avec oracles indépendants et critères explicites d’erreur relative et de conditionnement.",
       ),
     ],
     dependencies: ["v0.5.0"],
     limitations: [
       t(
-        "Resultados dependem estritamente das hipóteses elásticas lineares e da validade das entradas do modelo.",
-        "Results depend strictly on linear-elastic assumptions and model input validity.",
-        "Les résultats dépendent strictement des hypothèses élastiques linéaires et de la validité des entrées.",
+        "Cobertura restrita a formulações lineares estáticas implementadas na série V0.5.",
+        "Coverage restricted to linear static formulations implemented in the V0.5 series.",
+        "Couverture limitée aux formulations statiques linéaires implémentées dans la série V0.5.",
+      ),
+    ],
+    docs: [],
+  },
+  {
+    id: "v0.5.2",
+    version: "V0.5.2",
+    name: "Multiple Load Cases & Combinations",
+    phase: "structural-analysis",
+    status: "planned",
+    description: t(
+      "Execução multi-caso com reaproveitamento de fatoração da matriz de rigidez e avaliação auditável de combinações lineares de carga.",
+      "Multi-load-case execution reusing stiffness factorization and auditable evaluation of linear load combinations.",
+      "Exécution multi-cas réutilisant la factorisation de rigidité et évaluation auditable des combinaisons linéaires de charges.",
+    ),
+    deliverables: [
+      t(
+        "Resolução simultânea de casos independentes, combinação linear de vetores de resposta e verificação de equilíbrio por caso e combinação.",
+        "Simultaneous solving of independent cases, linear superposition of responses, and per-case/combination equilibrium checks.",
+        "Résolution simultanée de cas indépendants, superposition linéaire des réponses et contrôle d’équilibre par cas et combinaison.",
+      ),
+    ],
+    dependencies: ["v0.5.1"],
+    limitations: [
+      t(
+        "Válido apenas sob hipótese de superposição linear elástica.",
+        "Valid only under linear elastic superposition assumptions.",
+        "Valable uniquement sous l’hypothèse de superposition linéaire élastique.",
+      ),
+    ],
+    docs: [],
+  },
+  {
+    id: "v0.5.3",
+    version: "V0.5.3",
+    name: "Solver Performance & Sparse Matrices",
+    phase: "structural-analysis",
+    status: "planned",
+    description: t(
+      "Estruturas esparsas, reordenação de graus de liberdade, solução em Worker sem bloqueio e otimização de memória para modelos extensos.",
+      "Sparse matrix assembly, DOF reordering, non-blocking Worker execution, and memory optimization for large models.",
+      "Assemblage creux, réordonnancement des DDL, résolution en Worker sans blocage et optimisation mémoire pour grands modèles.",
+    ),
+    deliverables: [
+      t(
+        "Solver linear esparso com benchmarks reproduzíveis de tempo e consumo de memória em escalas crescentes de GDL.",
+        "Sparse linear solver with reproducible timing and memory benchmarks across growing DOF scales.",
+        "Solveur linéaire creux avec benchmarks reproductibles de temps et mémoire sur des tailles croissantes de DDL.",
+      ),
+    ],
+    dependencies: ["v0.5.2"],
+    limitations: [
+      t(
+        "Desempenho limitado à capacidade de memória do ambiente local/navegador.",
+        "Performance bounded by local browser/worker memory constraints.",
+        "Performances limitées par la mémoire disponible dans l’environnement local/navigateur.",
+      ),
+    ],
+    docs: [],
+  },
+  {
+    id: "v0.5.4",
+    version: "V0.5.4",
+    name: "Experimental Plate Solver",
+    phase: "structural-analysis",
+    status: "planned",
+    description: t(
+      "Formulação experimental de elementos de placa para lajes discretizadas na V0.4.4, com estudos de convergência e limites de teoria explícitos.",
+      "Experimental plate element solver for slabs discretized in V0.4.4 with convergence studies and explicit plate-theory bounds.",
+      "Solveur expérimental d’éléments de plaque pour les dalles discrétisées en V0.4.4 avec études de convergence et limites explicites.",
+    ),
+    deliverables: [
+      t(
+        "Elementos finitos de placa calibrados em benchmarks clássicos de lajes apoiadas e engastadas com aviso explícito de estágio experimental.",
+        "Plate finite elements calibrated against classical simply supported and clamped slab benchmarks with explicit experimental labeling.",
+        "Éléments finis de plaque calibrés sur des benchmarks classiques de dalles avec marquage expérimental explicite.",
+      ),
+    ],
+    dependencies: ["v0.5.3"],
+    limitations: [
+      t(
+        "Estágio experimental: requer estudos de convergência de malha e não substitui verificação independente.",
+        "Experimental stage: requires mesh convergence checks and does not replace independent verification.",
+        "Stade expérimental : exige des études de convergence de maillage et ne remplace pas une vérification indépendante.",
+      ),
+    ],
+    docs: [],
+  },
+  {
+    id: "v0.5.5",
+    version: "V0.5.5",
+    name: "Experimental Coupled Frame & Plate Solver",
+    phase: "structural-analysis",
+    status: "planned",
+    description: t(
+      "Acoplamento experimental entre pórticos 3D e placas compartilhando nós e graus de liberdade compatíveis com verificação de equilíbrio global.",
+      "Experimental coupling of 3D frames and plate elements sharing compatible nodes and DOFs with global equilibrium verification.",
+      "Couplage expérimental entre portiques 3D et éléments de plaque partageant nœuds et DDL compatibles avec contrôle d’équilibre global.",
+    ),
+    deliverables: [
+      t(
+        "Montagem acoplada barra–placa, compatibilidade de rigidez nodal/excentricidades declaradas e casos de verificação pórtico–laje.",
+        "Coupled frame–plate assembly, nodal stiffness/declared-offset compatibility, and frame–slab verification cases.",
+        "Assemblage couplé barre–plaque, compatibilité des raideurs nodales et cas de vérification portique–dalle.",
+      ),
+    ],
+    dependencies: ["v0.5.4"],
+    limitations: [
+      t(
+        "Sujeito às hipóteses lineares elásticas e à qualidade da malha acoplada.",
+        "Subject to linear elastic assumptions and coupled mesh quality.",
+        "Soumis aux hypothèses élastiques linéaires et à la qualité du maillage couplé.",
+      ),
+    ],
+    docs: [],
+  },
+  {
+    id: "v0.6.0",
+    version: "V0.6.0",
+    name: "Structural Results Core",
+    phase: "structural-analysis",
+    status: "planned",
+    description: t(
+      "Núcleo imutável de armazenamento, indexação e consulta de resultados estruturais vinculados à revisão do modelo e ao caso/combinação.",
+      "Immutable core for storing, indexing, and querying structural results linked to model revision and load case/combination.",
+      "Noyau immuable de stockage, indexation et requête des résultats structurels liés à la révision du modèle et au cas/combinaison.",
+    ),
+    deliverables: [
+      t(
+        "Estruturas canônicas de deslocamentos, reações, esforços internos em barras e esforços em superfícies com validação de revisão.",
+        "Canonical structures for displacements, reactions, member internal forces, and surface forces with revision validation.",
+        "Structures canoniques de déplacements, réactions, efforts internes sur barres et surfaces avec validation de révision.",
+      ),
+    ],
+    dependencies: ["v0.5.0"],
+    limitations: [
+      t(
+        "Resultados são invalidados automaticamente quando o modelo é alterado após a análise.",
+        "Results are automatically invalidated whenever the model changes after analysis.",
+        "Les résultats sont automatiquement invalidés dès que le modèle est modifié après analyse.",
+      ),
+    ],
+    docs: [],
+  },
+  {
+    id: "v0.6.1",
+    version: "V0.6.1",
+    name: "Axial, Shear & Moment Diagrams",
+    phase: "structural-analysis",
+    status: "planned",
+    description: t(
+      "Diagramas interativos de esforço normal (N), cortantes (Vy, Vz), momentos fletores (My, Mz) e torção (T) com sondagem precisa ao longo das barras.",
+      "Interactive axial (N), shear (Vy, Vz), bending moment (My, Mz), and torsion (T) diagrams with exact probing along members.",
+      "Diagrammes interactifs d’effort normal (N), tranchants (Vy, Vz), moments fléchissants (My, Mz) et torsion (T) avec sondage le long des barres.",
+    ),
+    deliverables: [
+      t(
+        "Renderização em viewport dos diagramas, convenção de sinais explícita, valores extremos e inspeção por estação.",
+        "Viewport diagram rendering, explicit sign convention, extrema markers, and station-by-station probing.",
+        "Rendu des diagrammes dans la vue, convention de signes explicite, valeurs extrêmes et inspection par station.",
+      ),
+    ],
+    dependencies: ["v0.6.0"],
+    limitations: [
+      t(
+        "Exibe apenas respostas das análises lineares executadas e válidas para a revisão atual.",
+        "Displays only responses from linear analyses valid for the current model revision.",
+        "Affiche uniquement les réponses des analyses linéaires valides pour la révision courante.",
+      ),
+    ],
+    docs: [],
+  },
+  {
+    id: "v0.6.2",
+    version: "V0.6.2",
+    name: "Deformed Shape & Displacements",
+    phase: "structural-analysis",
+    status: "planned",
+    description: t(
+      "Deformada escalada interativa, deslocamentos nodais, rotações e reações de apoio com controle de fator de amplificação.",
+      "Interactive scaled deformed shape, nodal displacements, rotations, and support reactions with amplification control.",
+      "Déformée amplifiée interactive, déplacements nodaux, rotations et réactions d’appui avec contrôle d’échelle.",
+    ),
+    deliverables: [
+      t(
+        "Visualização da configuração deformada sobreposta à indeformada, vetores de reação e tabelas de deslocamento máximo.",
+        "Deformed configuration overlaid on undeformed geometry, reaction vectors, and maximum displacement tables.",
+        "Visualisation de la déformée superposée à la géométrie initiale, vecteurs de réaction et tableaux de déplacements maximaux.",
+      ),
+    ],
+    dependencies: ["v0.6.0"],
+    limitations: [
+      t(
+        "Fator de escala visual nunca altera coordenadas reais do modelo estrutural.",
+        "Visual amplification factor never mutates actual structural coordinates.",
+        "Le facteur d’amplification visuelle ne modifie jamais les coordonnées réelles du modèle.",
+      ),
+    ],
+    docs: [],
+  },
+  {
+    id: "v0.6.3",
+    version: "V0.6.3",
+    name: "Surface Results & Contour Maps",
+    phase: "structural-analysis",
+    status: "planned",
+    description: t(
+      "Mapas de contorno e isofaixas de deslocamentos, momentos fletores de placa, cortantes e forças de membrana em elementos 2D.",
+      "Contour maps and color bands for displacements, plate bending moments, shears, and membrane forces on 2D elements.",
+      "Cartes de contours et iso-valeurs pour déplacements, moments de plaque, efforts tranchants et membranaires sur éléments 2D.",
+    ),
+    deliverables: [
+      t(
+        "Escalas de cor acessíveis, leitura pontual sobre nós/elementos de malha e cortes de integração sobre faixas de lajes.",
+        "Accessible color ramps, point probing on mesh nodes/elements, and integration strip cuts over slabs.",
+        "Palettes accessibles, sondage sur nœuds/éléments de maillage et coupes d’intégration sur bandes de dalles.",
+      ),
+    ],
+    dependencies: ["v0.5.4", "v0.6.0"],
+    limitations: [
+      t(
+        "Suavização nodal é opcional e explicitamente distinguida de valores brutos de integração.",
+        "Nodal smoothing is optional and explicitly distinguished from raw Gauss-point values.",
+        "Le lissage nodal est optionnel et explicitement distingué des valeurs brutes aux points de Gauss.",
+      ),
+    ],
+    docs: [],
+  },
+  {
+    id: "v0.6.4",
+    version: "V0.6.4",
+    name: "Load Combination Envelopes",
+    phase: "structural-analysis",
+    status: "planned",
+    description: t(
+      "Cálculo e inspeção de envoltórias máximas e mínimas entre combinações de carga com rastreio da combinação governante.",
+      "Computation and inspection of maximum and minimum envelopes across load combinations with governing-combination traceability.",
+      "Calcul et inspection des enveloppes maximales et minimales entre combinaisons de charges avec traçabilité du cas déterminant.",
+    ),
+    deliverables: [
+      t(
+        "Envoltórias de deslocamentos, reações, esforços em barras e superfícies com identificação do caso determinante por ponto.",
+        "Envelopes for displacements, reactions, member forces, and surfaces identifying the governing case at every point.",
+        "Enveloppes de déplacements, réactions, efforts sur barres et surfaces identifiant la combinaison déterminante.",
+      ),
+    ],
+    dependencies: ["v0.5.2", "v0.6.1", "v0.6.2"],
+    limitations: [
+      t(
+        "Envoltórias combinam extremos independentes e não representam um único estado simultâneo de equilíbrio.",
+        "Envelopes aggregate independent extrema and do not represent a single simultaneous equilibrium state.",
+        "Les enveloppes agrègent des extrêmes indépendants et ne représentent pas un état d’équilibre simultané unique.",
+      ),
+    ],
+    docs: [],
+  },
+  {
+    id: "v0.6.5",
+    version: "V0.6.5",
+    name: "Structural Analysis Reports",
+    phase: "structural-analysis",
+    status: "planned",
+    description: t(
+      "Geração de relatórios técnicos auditáveis contendo resumo do modelo, validações, equilíbrio global, reações, deslocamentos e esforços.",
+      "Generation of auditable technical analysis reports containing model summaries, validations, global equilibrium, reactions, displacements, and forces.",
+      "Génération de rapports techniques auditables contenant résumé du modèle, validations, équilibre global, réactions, déplacements et efforts.",
+    ),
+    deliverables: [
+      t(
+        "Exportação local estruturada com fingerprint do modelo, hipóteses declaradas, tabelas de resultados e registro explícito de limitações.",
+        "Structured local export with model fingerprint, declared assumptions, result tables, and explicit limitations register.",
+        "Export local structuré avec empreinte du modèle, hypothèses déclarées, tableaux de résultats et registre explicite des limites.",
+      ),
+    ],
+    dependencies: ["v0.6.4"],
+    limitations: [
+      t(
+        "Relatórios documentam resultados de análise e não constituem memorial de dimensionamento normativo.",
+        "Reports document analysis outputs and do not constitute code-compliance design calculations.",
+        "Les rapports documentent les résultats d’analyse et ne constituent pas une note de calcul réglementaire.",
       ),
     ],
     docs: [],
@@ -527,40 +987,38 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
   {
     id: "v0.7.0",
     version: "V0.7.0",
-    name: "Surface & FEM Analysis",
+    name: "Advanced Surface & FEM Engine",
     phase: "structural-analysis",
     status: "planned",
     description: t(
-      "Discretização por elementos finitos, modelagem e análise de placas, cascas, paredes estruturais e demais elementos de superfície.",
-      "Finite element meshing, modeling, and analysis of plates, shells, shear walls, and general surface elements.",
-      "Maillage par éléments finis, modélisation et analyse de plaques, coques, voiles porteurs et éléments de surface.",
+      "Consolidação do motor FEM de superfícies para placas, paredes estruturais, acoplamentos gerais e estudos automatizados de convergência de malha.",
+      "Consolidation of the surface FEM engine for plates, shear walls, general couplings, and structured mesh convergence studies.",
+      "Consolidation du moteur MEF de surfaces pour plaques, voiles porteurs, couplages généraux et études structurées de convergence.",
     ),
     deliverables: [
       t(
-        "Geração e controle de malha de elementos finitos 2D/3D em superfícies com preservação de contornos, apoios e carregamentos.",
-        "2D/3D surface finite element meshing with preservation of boundaries, supports, and surface loads.",
-        "Maillage éléments finis 2D/3D sur surfaces avec préservation des contours, appuis et charges surfaciques.",
-      ),
-      t(
-        "Mapas de deslocamentos, momentos de placa, forças de membrana e preparação para modelos ortotrópicos.",
-        "Displacement maps, plate moments, membrane forces, and groundwork for orthotropic material models.",
-        "Cartes de déplacements, moments de plaque, efforts membranaires et préparation aux modèles orthotropes.",
+        "Formulações estabilizadas de placa/membrana, tratamento de paredes estruturais e métricas de convergência de malha.",
+        "Stabilized plate/membrane formulations, shear-wall support, and mesh convergence metrics.",
+        "Formulations stabilisées plaque/membrane, prise en charge des voiles porteurs et métriques de convergence.",
       ),
     ],
-    dependencies: ["v0.6.0"],
+    dependencies: ["v0.5.5", "v0.6.3"],
     limitations: [
       t(
-        "Qualidade dos resultados sensível ao refinamento da malha; estudos de convergência são obrigatórios.",
-        "Result accuracy depends on mesh refinement; convergence checks are mandatory.",
-        "La précision dépend du raffinement du maillage ; des études de convergence sont indispensables.",
+        "Precisão depende do refinamento adequado da malha e das hipóteses constitutivas declaradas.",
+        "Accuracy depends on adequate mesh refinement and declared constitutive assumptions.",
+        "La précision dépend du raffinement adéquat du maillage et des hypothèses constitutives déclarées.",
       ),
     ],
     docs: [],
   },
+  // =========================================================================
+  // Phase 5: Multidisciplinary Coordination (V0.7.1 – V0.7.4)
+  // =========================================================================
   {
     id: "v0.7.1",
     version: "V0.7.1",
-    name: "MEP Federation & Clash Coordination",
+    name: "MEP Federation",
     phase: "multidisciplinary-coordination",
     status: "planned",
     description: t(
@@ -598,7 +1056,7 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
   {
     id: "v0.7.2",
     version: "V0.7.2",
-    name: "Structural Openings Engine",
+    name: "Structural Openings",
     phase: "multidisciplinary-coordination",
     status: "planned",
     description: t(
@@ -613,14 +1071,9 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
         "Propositions paramétriques de réservations circulaires et rectangulaires dans poutres, dalles et voiles.",
       ),
       t(
-        "Luvas, shafts, agrupamento de passagens próximas e operações booleanas não destrutivas sobre a geometria derivada.",
-        "Sleeves, shafts, grouping of nearby penetrations, and non-destructive boolean operations on derived geometry.",
-        "Fourreaux, gaines, regroupement des passages proches et opérations booléennes non destructives sur la géométrie dérivée.",
-      ),
-      t(
-        "Histórico transacional e associação semântica explícita entre elementos MEP solicitantes, aberturas e elementos estruturais.",
-        "Transactional history and explicit semantic linking between requesting MEP elements, openings, and structural hosts.",
-        "Historique transactionnel et association sémantique explicite entre éléments MEP demandeurs, réservations et éléments porteurs.",
+        "Luvas, shafts, agrupamento de passagens próximas, operações booleanas não destrutivas e histórico transacional.",
+        "Sleeves, shafts, grouping of nearby penetrations, non-destructive booleans, and transactional history.",
+        "Fourreaux, gaines, regroupement des passages proches, booléens non destructifs et historique transactionnel.",
       ),
     ],
     dependencies: ["v0.7.1"],
@@ -636,29 +1089,19 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
   {
     id: "v0.7.3",
     version: "V0.7.3",
-    name: "Opening Analysis & Structural Verification",
+    name: "Opening Analysis & Verification",
     phase: "multidisciplinary-coordination",
     status: "planned",
     description: t(
-      "Avaliação estrutural de aberturas em elementos reticulados e de superfície, comparando o comportamento antes e depois da passagem e formalizando aprovação técnica.",
+      "Avaliação estrutural de aberturas em elementos reticulados e de superfície, comparando o comportamento antes e depois da passagem com aprovação técnica.",
       "Structural assessment of openings in frame and surface elements, comparing pre- and post-opening behavior with formal engineering sign-off.",
-      "Évaluation structurelle des réservations dans les barres et surfaces, comparant le comportement avant/après avec validation par l’ingénieur responsable.",
+      "Évaluation structurelle des réservations dans les barres et surfaces, comparant le comportement avant/après avec validation technique.",
     ),
     deliverables: [
       t(
-        "Verificação estrutural e normativa aplicável, propriedades locais de seções reduzidas e verificação de interferência com armaduras e protensão.",
-        "Applicable structural/code verification, local reduced cross-section properties, and reinforcement/prestressing interference checks.",
-        "Vérification structurelle et réglementaire, propriétés locales des sections réduites et contrôle d’interférence avec armatures et précontrainte.",
-      ),
-      t(
-        "Análise localizada por FEM quando aplicável e comparação quantitativa de resultados antes e depois das aberturas.",
-        "Localized FEM analysis where applicable and quantitative before/after comparison of structural results.",
-        "Analyse MEF localisée le cas échéant et comparaison quantitative des résultats avant et après réservations.",
-      ),
-      t(
-        "Fluxo explícito de revisão, registro de decisão e aprovação por responsável técnico.",
-        "Explicit review workflow, decision audit trail, and sign-off by the responsible structural engineer.",
-        "Flux explicite de revue, traçabilité des décisions et approbation par l’ingénieur structure responsable.",
+        "Propriedades locais de seções reduzidas, análise localizada por FEM, comparação antes/depois e fluxo de aprovação por responsável técnico.",
+        "Local reduced cross-section properties, localized FEM analysis, quantitative before/after comparison, and licensed-engineer sign-off workflow.",
+        "Propriétés locales des sections réduites, analyse MEF localisée, comparaison avant/après et flux d’approbation par l’ingénieur responsable.",
       ),
     ],
     dependencies: ["v0.7.0", "v0.7.2"],
@@ -684,14 +1127,9 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
     ),
     deliverables: [
       t(
-        "Otimização multiobjetivo para gerar propostas alternativas de aberturas e sugestões de desvio de instalações.",
-        "Multi-objective optimization generating alternative opening placements and MEP rerouting suggestions.",
-        "Optimisation multi-objectif générant des propositions alternatives de réservations et des suggestions de déviation MEP.",
-      ),
-      t(
-        "Revisão assistida de soluções estruturais, indicação de necessidade de reforços e matriz comparativa de alternativas.",
-        "Assisted review of structural solutions, reinforcement need indicators, and side-by-side alternative comparison.",
-        "Revue assistée des solutions structurelles, indication des besoins de renforcement et comparaison d’alternatives.",
+        "Otimização multiobjetivo para propostas alternativas de aberturas, desvios MEP, indicação de reforços e matriz comparativa.",
+        "Multi-objective optimization for alternative opening placements, MEP rerouting, strengthening indicators, and side-by-side comparison.",
+        "Optimisation multi-objectif pour alternatives de réservations, déviations MEP, indicateurs de renfort et matrice comparative.",
       ),
     ],
     dependencies: ["v0.7.3"],
@@ -704,16 +1142,131 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
     ],
     docs: [],
   },
+  // =========================================================================
+  // Phase 6: Advanced Surfaces, Interoperability & Release (V0.7.5 – Long-Term)
+  // =========================================================================
+  {
+    id: "v0.7.5",
+    version: "V0.7.5",
+    name: "Ribbed & Orthotropic Slabs",
+    phase: "interoperability-release",
+    status: "planned",
+    description: t(
+      "Modelagem analítica e constitutiva de lajes nervuradas e rigidez ortotrópica integrada à Validation Engine e ao motor FEM.",
+      "Analytical and constitutive modeling of ribbed slabs and orthotropic stiffness integrated with the Validation Engine and FEM core.",
+      "Modélisation analytique et constitutive des dalles nervurées et raideurs orthotropes intégrées au moteur de validation et MEF.",
+    ),
+    deliverables: [
+      t(
+        "Definição paramétrica de nervuras/capas, tensores ortotrópicos de flexão e validação constitutiva dedicada.",
+        "Parametric rib/topping definition, orthotropic bending tensors, and dedicated constitutive validation.",
+        "Définition paramétrique nervures/table, tenseurs orthotropes de flexion et validation constitutive dédiée.",
+      ),
+    ],
+    dependencies: ["v0.7.0"],
+    limitations: [
+      t(
+        "Validade sujeita às hipóteses de homogeneização ou discretização explícita de nervuras.",
+        "Validity depends on homogenization assumptions or explicit rib discretization.",
+        "Validité soumise aux hypothèses d’homogénéisation ou de discrétisation explicite des nervures.",
+      ),
+    ],
+    docs: [],
+  },
+  {
+    id: "v0.7.6",
+    version: "V0.7.6",
+    name: "Flat Slabs & Variable Thickness",
+    phase: "interoperability-release",
+    status: "planned",
+    description: t(
+      "Lajes lisas, ábacos, capitéis e regiões de espessura variável com preparação analítica para verificações de punção.",
+      "Flat slabs, drop panels, column capitals, and variable-thickness regions with analytical preparation for punching shear checks.",
+      "Planchers-dalles, abaques, chapiteaux et zones d’épaisseur variable avec préparation analytique au poinçonnement.",
+    ),
+    deliverables: [
+      t(
+        "Regiões de espessura variável em superfícies, acoplamento pilar–laje e extração de esforços de contorno crítico.",
+        "Variable-thickness surface regions, column–slab coupling, and critical-perimeter force extraction.",
+        "Zones d’épaisseur variable sur surfaces, couplage poteau–dalle et extraction des efforts au périmètre critique.",
+      ),
+    ],
+    dependencies: ["v0.7.5"],
+    limitations: [
+      t(
+        "Verificação normativa de armadura de punção pertence ao motor de dimensionamento de longo prazo.",
+        "Code-based punching reinforcement design belongs to the long-term Structural Design Engine.",
+        "Le calcul réglementaire d’armatures de poinçonnement relève du moteur de dimensionnement à long terme.",
+      ),
+    ],
+    docs: [],
+  },
+  {
+    id: "v0.7.7",
+    version: "V0.7.7",
+    name: "Foundation Surfaces & Elastic Supports",
+    phase: "interoperability-release",
+    status: "planned",
+    description: t(
+      "Superfícies de fundação (radier e sapatas associadas) e apoios elásticos distribuídos sobre solo com parâmetros de rigidez explícitos.",
+      "Foundation surfaces (mat/raft slabs) and distributed elastic soil supports with explicit subgrade stiffness parameters.",
+      "Surfaces de fondation (radiers) et appuis élastiques répartis sur sol avec paramètres de raideur explicites.",
+    ),
+    deliverables: [
+      t(
+        "Molas distribuídas de superfície (Winkler), verificação de tensões de contato e alertas de descolamento.",
+        "Distributed surface springs (Winkler), contact pressure reporting, and uplift warning diagnostics.",
+        "Ressorts surfaciques répartis (Winkler), pressions de contact et diagnostics de soulèvement.",
+      ),
+    ],
+    dependencies: ["v0.7.6"],
+    limitations: [
+      t(
+        "Modelo elástico linear de solo não substitui estudos geotécnicos ou interação solo–estrutura não linear.",
+        "Linear elastic subgrade model does not replace geotechnical engineering or nonlinear soil–structure interaction.",
+        "Le modèle élastique linéaire de sol ne remplace pas les études géotechniques ni l’interaction non linéaire.",
+      ),
+    ],
+    docs: [],
+  },
+  {
+    id: "v0.7.8",
+    version: "V0.7.8",
+    name: "Curved Shells",
+    phase: "interoperability-release",
+    status: "planned",
+    description: t(
+      "Formulação e discretização de cascas curvas com acoplamento membrana–flexão, referenciais locais curvilíneos e verificação de convergência.",
+      "Curved shell formulation and discretization with coupled membrane–bending behavior, local frames, and convergence benchmarks.",
+      "Formulation et discrétisation de coques courbes avec couplage membrane–flexion, repères locaux et benchmarks de convergence.",
+    ),
+    deliverables: [
+      t(
+        "Elementos de casca curva, verificação em problemas clássicos (cilindro, cúpula, paraboloide) e mapas de tensões.",
+        "Curved shell elements, verification on classical shell benchmarks (cylinder, dome, paraboloid), and stress maps.",
+        "Éléments de coque courbe, vérification sur benchmarks classiques (cylindre, coupole, paraboloïde) et cartes de contraintes.",
+      ),
+    ],
+    dependencies: ["v0.7.7"],
+    limitations: [
+      t(
+        "Análise inicialmente linear elástica; flambagem geométrica de cascas não incluída.",
+        "Initially linear elastic; geometric shell buckling is not included.",
+        "Analyse initialement élastique linéaire ; le flambement géométrique des coques n’est pas inclus.",
+      ),
+    ],
+    docs: [],
+  },
   {
     id: "v0.8.0",
     version: "V0.8.0",
-    name: "Structural Interoperability",
+    name: "IFC & BCF Interoperability",
     phase: "interoperability-release",
     status: "planned",
     description: t(
       "Intercâmbio completo de modelos analíticos, solicitações e aberturas IFC, BCF Issues, relatórios técnicos e rastreabilidade ponta a ponta.",
       "Comprehensive exchange for analytical models, IFC openings and requests, BCF Issues, coordination/engineering reports, and end-to-end traceability.",
-      "Échanges complets des modèles analytiques, demandes et réservations IFC, BCF Issues, rapports de coordination et traçabilité de bout en bout.",
+      "Échanges complets des modèles analytiques, demandes et réservations IFC, BCF Issues, rapports techniques et traçabilité de bout en bout.",
     ),
     deliverables: [
       t(
@@ -727,7 +1280,7 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
         "Rapports de coordination et d’ingénierie assurant la traçabilité entre modèles, révisions, approbations et résultats.",
       ),
     ],
-    dependencies: ["v0.6.0", "v0.7.4"],
+    dependencies: ["v0.6.5", "v0.7.4", "v0.7.8"],
     limitations: [
       t(
         "Interoperabilidade entre softwares externos depende dos esquemas e mapeamentos suportados por cada ferramenta destino.",
@@ -750,9 +1303,9 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
     ),
     deliverables: [
       t(
-        "Suíte pública de benchmarks numéricos (barras, pórticos, placas, aberturas e materiais) com tolerâncias e oráculos independentes.",
-        "Public numerical benchmark suite (frames, plates, openings, materials) with tolerances and independent oracles.",
-        "Suite publique de benchmarks numériques (barres, portiques, plaques, réservations, matériaux) avec tolérances et oracles indépendants.",
+        "Suíte pública de benchmarks numéricos (barras, pórticos, placas, cascas, aberturas e materiais) com tolerâncias e oráculos independentes.",
+        "Public numerical benchmark suite (frames, plates, shells, openings, materials) with tolerances and independent oracles.",
+        "Suite publique de benchmarks numériques (portiques, plaques, coques, réservations, matériaux) avec tolérances et oracles indépendants.",
       ),
       t(
         "Relatórios de precisão, estabilidade numérica, desempenho em modelos grandes e homologação em dispositivos físicos.",
@@ -760,7 +1313,7 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
         "Rapports de précision, stabilité numérique, performance sur grands modèles et validation sur appareils physiques.",
       ),
     ],
-    dependencies: ["v0.7.0", "v0.8.0"],
+    dependencies: ["v0.8.0"],
     limitations: [
       t(
         "Cobertura restrita às hipóteses, normas e tipos de elementos explicitamente documentados na matriz de validação.",
@@ -773,7 +1326,7 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
   {
     id: "v1.0.0",
     version: "V1.0.0",
-    name: "Structural Analysis",
+    name: "First Stable Release",
     phase: "interoperability-release",
     status: "planned",
     description: t(
@@ -799,6 +1352,39 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
         "Nenhuma versão substitui o julgamento técnico ou a responsabilidade profissional do engenheiro estrutural.",
         "No software release replaces engineering judgment or the professional responsibility of a licensed structural engineer.",
         "Aucune version ne remplace le jugement technique ni la responsabilité professionnelle de l’ingénieur structure.",
+      ),
+    ],
+    docs: [],
+  },
+  {
+    id: "v1.x-design",
+    version: "Long-Term",
+    name: "Structural Design Engine",
+    phase: "interoperability-release",
+    status: "planned",
+    description: t(
+      "Motor de dimensionamento normativo de longo prazo para concreto armado, estruturas metálicas, armaduras de lajes, punção, verificações de serviço (SLS) e otimização.",
+      "Long-term code-based structural design engine for reinforced concrete, steel structures, slab reinforcement, punching shear, serviceability checks (SLS), and optimization.",
+      "Moteur de dimensionnement réglementaire à long terme pour béton armé, structures métalliques, ferraillage de dalles, poinçonnement, vérifications ELS et optimisation.",
+    ),
+    deliverables: [
+      t(
+        "Dimensionamento normativo auditável para concreto armado e aço estrutural, armaduras de lajes, verificação de punção e estados limites de serviço.",
+        "Auditable code-based design for reinforced concrete and structural steel, slab reinforcement, punching shear, and serviceability limit states.",
+        "Dimensionnement réglementaire auditable béton armé et acier, ferraillage de dalles, poinçonnement et états limites de service.",
+      ),
+      t(
+        "Otimização estrutural assistida com memória de cálculo passo a passo e referência normativa explícita.",
+        "Assisted structural optimization with step-by-step calculation logs and explicit code clause references.",
+        "Optimisation structurelle assistée avec notes de calcul détaillées et références normatives explicites.",
+      ),
+    ],
+    dependencies: ["v1.0.0"],
+    limitations: [
+      t(
+        "Etapa futura pós-V1.0.0: nenhuma verificação normativa ou dimensionamento está implementado na V0.4.0.",
+        "Post-V1.0.0 horizon: no code design or normative verification is implemented in V0.4.0.",
+        "Horizon post-V1.0.0 : aucun dimensionnement ni vérification réglementaire n’est implémenté en V0.4.0.",
       ),
     ],
     docs: [],
