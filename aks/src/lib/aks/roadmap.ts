@@ -520,7 +520,7 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
     version: "V0.4.2",
     name: "Analytical Surface Core",
     phase: "validation-readiness",
-    status: "pending-review",
+    status: "implemented",
     description: t(
       "Entidades analíticas nativas de superfície para lajes, placas e paredes: contornos poligonais, espessuras, planos de referência, aberturas analíticas, conexões 0D/1D/2D e adaptadores IFC de lajes.",
       "Native analytical surface entities for slabs, plates, and walls: polygonal boundaries, thicknesses, reference planes, analytical openings, 0D/1D/2D connections, and IFC slab adapters.",

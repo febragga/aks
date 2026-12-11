@@ -1,6 +1,6 @@
 # AKS — Roadmap (`Architecture, Knowledge & Structures`)
 
-- **Etapa atual:** `V0.4.2` — Analytical Surface Core *(revisão pendente · `numericalStabilityVerified: false`, `solverReady: false`)*
+- **Etapa atual:** `V0.4.2` — Analytical Surface Core *(implementada com limitações · `numericalStabilityVerified: false`, `solverReady: false`)*
 - **Próxima etapa:** `V0.4.3` — Load Transfer Engine
 - **Responsável:** Fernando Braga
 - **Repositório independente:** `https://github.com/febragga/aks`
@@ -92,7 +92,7 @@
 - Integração com a Validation Engine (`CON-001`–`CON-010`, total de 59 regras modulares), Readiness Gate expandido (`numericalStabilityVerified: false`, `solverReady: false`), Connectivity Workspace em PT-BR/EN/FR (`CON-12`), benchmarks de escala até 54.144 entidades (`CON-13`) e preparação arquitetural para conexões 0D–1D–2D na `V0.4.2`.
 - Documentação: [Auditoria Baseline](docs/v041/V041_BASELINE_AUDIT.md) · [Arquitetura de Conectividade](docs/v041/CONNECTIVITY_ENGINE_ARCHITECTURE.md) · [Operações Transacionais](docs/v041/CONNECTIVITY_OPERATIONS_SPEC.md) · [Rigid Links & Offsets](docs/v041/RIGID_LINKS_AND_OFFSETS_SPEC.md) · [Triagem de Mecanismos](docs/v041/MECHANISM_SCREENING_SPEC.md) · [Relatório Técnico V0.4.1](docs/v041/V041_TECHNICAL_REPORT.md) · [Handoff para V0.4.2](docs/v041/V041_FINAL_HANDOFF_TO_V042.md)
 
-### V0.4.2 — Analytical Surface Core *(revisão pendente)*
+### V0.4.2 — Analytical Surface Core *(implementada com limitações)*
 
 - Superfícies planares nativas, seções homogêneas, aberturas passantes, vínculos pontuais e lineares, autoria manual, referência de face IFC e propostas para extrusões suportadas. O visor usa os quatro modos existentes. O schema v1 aceita os arquivos anteriores e tem uma extensão explícita para as novas entidades.
 - [Relatório técnico e limites](docs/v042/V042_TECHNICAL_REPORT.md) · [Guia de modelagem](docs/v042/SURFACE_MODELING_USER_GUIDE.md) · [Handoff V0.4.3](docs/v042/V042_FINAL_HANDOFF_TO_V043.md)

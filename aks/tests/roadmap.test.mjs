@@ -65,7 +65,7 @@ test("Roadmap structured data stays 1:1 synchronized with ROADMAP.md", () => {
   assert.equal(ROADMAP_MILESTONES.find(({ id }) => id === "v0.3.5").status, "implemented");
   assert.equal(ROADMAP_MILESTONES.find(({ id }) => id === "v0.4.0").status, "implemented");
   assert.equal(ROADMAP_MILESTONES.find(({ id }) => id === "v0.4.1").status, "implemented");
-  assert.equal(ROADMAP_MILESTONES.find(({ id }) => id === ROADMAP_META.currentMilestoneId).status, "pending-review");
+  assert.equal(ROADMAP_MILESTONES.find(({ id }) => id === ROADMAP_META.currentMilestoneId).status, "implemented");
   for (const futureId of ["v0.4.3", "v0.4.4", "v0.4.5", "v0.5.0", "v0.7.1", "v0.7.2", "v0.7.3", "v0.7.4", "v1.0.0", "v1.x-design"]) {
     assert.equal(ROADMAP_MILESTONES.find(({ id }) => id === futureId).status, "planned");
   }

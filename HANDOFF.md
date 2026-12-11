@@ -1,7 +1,7 @@
 # HANDOFF — AKS (`Architecture, Knowledge & Structures`)
 
-- **Estado atual** `V0.4.2 — Analytical Surface Core` (`aks@0.4.2`), implementação em revisão com limitações. Próxima etapa `V0.4.3 — Load Transfer Engine`.
-- **Workspace** `C:/Site-AKS`, branch `feat/analytical-surface-core` criada sobre a V0.4.1 em `6e4ddd7`. Integração e publicação são decisões do responsável.
+- **Estado atual** `V0.4.2 — Analytical Surface Core` (`aks@0.4.2`), implementada com limitações e integrada na `main`. Próxima etapa `V0.4.3 — Load Transfer Engine`.
+- **Workspace** `C:/Site-AKS`, branch `feat/analytical-surface-core` integrada por fast-forward na `main` (incluindo `V0.4.0`, `V0.4.1` e `V0.4.2`).
 - **Documentação V0.4.1** [Auditoria Baseline](docs/v041/V041_BASELINE_AUDIT.md) · [Arquitetura do Connectivity Engine](docs/v041/CONNECTIVITY_ENGINE_ARCHITECTURE.md) · [Especificação de Operações (Merge/Split/Connect)](docs/v041/CONNECTIVITY_OPERATIONS_SPEC.md) · [Rigid Links & End Offsets](docs/v041/RIGID_LINKS_AND_OFFSETS_SPEC.md) · [Mechanism Screening](docs/v041/MECHANISM_SCREENING_SPEC.md) · [Matriz de Testes](docs/v041/CONNECTIVITY_TEST_MATRIX.md) · [Relatório Técnico V0.4.1](docs/v041/V041_TECHNICAL_REPORT.md) · [Handoff para V0.4.2 — Analytical Surface Core](docs/v041/V041_FINAL_HANDOFF_TO_V042.md)
 
 ## V0.4.2 — Analytical Surface Core (11/12/2026)

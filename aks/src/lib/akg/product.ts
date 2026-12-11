@@ -6,6 +6,6 @@ export const product = {
   canonicalUrl: "https://aks.fernandobragaportfolio.com.br/",
   repositoryUrl: "https://github.com/febragga/aks",
   version: "0.4.2",
-  releaseChannel: "connectivity-stability-engine",
+  releaseChannel: "analytical-surface-core",
   platform: "web",
 } as const;
