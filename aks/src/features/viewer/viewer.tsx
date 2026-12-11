@@ -26,7 +26,12 @@ import { usePresentation } from "./state/presentation-store";
 import { connectDualViewPreferences, isMixedView, useDualView, type DualPreset } from "./state/dual-view";
 import { setLoadingView } from "./state/load-display";
 import { DualViewToolbar, SplitPaneChrome } from "./components/dual-view-controls";
+import { ConnectivityPopoverButton } from "./components/connectivity-panel";
 import { ValidationPopoverButton } from "./components/validation-panel";
+import {
+  analyzeStructuralConnectivity,
+  type ConnectivityOverlayMode,
+} from "../../lib/aks/structural/connectivity";
 import { structuralSelectionBridge } from "../../lib/aks/structural/selection-bridge";
 import { inspectDiscrepancies, type ModelDiscrepancy } from "../../lib/aks/structural/discrepancies";
 import {
@@ -230,6 +235,8 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [markupBarOpen, setMarkupBarOpen] = useState(false);
+  const [connectivityOverlay, setConnectivityOverlay] = useState<ConnectivityOverlayMode>("none");
+  const [connectivityRefreshTick, setConnectivityRefreshTick] = useState(0);
 
   const sceneGraph = useViewerStore((s) => s.sceneGraph);
   const workspace = useViewerStore((s) => s.workspace);
@@ -835,6 +842,47 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     if (updatedModel) runValidation(validationProfile, result.project, updatedModel);
     return { ok: true };
   }
+  const activeConnectivityReport = useMemo(() => {
+    void connectivityRefreshTick;
+    if (!loadingProject || !loadingModel) return null;
+    return analyzeStructuralConnectivity(loadingProject, {
+      modelId: loadingModel.id,
+      includeApparentXYCrossings: true,
+    });
+  }, [loadingProject, loadingModel, connectivityRefreshTick]);
+  function selectConnectivityEntities(entityIds: readonly string[], fit = false) {
+    const validIds = entityIds.filter((id) => Boolean(structure.query?.getEntity(id)));
+    if (validIds.length > 0) {
+      structure.selectEntities(validIds);
+      structure.setDiagnosticId(validIds[0]);
+      const physicalIds = bridge ? [...bridge.resolve(validIds, []).physical] : [];
+      if (physicalIds.length > 0) useViewerStore.getState().selectMany(physicalIds);
+      if (fit) handleFrameIds([...validIds, ...physicalIds]);
+    } else if (fit) {
+      handleFrameIds();
+    }
+  }
+  function isolateConnectivityEntities(entityIds: readonly string[] | null) {
+    if (!entityIds || entityIds.length === 0) {
+      useDualView.setState({ isolated: false });
+      structure.setDiagnosticId(null);
+      return;
+    }
+    selectConnectivityEntities(entityIds, true);
+    useDualView.setState({ isolated: true });
+  }
+  function executeConnectivityCommands(commands: readonly StructuralCommand[], summaryKey: string) {
+    if (!loadingProject || !loadingModel) return { ok: false, error: "model-not-found" };
+    const result = structure.executeTransaction(commands, summaryKey);
+    if (!result.ok) {
+      setErrorMessage(c.errors[result.error] ?? result.error);
+      return { ok: false, error: result.error };
+    }
+    setErrorMessage(null);
+    const updatedModel = result.project.models.find((m) => m.id === loadingModel.id);
+    if (updatedModel) runValidation(validationProfile, result.project, updatedModel);
+    return { ok: true };
+  }
   function chooseDiscrepancy(item: ModelDiscrepancy, action: "select" | "fit" | "isolate") {
     if (!mixed && item.physicalId) changePreset("overlay");
     const ids = item.analyticalId ? [item.analyticalId] : [];
@@ -1009,6 +1057,22 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
                   }}
                   onSelectIssue={selectValidationIssue}
                   onApplyFix={applyValidationFixInWorkspace}
+                />
+              )}
+              {structure.project && structure.model && activeConnectivityReport && (
+                <ConnectivityPopoverButton
+                  project={structure.project}
+                  model={structure.model}
+                  report={activeConnectivityReport}
+                  overlayMode={connectivityOverlay}
+                  onOverlayModeChange={(mode) => {
+                    setConnectivityOverlay(mode);
+                    if (mode === "none") structure.setDiagnosticId(null);
+                  }}
+                  onRefresh={() => setConnectivityRefreshTick((n) => n + 1)}
+                  onSelectEntities={selectConnectivityEntities}
+                  onIsolateEntities={isolateConnectivityEntities}
+                  onExecuteCommands={executeConnectivityCommands}
                 />
               )}
             </div>

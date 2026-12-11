@@ -10353,3 +10353,241 @@ li[data-severity="info"] .aks-validation-row__icon { color: var(--gg-accent); }
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ============================================================================
+   AKS V0.4.1 — Connectivity & Stability Workspace (Mineral Red, WCAG 2.2 AA)
+   ============================================================================ */
+
+.aks-connectivity-popover {
+  inline-size: min(500px, calc(100vw - 24px));
+  max-block-size: min(80dvh, 720px);
+  overflow-y: auto;
+}
+
+.aks-connectivity-panel {
+  --aks-con-ok: light-dark(#146c3a, #6ee7a8);
+  --aks-con-warn: light-dark(#8a4b00, #facc15);
+  --aks-con-err: light-dark(#a61b1b, #fca5a5);
+  display: grid;
+  gap: 10px;
+  color: var(--gg-text-primary);
+}
+
+.aks-connectivity-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.aks-connectivity-title {
+  font-size: 0.82rem;
+}
+
+.aks-connectivity-counts {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.aks-connectivity-counts > div {
+  display: grid;
+  gap: 2px;
+  padding: 5px 4px;
+  border-radius: var(--gg-radius-sm);
+  border: 1px solid var(--gg-border-subtle);
+  background: var(--gg-bg-subtle);
+  text-align: center;
+}
+
+.aks-connectivity-counts span {
+  font-size: 0.62rem;
+  color: var(--gg-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aks-connectivity-counts strong {
+  font-size: 0.82rem;
+}
+
+.aks-connectivity-counts > div[data-alert="true"] strong {
+  color: var(--aks-con-warn);
+}
+
+.aks-connectivity-overlay-field {
+  display: grid;
+  gap: 4px;
+  font-size: 0.72rem;
+  color: var(--gg-text-secondary);
+}
+
+.aks-connectivity-overlay-field select,
+.aks-connectivity-form select,
+.aks-connectivity-form input {
+  min-inline-size: 0;
+  min-block-size: 30px;
+  padding: 3px 7px;
+  border-radius: var(--gg-radius-sm);
+  border: 1px solid var(--gg-border-subtle);
+  background: var(--gg-bg-app);
+  color: var(--gg-text-primary);
+  font-size: 0.74rem;
+}
+
+.aks-connectivity-legend {
+  margin: 0;
+  padding: 6px 8px;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 8px;
+  border-radius: var(--gg-radius-sm);
+  border: 1px solid var(--gg-border-subtle);
+  background: var(--gg-bg-subtle);
+  font-size: 0.69rem;
+}
+
+.aks-connectivity-legend li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.aks-connectivity-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--gg-border-subtle);
+  padding-bottom: 6px;
+}
+
+.aks-connectivity-tab {
+  appearance: none;
+  border: 1px solid var(--gg-border-subtle);
+  border-radius: var(--gg-radius-sm);
+  background: var(--gg-bg-subtle);
+  color: var(--gg-text-primary);
+  font: 500 0.72rem/1.2 var(--gg-font-sans);
+  padding: 5px 8px;
+  cursor: pointer;
+}
+
+.aks-connectivity-tab[aria-selected="true"] {
+  background: var(--gg-accent-soft);
+  border-color: var(--gg-accent-border);
+  color: var(--gg-text-primary);
+  font-weight: 600;
+}
+
+.aks-connectivity-body {
+  display: grid;
+  gap: 8px;
+}
+
+.aks-connectivity-sub {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border-radius: var(--gg-radius-sm);
+  border: 1px solid var(--gg-border-subtle);
+  background: var(--gg-bg-subtle);
+  font-size: 0.75rem;
+}
+
+.aks-connectivity-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  max-block-size: 240px;
+  overflow-y: auto;
+}
+
+.aks-connectivity-card {
+  display: grid;
+  gap: 5px;
+  padding: 8px;
+  border-radius: var(--gg-radius-sm);
+  border: 1px solid var(--gg-border-subtle);
+  background: var(--gg-bg-panel);
+  font-size: 0.73rem;
+}
+
+.aks-connectivity-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.aks-connectivity-card__meta {
+  margin: 0;
+  color: var(--gg-text-secondary);
+  font-size: 0.71rem;
+}
+
+.aks-connectivity-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.aks-connectivity-badge {
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--gg-border-subtle);
+  background: var(--gg-bg-subtle);
+  font-size: 0.67rem;
+  font-weight: 600;
+  color: var(--gg-text-primary);
+}
+
+.aks-connectivity-badge[data-status="supported"],
+.aks-connectivity-badge[data-status="independent-substructure"] {
+  color: var(--aks-con-ok);
+}
+
+.aks-connectivity-badge[data-status="unsupported"],
+.aks-connectivity-badge[data-status="isolated-member"],
+.aks-connectivity-badge[data-status="isolated-node"] {
+  color: var(--aks-con-warn);
+}
+
+.aks-connectivity-badge[data-status="loaded-unsupported"] {
+  color: var(--aks-con-err);
+}
+
+.aks-connectivity-form {
+  display: grid;
+  gap: 6px;
+}
+
+.aks-connectivity-form label {
+  display: grid;
+  gap: 3px;
+  font-size: 0.71rem;
+  color: var(--gg-text-secondary);
+}
+
+.aks-connectivity-feedback {
+  margin: 0;
+  padding: 5px 8px;
+  border-radius: var(--gg-radius-sm);
+  border: 1px solid var(--gg-border-subtle);
+  background: var(--gg-bg-subtle);
+  color: var(--aks-con-ok);
+  font-size: 0.72rem;
+}
+
+@media (max-width: 600px) {
+  .aks-connectivity-counts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .aks-connectivity-legend {
+    grid-template-columns: 1fr;
+  }
+}
