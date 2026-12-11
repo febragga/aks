@@ -4,6 +4,13 @@
 - **Workspace** `C:/Site-AKS`, branch `feat/dual-view-system` criada sobre a baseline verificada da V0.3.4 (`feat/loads-supports` · `63892bc`; `main` permanece em `f88320c` aguardando merge humano sequencial de `feat/loads-supports` e `feat/dual-view-system`).
 - **Relatórios técnicos e revisão Phase C** [Revisão V0.3.5](docs/v035/V035_REVIEW.md) · [Achados](docs/v035/V035_FINDINGS.md) · [Avaliação de release](docs/v035/V035_RELEASE_ASSESSMENT.md) · [Handoff final V0.3.5](docs/v035/V035_FINAL_HANDOFF.md) · [Arquitetura preliminar V0.4.0](docs/v040/V040_PRELIMINARY_ARCHITECTURE.md)
 
+## Polimento de UI da Viewport e Menu `...` (11/12/2026)
+
+- **Menu overflow `...` (`viewer-topbar.tsx`, `viewer.tsx`, `globals.css`):** Substituídas classes CSS inexistentes (`gg-menu-positioner`/`gg-menu`/`gg-menu__item`/`gg-menu__sep`) pelos seletores canônicos com `z-index: 80`, superfície opaca elevada, borda/sombra do design system, ícones alinhados, `Menu.RadioGroup` para idiomas e limite de altura sem corte prematuro (`max-block-size: min(680px, ...)`). Garantido `manuallyToggled` no carregamento interativo de exemplos IFC para que todas as 14 subopções funcionem de ponta a ponta.
+- **Barra de ferramentas CAD e ViewCube (`structural-modeler-ui.tsx`, `globals.css`):** Corrigida a colisão com o ViewCube (`.aks-modeler-strip` agora reserva `150px` / `144px` em touch / `136px` em `<= 600px` via `:has(.gg-view-cube)`), removido o scroll horizontal substituindo por grupos com quebra limpa (`flex-wrap`) e container queries adaptativas (`@container`), e reposicionado `.gg-v05-tools` (`Vistas`) abaixo do ViewCube quando o modelador analítico está ativo.
+- **Polimento geral do workspace (`globals.css`, `structural-project.tsx`):** Definidos tokens ausentes (`--gg-bg-surface`, `--gg-bg-hover` e `--gg-text` → `--gg-text-primary`), compactada a faixa `.aks-view-strip` em linha única no desktop, corrigido o scroll em `.gg-drawer:has(> .aks-project-pane)` e refinados accordions, rótulos, barra de comandos e barra de status.
+- **Verificações executadas:** `npm run lint`, `npm run typecheck`, `npm test` (`184/184`), `npm run build`, `npm run test:aks`, `npm run test:modeler:browser`, `npm run test:dual-view:browser` e suíte Playwright dedicada cobrindo todas as subopções do menu `...`, sobreposição zero em `1920×1080`, `1440×900`, `1280×800`, `768×1024` e `375×812` (claro/escuro) e `0` violações Axe WCAG 2.2 AA.
+
 ## V0.3.5 — Phase C (Gemini — Verificação Independente, Correções Locais, Preparação V0.4.0 & Release · 10/12/2026)
 
 - **Parecer final:** **`Approved with limitations`** (`solverReady: false`). Zero bloqueadores `Critical` ou `High`.

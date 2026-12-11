@@ -30,21 +30,31 @@ import type { ConnectivityPolicy, StructuralSnapMode } from "../../../lib/aks/st
 import type { StructuralWorkspaceController } from "../state/structural-workspace";
 import { structuralCopy } from "../structural-copy";
 
-const TOOL_ITEMS: readonly { readonly id: ModelerToolId; readonly icon: typeof MousePointer2; readonly shortcut?: string }[] = [
-  { id: "select", icon: MousePointer2, shortcut: "V" },
-  { id: "add-node", icon: CircleDot, shortcut: "N" },
-  { id: "add-member", icon: Minus, shortcut: "B" },
-  { id: "polyline", icon: Waypoints, shortcut: "P" },
-  { id: "move", icon: Move, shortcut: "G" },
-  { id: "copy", icon: Copy, shortcut: "C" },
-  { id: "rotate", icon: RotateCw },
-  { id: "mirror", icon: FlipHorizontal2 },
-  { id: "array", icon: Grid3x3 },
-  { id: "split", icon: Scissors, shortcut: "S" },
-  { id: "merge", icon: Merge, shortcut: "J" },
-  { id: "delete", icon: Trash2, shortcut: "Del" },
-  { id: "cplane", icon: Layers },
-  { id: "generator", icon: Sparkles },
+type ToolItem = { readonly id: ModelerToolId; readonly icon: typeof MousePointer2; readonly shortcut?: string };
+
+const TOOL_GROUPS: readonly (readonly ToolItem[])[] = [
+  [
+    { id: "select", icon: MousePointer2, shortcut: "V" },
+    { id: "add-node", icon: CircleDot, shortcut: "N" },
+    { id: "add-member", icon: Minus, shortcut: "B" },
+    { id: "polyline", icon: Waypoints, shortcut: "P" },
+  ],
+  [
+    { id: "move", icon: Move, shortcut: "G" },
+    { id: "copy", icon: Copy, shortcut: "C" },
+    { id: "rotate", icon: RotateCw },
+    { id: "mirror", icon: FlipHorizontal2 },
+    { id: "array", icon: Grid3x3 },
+  ],
+  [
+    { id: "split", icon: Scissors, shortcut: "S" },
+    { id: "merge", icon: Merge, shortcut: "J" },
+    { id: "delete", icon: Trash2, shortcut: "Del" },
+  ],
+  [
+    { id: "cplane", icon: Layers },
+    { id: "generator", icon: Sparkles },
+  ],
 ];
 
 export function ModelerToolbar({
@@ -60,35 +70,36 @@ export function ModelerToolbar({
 
   return (
     <div className="aks-modeler-toolbar" role="toolbar" aria-label={m.toolbar} data-aks-modeler="toolbar">
-      <div className="aks-modeler-tool-group">
-        {TOOL_ITEMS.map(({ id, icon: Icon, shortcut }) => {
-          const active = structure.interaction.tool === id;
-          const label = m.tools[id];
-          return (
-            <button
-              key={id}
-              type="button"
-              className={`aks-tool-btn${active ? " aks-tool-btn--active" : ""}`}
-              aria-pressed={active}
-              aria-label={label}
-              title={shortcut ? `${label} (${shortcut})` : label}
-              data-aks-tool={id}
-              onClick={() => {
-                onError(null);
-                structure.setTool(id);
-              }}
-            >
-              <Icon size={15} strokeWidth={1.8} aria-hidden="true" />
-              <span className="aks-tool-btn__label">{label}</span>
-            </button>
-          );
-        })}
-      </div>
-      <div className="aks-modeler-tool-sep" aria-hidden="true" />
-      <div className="aks-modeler-tool-group">
+      {TOOL_GROUPS.map((group, groupIndex) => (
+        <div key={groupIndex} className="aks-modeler-tool-group" role="group">
+          {group.map(({ id, icon: Icon, shortcut }) => {
+            const active = structure.interaction.tool === id;
+            const label = m.tools[id];
+            return (
+              <button
+                key={id}
+                type="button"
+                className={`aks-tool-btn${active ? " aks-tool-btn--active" : ""}`}
+                aria-pressed={active}
+                aria-label={label}
+                title={shortcut ? `${label} (${shortcut})` : label}
+                data-aks-tool={id}
+                onClick={() => {
+                  onError(null);
+                  structure.setTool(id);
+                }}
+              >
+                <Icon size={14} strokeWidth={1.85} aria-hidden="true" />
+                <span className="aks-tool-btn__label">{label}</span>
+              </button>
+            );
+          })}
+        </div>
+      ))}
+      <div className="aks-modeler-tool-group aks-modeler-tool-group--history" role="group">
         <button
           type="button"
-          className="aks-tool-btn"
+          className="aks-tool-btn aks-tool-btn--icon-compact"
           disabled={!structure.canUndo}
           aria-label={m.tools.undo}
           title={`${m.tools.undo} (Ctrl+Z)`}
@@ -98,12 +109,12 @@ export function ModelerToolbar({
             structure.undo();
           }}
         >
-          <Undo2 size={15} strokeWidth={1.8} aria-hidden="true" />
+          <Undo2 size={14} strokeWidth={1.85} aria-hidden="true" />
           <span className="aks-tool-btn__label">{m.tools.undo}</span>
         </button>
         <button
           type="button"
-          className="aks-tool-btn"
+          className="aks-tool-btn aks-tool-btn--icon-compact"
           disabled={!structure.canRedo}
           aria-label={m.tools.redo}
           title={`${m.tools.redo} (Ctrl+Y)`}
@@ -113,7 +124,7 @@ export function ModelerToolbar({
             structure.redo();
           }}
         >
-          <Redo2 size={15} strokeWidth={1.8} aria-hidden="true" />
+          <Redo2 size={14} strokeWidth={1.85} aria-hidden="true" />
           <span className="aks-tool-btn__label">{m.tools.redo}</span>
         </button>
       </div>

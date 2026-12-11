@@ -1,7 +1,16 @@
 "use client";
 
 import { Menu } from "@base-ui/react/menu";
-import { Check, Globe } from "lucide-react";
+import {
+  Box,
+  Check,
+  Cuboid,
+  Download,
+  FilePlus2,
+  FolderInput,
+  Globe,
+  Waypoints,
+} from "lucide-react";
 import Link from "next/link";
 import {
   LOCALE_META,
@@ -237,92 +246,142 @@ export function ViewerTopbar({
 
         <Menu.Root>
           <Menu.Trigger
-            className="gg-btn gg-btn--ghost gg-btn--icon"
+            type="button"
+            className="gg-btn gg-btn--ghost gg-btn--icon gg-topbar-more"
             aria-label={messages.common.actions.moreActions}
+            title={messages.common.actions.moreActions}
           >
-            <MoreIcon size={16} strokeWidth={1.75} />
+            <MoreIcon size={16} strokeWidth={1.75} aria-hidden="true" />
           </Menu.Trigger>
           <Menu.Portal>
-            <Menu.Positioner side="bottom" align="end" sideOffset={6} className="gg-menu-positioner">
-              <Menu.Popup className="gg-menu">
+            <Menu.Positioner
+              side="bottom"
+              align="end"
+              sideOffset={6}
+              collisionPadding={8}
+              className="gg-menu-pos"
+            >
+              <Menu.Popup
+                className="gg-popover-menu gg-topbar-menu"
+                aria-label={messages.common.actions.moreActions}
+              >
                 <Menu.Group>
                   <Menu.GroupLabel className="gg-menu__label">{project.project}</Menu.GroupLabel>
-                  {onNewProject && <Menu.Item className="gg-menu__item" onClick={onNewProject}>{project.create}</Menu.Item>}
-                  {onOpenProject && <Menu.Item className="gg-menu__item" onClick={onOpenProject}>{project.open}</Menu.Item>}
-                  {onSaveProject && <Menu.Item className="gg-menu__item" onClick={onSaveProject}>{project.save}</Menu.Item>}
-                </Menu.Group>
-                <Menu.Separator className="gg-menu__sep" />
-                <Menu.Group>
-                  <Menu.GroupLabel className="gg-menu__label">IFC</Menu.GroupLabel>
-                  <Menu.Item className="gg-menu__item" disabled={isBusy} onClick={onOpenFile}>
-                    <FolderOpenIcon size={14} strokeWidth={1.75} />
-                    <span>{labels.openIfc} (.ifc)</span>
+                  {onNewProject && (
+                    <Menu.Item className="gg-menu-item" onClick={onNewProject}>
+                      <FilePlus2 size={14} strokeWidth={1.75} className="gg-menu__icon" aria-hidden="true" />
+                      <span className="gg-menu-item__grow">{project.create}</span>
+                    </Menu.Item>
+                  )}
+                  {onOpenProject && (
+                    <Menu.Item className="gg-menu-item" disabled={isBusy} onClick={onOpenProject}>
+                      <FolderInput size={14} strokeWidth={1.75} className="gg-menu__icon" aria-hidden="true" />
+                      <span className="gg-menu-item__grow">{project.open}</span>
+                    </Menu.Item>
+                  )}
+                  <Menu.Item
+                    className="gg-menu-item"
+                    disabled={!onSaveProject}
+                    onClick={() => onSaveProject?.()}
+                  >
+                    <Download size={14} strokeWidth={1.75} className="gg-menu__icon" aria-hidden="true" />
+                    <span className="gg-menu-item__grow">{project.save}</span>
                   </Menu.Item>
-                  <Menu.Item className="gg-menu__item" disabled={isBusy} onClick={onLoadSampleIfc}>
-                    <CommandIcon size={14} strokeWidth={1.75} />
-                    <span>{labels.sampleIfc}</span>
-                  </Menu.Item>
-                  {onLoadAnalyticalExample && <Menu.Item className="gg-menu__item" disabled={isBusy} onClick={onLoadAnalyticalExample}>{project.analyticalExample}</Menu.Item>}
-                  {onLoadPhysicalExample && <Menu.Item className="gg-menu__item" disabled={isBusy} onClick={onLoadPhysicalExample}>{project.physicalExample}</Menu.Item>}
                 </Menu.Group>
 
-                <Menu.Separator className="gg-menu__sep" />
+                <Menu.Separator className="gg-menu-sep" />
+
+                <Menu.Group>
+                  <Menu.GroupLabel className="gg-menu__label">IFC</Menu.GroupLabel>
+                  <Menu.Item className="gg-menu-item" disabled={isBusy} onClick={onOpenFile}>
+                    <FolderOpenIcon size={14} strokeWidth={1.75} className="gg-menu__icon" aria-hidden="true" />
+                    <span className="gg-menu-item__grow">{labels.openIfc} (.ifc)</span>
+                  </Menu.Item>
+                  <Menu.Item className="gg-menu-item" disabled={isBusy} onClick={onLoadSampleIfc}>
+                    <Box size={14} strokeWidth={1.75} className="gg-menu__icon" aria-hidden="true" />
+                    <span className="gg-menu-item__grow">{labels.sampleIfc}</span>
+                  </Menu.Item>
+                  {onLoadAnalyticalExample && (
+                    <Menu.Item className="gg-menu-item" disabled={isBusy} onClick={onLoadAnalyticalExample}>
+                      <Waypoints size={14} strokeWidth={1.75} className="gg-menu__icon" aria-hidden="true" />
+                      <span className="gg-menu-item__grow">{project.analyticalExample}</span>
+                    </Menu.Item>
+                  )}
+                  {onLoadPhysicalExample && (
+                    <Menu.Item className="gg-menu-item" disabled={isBusy} onClick={onLoadPhysicalExample}>
+                      <Cuboid size={14} strokeWidth={1.75} className="gg-menu__icon" aria-hidden="true" />
+                      <span className="gg-menu-item__grow">{project.physicalExample}</span>
+                    </Menu.Item>
+                  )}
+                </Menu.Group>
+
+                <Menu.Separator className="gg-menu-sep" />
 
                 <Menu.Group>
                   <Menu.GroupLabel className="gg-menu__label">
                     {messages.common.settings.openButton}
                   </Menu.GroupLabel>
-                  <Menu.Item className="gg-menu__item" onClick={onOpenCommand}>
-                    <CommandIcon size={14} strokeWidth={1.75} />
-                    <span>{copy.commandTitle}</span>
-                    <kbd className="gg-kbd gg-menu__kbd">Ctrl K</kbd>
+                  <Menu.Item className="gg-menu-item" onClick={onOpenCommand}>
+                    <CommandIcon size={14} strokeWidth={1.75} className="gg-menu__icon" aria-hidden="true" />
+                    <span className="gg-menu-item__grow">{copy.commandTitle}</span>
+                    <kbd className="gg-kbd gg-menu__kbd" aria-hidden="true">Ctrl K</kbd>
                   </Menu.Item>
                   {modelName && (
-                    <Menu.Item className="gg-menu__item" onClick={onEnterFocusMode}>
-                      <MaximizeIcon size={14} strokeWidth={1.75} />
-                      <span>{messages.navigation.camera.focusModeEnter}</span>
-                      <kbd className="gg-kbd gg-menu__kbd">F11</kbd>
+                    <Menu.Item className="gg-menu-item" onClick={onEnterFocusMode}>
+                      <MaximizeIcon size={14} strokeWidth={1.75} className="gg-menu__icon" aria-hidden="true" />
+                      <span className="gg-menu-item__grow">{messages.navigation.camera.focusModeEnter}</span>
                     </Menu.Item>
                   )}
-                  <Menu.Item className="gg-menu__item" onClick={onOpenHelp}>
-                    <HelpIcon size={14} strokeWidth={1.75} />
-                    <span>{copy.controlsTitle}</span>
-                    <kbd className="gg-kbd gg-menu__kbd">?</kbd>
+                  <Menu.Item className="gg-menu-item" onClick={onOpenHelp}>
+                    <HelpIcon size={14} strokeWidth={1.75} className="gg-menu__icon" aria-hidden="true" />
+                    <span className="gg-menu-item__grow">{copy.controlsTitle}</span>
+                    <kbd className="gg-kbd gg-menu__kbd" aria-hidden="true">?</kbd>
                   </Menu.Item>
                   {onOpenSettings && (
-                    <Menu.Item className="gg-menu__item" onClick={onOpenSettings}>
-                      <SettingsIcon size={14} strokeWidth={1.75} />
-                      <span>{messages.common.settings.openButton}</span>
-                      <kbd className="gg-kbd gg-menu__kbd">,</kbd>
+                    <Menu.Item className="gg-menu-item" onClick={onOpenSettings}>
+                      <SettingsIcon size={14} strokeWidth={1.75} className="gg-menu__icon" aria-hidden="true" />
+                      <span className="gg-menu-item__grow">{messages.common.settings.openButton}</span>
+                      <kbd className="gg-kbd gg-menu__kbd" aria-hidden="true">,</kbd>
                     </Menu.Item>
                   )}
                 </Menu.Group>
 
-                <Menu.Separator className="gg-menu__sep" />
+                <Menu.Separator className="gg-menu-sep" />
+
                 <Menu.Group>
                   <Menu.GroupLabel className="gg-menu__label">
-                    <Globe size={11} strokeWidth={1.75} aria-hidden="true" style={{ marginRight: 5, verticalAlign: "-1px" }} />
-                    {messages.common.language.label}
+                    <Globe size={11} strokeWidth={1.75} aria-hidden="true" />
+                    <span>{messages.common.language.label}</span>
                   </Menu.GroupLabel>
-                  {SUPPORTED_LOCALES.map((code: SupportedLocale) => {
-                    const meta = LOCALE_META[code];
-                    return (
-                      <Menu.Item
-                        key={code}
-                        className="gg-menu__item"
-                        onClick={() => setLocale(code)}
-                      >
-                        <span className="gg-mono" style={{ width: 22, fontSize: "0.7rem", fontWeight: 600 }}>
-                          {meta.code}
-                        </span>
-                        <span>{meta.nativeName}</span>
-                        {code === locale && <Check size={13} strokeWidth={2.2} style={{ marginLeft: "auto" }} aria-hidden="true" />}
-                      </Menu.Item>
-                    );
-                  })}
+                  <Menu.RadioGroup
+                    value={locale}
+                    onValueChange={(value) => setLocale(value as SupportedLocale)}
+                  >
+                    {SUPPORTED_LOCALES.map((code: SupportedLocale) => {
+                      const meta = LOCALE_META[code];
+                      return (
+                        <Menu.RadioItem
+                          key={code}
+                          value={code}
+                          closeOnClick
+                          className="gg-menu-item"
+                          data-active={code === locale ? "true" : undefined}
+                          lang={meta.bcp47}
+                        >
+                          <span className="gg-mono gg-menu__lang-code" aria-hidden="true">
+                            {meta.code}
+                          </span>
+                          <span className="gg-menu-item__grow">{meta.nativeName}</span>
+                          {code === locale && (
+                            <Check size={13} strokeWidth={2.2} className="gg-menu__check" aria-hidden="true" />
+                          )}
+                        </Menu.RadioItem>
+                      );
+                    })}
+                  </Menu.RadioGroup>
                 </Menu.Group>
 
-                <Menu.Separator className="gg-menu__sep" />
+                <Menu.Separator className="gg-menu-sep" />
                 <div className="gg-menu__meta gg-mono">
                   AKS {GEOGEN_VERSION_LABEL} · IFC Structural Workspace
                 </div>

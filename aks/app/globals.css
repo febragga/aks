@@ -45,6 +45,8 @@
   --gg-bg-rail: light-dark(#efeee9, var(--gg-raw-rail-dark));
   --gg-bg-elevated: light-dark(#fdfdfb, rgba(23, 25, 26, 0.96));
   --gg-bg-subtle: light-dark(var(--gg-raw-board-light), var(--gg-raw-elevated-dark));
+  --gg-bg-surface: var(--gg-bg-subtle);
+  --gg-bg-hover: var(--gg-bg-subtle);
   --gg-bg-active: light-dark(var(--gg-raw-active-light), var(--gg-raw-active-dark));
 
   --gg-border-hairline: light-dark(rgba(17, 19, 21, 0.08), rgba(241, 241, 238, 0.08));
@@ -565,7 +567,7 @@ a {
 
 .gg-tooltip-pos,
 .gg-menu-pos {
-  z-index: 60;
+  z-index: 80;
   outline: none;
 }
 
@@ -658,6 +660,120 @@ a {
   background: var(--gg-border-subtle);
 }
 
+.gg-topbar-more[data-popup-open] {
+  background: var(--gg-accent-soft);
+  border-color: var(--gg-accent-border);
+  color: var(--gg-accent);
+}
+
+.gg-topbar-menu {
+  --scrollbar-thumb: var(--gg-border-strong);
+  --scrollbar-track: transparent;
+  min-inline-size: 256px;
+  max-inline-size: min(320px, calc(100vw - 16px));
+  max-block-size: min(calc(100dvh - 64px), 680px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  padding: 5px;
+  gap: 1px;
+}
+
+@supports not (scrollbar-color: auto) {
+  .gg-topbar-menu {
+    scrollbar-width: auto;
+  }
+  .gg-topbar-menu::-webkit-scrollbar {
+    width: 8px;
+  }
+  .gg-topbar-menu::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  .gg-topbar-menu::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 4px;
+  }
+}
+
+.gg-topbar-menu .gg-menu-item {
+  min-block-size: 32px;
+  padding: 4px 9px;
+  font-size: 12.5px;
+  line-height: 1.3;
+  gap: 9px;
+  transition: background-color 110ms var(--gg-ease-out), color 110ms var(--gg-ease-out);
+}
+
+.gg-topbar-menu .gg-menu-item[data-active="true"] {
+  color: var(--gg-accent);
+  background: var(--gg-accent-soft);
+}
+
+.gg-topbar-menu .gg-menu-item[data-active="true"] .gg-menu__lang-code {
+  color: var(--gg-accent);
+}
+
+.gg-menu__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px 3px;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gg-text-muted);
+  user-select: none;
+}
+
+.gg-menu__icon {
+  flex: none;
+  color: var(--gg-text-secondary);
+}
+
+.gg-topbar-menu .gg-menu-item[data-highlighted] .gg-menu__icon,
+.gg-topbar-menu .gg-menu-item:hover:not([data-disabled]) .gg-menu__icon {
+  color: var(--gg-text-primary);
+}
+
+.gg-menu__lang-code {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 20px;
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  color: var(--gg-text-secondary);
+}
+
+.gg-menu__kbd {
+  margin-inline-start: auto;
+  flex: none;
+  font-size: 10px;
+}
+
+.gg-menu__check {
+  margin-inline-start: auto;
+  flex: none;
+  color: var(--gg-accent);
+}
+
+.gg-menu__meta {
+  padding: 4px 9px 3px;
+  font-size: 10.5px;
+  color: var(--gg-text-muted);
+}
+
+@media (pointer: coarse), (max-width: 1023px) {
+  .gg-topbar-menu .gg-menu-item {
+    min-block-size: 42px;
+    font-size: 13px;
+  }
+}
+
 /* ---------- Workspace & Resizable Panels ---------- */
 
 .gg-workspace {
@@ -727,6 +843,10 @@ a {
 
 .gg-drawer:has(> .akg-inspector-tabs) {
   grid-template-rows: auto auto minmax(0, 1fr);
+}
+
+.gg-drawer:has(> .aks-project-pane) {
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .gg-panel__header {
@@ -1858,7 +1978,7 @@ a {
   border: 1px solid var(--gg-border-subtle);
   border-radius: 6px;
   background: var(--gg-bg-panel);
-  color: var(--gg-text);
+  color: var(--gg-text-primary);
 }
 
 .aks-load-tabs {
@@ -3507,7 +3627,7 @@ body:has(.gg-app[data-graphics-theme="blueprint"]) .gg-tree-row--dragover {
 }
 
 .gg-topbar-menu {
-  max-block-size: min(520px, var(--available-height, 72dvh));
+  max-block-size: min(680px, var(--available-height, calc(100dvh - 64px)));
   max-inline-size: calc(100dvw - 24px);
   overflow: auto;
   overscroll-behavior: contain;
@@ -3529,7 +3649,7 @@ body:has(.gg-app[data-graphics-theme="blueprint"]) .gg-tree-row--dragover {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 2px;
-  max-inline-size: calc(100% - 144px);
+  max-inline-size: calc(100% - 150px);
   align-items: center;
   padding: 3px;
   border: 1px solid var(--gg-border-subtle);
@@ -3537,6 +3657,22 @@ body:has(.gg-app[data-graphics-theme="blueprint"]) .gg-tree-row--dragover {
   background: color-mix(in srgb, var(--gg-bg-panel) 90%, transparent);
   backdrop-filter: blur(8px);
   box-shadow: var(--gg-shadow-float);
+}
+
+.gg-viewport:has(.aks-modeler-strip) .gg-v05-tools {
+  inset: 10px 10px auto auto;
+  max-inline-size: 128px;
+  justify-content: center;
+}
+
+.gg-viewport:has(.aks-modeler-strip):has(.gg-view-cube) .gg-v05-tools {
+  inset-block-start: 150px;
+  inline-size: 128px;
+}
+
+.gg-viewport:has(.aks-modeler-strip):has(.gg-view-cube) .gg-v05-tools > .gg-v05-tools__sep,
+.gg-viewport:has(.aks-modeler-strip):has(.gg-view-cube) .gg-v05-tools > .gg-v05-chip {
+  display: none;
 }
 
 .gg-v05-tools .gg-v05-trigger {
@@ -8191,8 +8327,9 @@ dialog::backdrop {
 }
 
 .aks-disclosure {
-  border-top: 1px solid var(--gg-border-hairline);
-  padding-top: 8px;
+  border: 1px solid var(--gg-border-subtle);
+  border-radius: var(--gg-radius-sm);
+  background: var(--gg-bg-panel);
   font-size: var(--gg-text-xs);
 }
 
@@ -8200,7 +8337,33 @@ dialog::backdrop {
   cursor: pointer;
   font-weight: 600;
   color: var(--gg-text-secondary);
-  margin-bottom: 6px;
+  padding: 7px 10px;
+  line-height: 1.35;
+  border-radius: var(--gg-radius-sm);
+  transition: background-color 120ms var(--gg-ease-out), color 120ms var(--gg-ease-out);
+}
+
+@media (hover: hover) {
+  .aks-disclosure summary:hover {
+    background: var(--gg-bg-subtle);
+    color: var(--gg-text-primary);
+  }
+}
+
+.aks-disclosure[open] > summary {
+  color: var(--gg-text-primary);
+  border-bottom: 1px solid var(--gg-border-hairline);
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.aks-disclosure > :not(summary) {
+  padding-inline: 10px;
+}
+
+.aks-disclosure > p,
+.aks-disclosure > ul {
+  padding-block: 8px;
 }
 
 .aks-limitations {
@@ -8309,8 +8472,10 @@ dialog::backdrop {
 .aks-view-strip {
   flex-wrap: wrap;
   flex: 0 0 auto;
-  min-block-size: 43px;
-  padding: 4px 12px;
+  min-block-size: 42px;
+  padding: 5px 12px;
+  gap: 6px 10px;
+  background: var(--gg-bg-rail);
   border-block-end: 1px solid var(--gg-border-subtle);
   font-size: 0.8rem;
   position: relative;
@@ -8320,32 +8485,67 @@ dialog::backdrop {
 .aks-view-switch .gg-btn[aria-pressed="true"],
 .aks-project-list button[aria-pressed="true"] {
   color: var(--gg-accent);
-  background: color-mix(in srgb, var(--gg-accent) 12%, transparent);
+  background: var(--gg-accent-soft);
+  border-color: var(--gg-accent-border);
 }
 
-.aks-save-project { margin-inline-start: auto; }
-.aks-view-field select { max-inline-size: min(42vw, 240px); }
+.aks-save-project {
+  margin-inline-start: auto;
+  border-color: var(--gg-border-subtle);
+  background: var(--gg-bg-panel);
+}
+.aks-view-field select { max-inline-size: min(42vw, 240px); min-block-size: 30px; }
 
 .aks-view-visibility {
   position: relative;
 }
 
 .aks-view-visibility summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   cursor: pointer;
-  padding: 8px 6px;
+  min-block-size: 30px;
+  padding: 0 9px;
+  border: 1px solid var(--gg-border-subtle);
+  border-radius: var(--gg-radius-sm);
+  background: var(--gg-bg-panel);
+  color: var(--gg-text-primary);
+  font-weight: 500;
+  line-height: 1.2;
+  user-select: none;
+  transition: background-color 120ms var(--gg-ease-out), border-color 120ms var(--gg-ease-out);
+}
+
+@media (hover: hover) {
+  .aks-view-visibility summary:hover {
+    background: var(--gg-bg-subtle);
+    border-color: var(--gg-border-strong);
+  }
+}
+
+.aks-view-visibility[open] summary {
+  border-color: var(--gg-accent-border);
+  background: var(--gg-accent-soft);
+  color: var(--gg-accent);
 }
 
 .aks-view-visibility > div {
   position: absolute;
-  inset-block-start: 100%;
+  inset-block-start: calc(100% + 6px);
   inset-inline-start: 0;
   display: grid;
   gap: 4px;
   min-inline-size: max-content;
-  padding: 8px;
-  border: 1px solid var(--gg-border-subtle);
-  background: var(--gg-bg-app);
-  box-shadow: 0 5px 12px #0002;
+  max-inline-size: min(290px, calc(100vw - 24px));
+  max-block-size: min(420px, 70dvh);
+  overflow-y: auto;
+  padding: 10px;
+  border: 1px solid var(--gg-border-strong);
+  border-radius: var(--gg-radius-lg);
+  background: var(--gg-bg-panel);
+  box-shadow: var(--gg-shadow-float);
+  z-index: 55;
 }
 
 .aks-view-visibility label {
@@ -8356,12 +8556,16 @@ dialog::backdrop {
 }
 
 .aks-project-pane {
+  --scrollbar-thumb: var(--gg-border-strong);
+  --scrollbar-track: transparent;
   display: grid;
-  gap: 10px;
+  gap: 11px;
   align-content: start;
   min-inline-size: 0;
-  padding: 12px;
+  padding: 14px;
   overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   font-size: 0.8rem;
 }
 
@@ -8370,22 +8574,42 @@ dialog::backdrop {
 .aks-project-pane p,
 .aks-project-pane dl { margin: 0; }
 
-.aks-project-pane h2 { font-size: 0.92rem; }
-.aks-project-pane h3 { font-size: 1rem; overflow-wrap: anywhere; }
-.aks-project-meta { color: var(--gg-text-secondary); }
-.aks-project-pane form { display: grid; gap: 8px; padding-block: 8px; }
-.aks-project-pane label { display: grid; gap: 3px; min-inline-size: 0; }
+.aks-project-pane h2 {
+  font-size: 0.88rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.aks-project-pane h3 { font-size: 0.96rem; font-weight: 620; overflow-wrap: anywhere; }
+.aks-project-meta { color: var(--gg-text-secondary); font-size: 0.76rem; line-height: 1.4; }
+.aks-project-pane form { display: grid; gap: 8px; padding-block: 10px; }
+.aks-project-pane label {
+  display: grid;
+  gap: 5px;
+  min-inline-size: 0;
+  font-size: 0.74rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--gg-text-secondary);
+}
 .aks-project-pane input,
 .aks-project-pane select,
 .aks-view-field select {
   min-inline-size: 0;
   min-block-size: 34px;
   border: 1px solid var(--gg-border-subtle);
-  border-radius: 4px;
+  border-radius: var(--gg-radius-sm);
   color: var(--gg-text-primary);
-  background: var(--gg-bg-app);
-  padding: 4px 7px;
+  background: var(--gg-bg-panel);
+  padding: 4px 8px;
   font: inherit;
+  font-weight: 400;
+}
+.aks-project-pane input:focus-visible,
+.aks-project-pane select:focus-visible,
+.aks-view-field select:focus-visible {
+  outline: 2px solid var(--gg-accent);
+  outline-offset: 1px;
+  border-color: var(--gg-accent-border);
 }
 
 .aks-project-pane label > :is(input, select) { inline-size: 100%; }
@@ -8424,19 +8648,22 @@ dialog::backdrop {
 
 .aks-viewport-note {
   position: absolute;
-  inset-block-end: 57px;
+  inset-block-end: 64px;
   inset-inline: 12px;
   margin: 0 auto;
   inline-size: fit-content;
   max-inline-size: calc(100% - 24px);
-  padding: 7px 10px;
+  padding: 7px 12px;
   border: 1px solid var(--gg-border-subtle);
-  border-radius: 4px;
-  background: var(--gg-bg-app);
+  border-radius: var(--gg-radius-md);
+  background: color-mix(in srgb, var(--gg-bg-panel) 92%, transparent);
+  backdrop-filter: blur(6px);
+  box-shadow: var(--gg-shadow-float);
   color: var(--gg-text-secondary);
   font-size: 0.78rem;
   text-align: center;
   pointer-events: none;
+  z-index: 12;
 }
 
 .aks-analytical-dock {
@@ -8702,89 +8929,128 @@ dialog::backdrop {
    ============================================================================ */
 
 .aks-modeler-strip {
+  container-type: inline-size;
   position: absolute;
-  top: 8px;
-  left: 8px;
-  right: 116px;
+  top: 10px;
+  left: 10px;
+  right: 10px;
   z-index: 16;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 6px 8px;
+  gap: 6px;
+  padding: 7px 9px;
   border: 1px solid var(--gg-border-subtle);
-  border-radius: var(--gg-radius-sm, 6px);
-  background: var(--gg-bg-panel);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  border-radius: var(--gg-radius-lg);
+  background: color-mix(in srgb, var(--gg-bg-panel) 94%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--gg-shadow-float);
   min-width: 0;
-  max-width: calc(100% - 124px);
+  max-inline-size: calc(100% - 20px);
+}
+
+.gg-viewport:has(.gg-view-cube) .aks-modeler-strip {
+  right: 150px;
+  max-inline-size: calc(100% - 160px);
+}
+
+.gg-viewport:not(:has(.gg-view-cube)):has(.gg-v05-tools) .aks-modeler-strip {
+  right: 146px;
+  max-inline-size: calc(100% - 156px);
 }
 
 .aks-modeler-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: thin;
+  gap: 5px 10px;
   min-width: 0;
 }
 
 .aks-modeler-tool-group {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
+  gap: 3px;
+  flex-wrap: wrap;
 }
 
-.aks-modeler-tool-sep {
-  width: 1px;
-  height: 20px;
-  background: var(--gg-border-subtle);
-  flex-shrink: 0;
+.aks-modeler-tool-group--history {
+  margin-inline-start: auto;
 }
 
 .aks-tool-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 4px;
   min-height: 28px;
   min-width: 28px;
-  padding: 4px 8px;
-  border-radius: var(--gg-radius-xs, 4px);
+  padding: 3px 7px;
+  border-radius: var(--gg-radius-sm);
   border: 1px solid var(--gg-border-subtle);
-  background: var(--gg-bg-surface);
+  background: var(--gg-bg-subtle);
   color: var(--gg-text-primary);
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 500;
+  line-height: 1.2;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 120ms ease, border-color 120ms ease;
+  transition: background-color 120ms var(--gg-ease-out), border-color 120ms var(--gg-ease-out), color 120ms var(--gg-ease-out);
 }
 
-.aks-tool-btn:hover:not(:disabled) {
-  border-color: var(--gg-accent);
+@media (hover: hover) {
+  .aks-tool-btn:hover:not(:disabled) {
+    background: var(--gg-bg-active);
+    border-color: var(--gg-border-strong);
+  }
+}
+
+.aks-tool-btn:focus-visible {
+  outline: 2px solid var(--gg-accent);
+  outline-offset: 1px;
 }
 
 .aks-tool-btn:disabled {
-  opacity: 0.45;
+  opacity: 0.42;
   cursor: not-allowed;
 }
 
+.aks-tool-btn[aria-pressed="true"],
 .aks-tool-btn--active {
   background: var(--gg-accent);
   border-color: var(--gg-accent);
-  color: light-dark(#ffffff, #141212);
+  color: var(--gg-accent-ink);
+}
+
+@container (max-width: 780px) {
+  .aks-tool-btn--icon-compact .aks-tool-btn__label {
+    display: none;
+  }
+}
+
+@container (max-width: 560px) {
+  .aks-tool-btn__label {
+    display: none;
+  }
+  .aks-tool-btn {
+    padding: 4px 6px;
+  }
+  .aks-modeler-toolbar {
+    gap: 4px 7px;
+  }
 }
 
 .aks-command-bar {
   position: relative;
   min-width: 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--gg-border-hairline);
 }
 
 .aks-command-bar__form {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
   min-width: 0;
 }
 
@@ -8792,19 +9058,28 @@ dialog::backdrop {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   color: var(--gg-text-secondary);
+  max-width: min(100%, 48ch);
+  min-width: 0;
+}
+
+.aks-command-bar__prompt svg {
+  flex-shrink: 0;
+}
+
+.aks-command-bar__prompt span {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 100%;
+  min-width: 0;
 }
 
 .aks-command-bar__input-wrap {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex: 1 1 260px;
+  flex: 1 1 220px;
   min-width: 0;
 }
 
@@ -8813,16 +9088,17 @@ dialog::backdrop {
   min-width: 0;
   min-height: 28px;
   padding: 4px 8px;
-  border-radius: var(--gg-radius-xs, 4px);
+  border-radius: var(--gg-radius-sm);
   border: 1px solid var(--gg-border-subtle);
-  background: var(--gg-bg-surface);
+  background: var(--gg-bg-app);
   color: var(--gg-text-primary);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
 }
 
 .aks-command-bar__input:focus {
   outline: 2px solid var(--gg-accent);
   outline-offset: 1px;
+  border-color: var(--gg-accent-border);
 }
 
 .aks-command-suggestions {
@@ -8834,9 +9110,9 @@ dialog::backdrop {
   padding: 4px;
   list-style: none;
   background: var(--gg-bg-panel);
-  border: 1px solid var(--gg-border-subtle);
-  border-radius: var(--gg-radius-sm, 6px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  border: 1px solid var(--gg-border-strong);
+  border-radius: var(--gg-radius-md);
+  box-shadow: var(--gg-shadow-float);
   z-index: 40;
   display: grid;
   gap: 2px;
@@ -8858,14 +9134,14 @@ dialog::backdrop {
 }
 
 .aks-command-suggestions button:hover {
-  background: var(--gg-bg-surface);
+  background: var(--gg-bg-subtle);
 }
 
 .aks-tool-context {
-  padding: 6px 8px;
-  border-radius: var(--gg-radius-xs, 4px);
+  padding: 7px 9px;
+  border-radius: var(--gg-radius-sm);
   border: 1px solid var(--gg-border-subtle);
-  background: var(--gg-bg-surface);
+  background: var(--gg-bg-subtle);
   min-width: 0;
 }
 
@@ -8921,9 +9197,9 @@ dialog::backdrop {
 
 .aks-status-bar {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
   transform: none;
   display: flex;
   flex-wrap: wrap;
@@ -8931,11 +9207,13 @@ dialog::backdrop {
   justify-content: space-between;
   gap: 8px;
   padding: 6px 10px;
-  border-radius: var(--gg-radius-sm, 6px);
+  border-radius: var(--gg-radius-lg);
   border: 1px solid var(--gg-border-subtle);
-  background: var(--gg-bg-panel);
+  background: color-mix(in srgb, var(--gg-bg-panel) 94%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--gg-shadow-float);
   z-index: 15;
-  max-width: calc(100% - 24px);
+  max-width: calc(100% - 20px);
 }
 
 .aks-status-bar__toggles {
@@ -8959,21 +9237,37 @@ dialog::backdrop {
   align-items: center;
   min-height: 24px;
   min-width: 24px;
-  padding: 2px 7px;
-  border-radius: 4px;
+  padding: 2px 8px;
+  border-radius: var(--gg-radius-sm);
   border: 1px solid var(--gg-border-subtle);
-  background: var(--gg-bg-surface);
+  background: var(--gg-bg-subtle);
   color: var(--gg-text-secondary);
   font-size: 0.72rem;
   font-weight: 600;
   cursor: pointer;
   list-style: none;
+  transition: background-color 120ms var(--gg-ease-out), border-color 120ms var(--gg-ease-out), color 120ms var(--gg-ease-out);
+}
+
+@media (hover: hover) {
+  .aks-status-pill:hover {
+    background: var(--gg-bg-active);
+    color: var(--gg-text-primary);
+  }
 }
 
 .aks-status-pill--on {
   background: var(--gg-accent);
   border-color: var(--gg-accent);
-  color: light-dark(#ffffff, #141212);
+  color: var(--gg-accent-ink);
+}
+
+@media (hover: hover) {
+  .aks-status-pill--on:hover {
+    background: var(--gg-accent-hover);
+    border-color: var(--gg-accent-hover);
+    color: var(--gg-accent-ink);
+  }
 }
 
 .aks-status-popover {
@@ -8986,10 +9280,10 @@ dialog::backdrop {
   left: 0;
   min-width: 230px;
   padding: 10px;
-  border-radius: var(--gg-radius-sm, 6px);
-  border: 1px solid var(--gg-border-subtle);
+  border-radius: var(--gg-radius-md);
+  border: 1px solid var(--gg-border-strong);
   background: var(--gg-bg-panel);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  box-shadow: var(--gg-shadow-float);
   display: grid;
   gap: 8px;
   z-index: 30;
@@ -9013,24 +9307,29 @@ dialog::backdrop {
   padding: 2px 6px;
   border: 1px solid var(--gg-border-subtle);
   border-radius: 4px;
-  background: var(--gg-bg-surface);
+  background: var(--gg-bg-subtle);
   color: var(--gg-text-primary);
   font-size: 0.74rem;
 }
 
 .aks-explorer-quick {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
 }
 
 .aks-explorer-quick label {
   display: grid;
-  gap: 3px;
+  gap: 5px;
   font-size: 0.74rem;
+  line-height: 1.35;
   color: var(--gg-text-secondary);
+}
+
+.aks-renumber-btn {
+  min-block-size: 34px;
+  white-space: nowrap;
 }
 
 .aks-group-create {
@@ -9062,15 +9361,15 @@ dialog::backdrop {
   margin-right: 4px;
   border-radius: 4px;
   border: 1px solid var(--gg-border-subtle);
-  background: var(--gg-bg-surface);
+  background: var(--gg-bg-subtle);
   font-size: 0.72rem;
 }
 
 .aks-multi-selection-bar {
   padding: 8px;
-  border-radius: var(--gg-radius-xs, 4px);
+  border-radius: var(--gg-radius-sm);
   border: 1px solid var(--gg-border-subtle);
-  background: var(--gg-bg-surface);
+  background: var(--gg-bg-subtle);
   display: grid;
   gap: 6px;
   font-size: 0.76rem;
@@ -9085,27 +9384,63 @@ dialog::backdrop {
 
 .aks-ifc-modified-badge {
   padding: 8px;
-  border-radius: var(--gg-radius-xs, 4px);
+  border-radius: var(--gg-radius-sm);
   border: 1px solid var(--gg-accent);
-  background: var(--gg-bg-surface);
+  background: var(--gg-bg-subtle);
   display: grid;
   gap: 4px;
   font-size: 0.76rem;
 }
 
-@media (max-width: 900px) {
-  .aks-modeler-strip {
-    right: 88px;
-    max-width: calc(100% - 96px);
+@media (pointer: coarse) {
+  .gg-viewport:has(.aks-modeler-strip):has(.gg-view-cube) .gg-v05-tools {
+    inset-block-start: 162px;
+    inline-size: 122px;
   }
+  .gg-viewport:has(.gg-view-cube) .aks-modeler-strip {
+    right: 144px;
+    max-inline-size: calc(100% - 154px);
+  }
+}
+
+@media (max-width: 900px) {
   .aks-tool-btn__label {
     display: none;
   }
   .aks-status-bar {
     bottom: 62px;
   }
+  .aks-viewport-note {
+    inset-block-end: 118px;
+  }
   .aks-status-coords {
     display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .gg-view-cube {
+    width: 116px;
+  }
+  .gg-view-cube__stage {
+    width: 82px;
+    height: 82px;
+  }
+  .gg-view-cube__bar {
+    grid-template-columns: repeat(3, 21px) minmax(0, 1fr);
+    gap: 2px;
+  }
+  .gg-view-cube__ctrl {
+    min-inline-size: 21px;
+    font-size: 9px;
+  }
+  .gg-viewport:has(.gg-view-cube) .aks-modeler-strip {
+    right: 136px;
+    max-inline-size: calc(100% - 146px);
+  }
+  .gg-viewport:has(.aks-modeler-strip):has(.gg-view-cube) .gg-v05-tools {
+    inset-block-start: 144px;
+    inline-size: 116px;
   }
 }
 
@@ -9575,7 +9910,7 @@ dialog::backdrop {
     grid-column: 1 / -1;
   }
 }
-.aks-dual-toolbar { display: flex; flex: 1 0 100%; min-inline-size: 0; flex-wrap: wrap; align-items: center; gap: 6px; }
+.aks-dual-toolbar { display: flex; flex: 0 1 auto; min-inline-size: 0; flex-wrap: wrap; align-items: center; gap: 6px; }
 .aks-dual-toolbar .aks-view-switch { max-inline-size: 100%; flex-wrap: wrap; }
 .aks-dual-direction { display: flex; gap: 2px; }
 .aks-dual-direction button[aria-pressed="true"],

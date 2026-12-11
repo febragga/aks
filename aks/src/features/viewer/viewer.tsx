@@ -404,7 +404,8 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     [openIfcBuffer, ui.unsupportedFormat, setErrorMessage]
   );
 
-  const handleLoadSampleIfc = useCallback(async (sample: keyof typeof IFC_SAMPLES = "frame") => {
+  const handleLoadSampleIfc = useCallback(async (sample: keyof typeof IFC_SAMPLES = "frame", manual = true) => {
+    if (manual) manuallyToggled.current = true;
     activeAbortRef.current?.abort();
     const abort = new AbortController();
     activeAbortRef.current = abort;
@@ -448,7 +449,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
         setLoadingView(model.id, { caseId: "case:" + model.loadCases[0].id, scale: 1, labels: false, visible: true });
       }
       else if (example && exampleIds.includes(example)) openNative(structuralExample(example, c.examples[example], withSections, withMaterials));
-      else if (querySample && Object.hasOwn(IFC_SAMPLES, querySample)) void handleLoadSampleIfc(querySample as keyof typeof IFC_SAMPLES);
+      else if (querySample && Object.hasOwn(IFC_SAMPLES, querySample)) void handleLoadSampleIfc(querySample as keyof typeof IFC_SAMPLES, false);
       if (validPreset) {
         if (validPreset === "split" && !desktopLayoutStore.getSnapshot()) useDualView.setState({ orientation: "vertical" });
         useDualView.getState().setPreset(validPreset);

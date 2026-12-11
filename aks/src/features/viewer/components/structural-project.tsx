@@ -124,7 +124,7 @@ export function ProjectExplorer({
         )}
         <button
           type="button"
-          className="gg-btn gg-btn--ghost gg-btn--sm"
+          className="gg-btn gg-btn--secondary gg-btn--sm aks-renumber-btn"
           disabled={!model.nodes.length && !model.members.length}
           onClick={() => onCommand({ type: "renumber-entities", kind: "both" })}
         >
