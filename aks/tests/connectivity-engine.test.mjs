@@ -4,7 +4,6 @@ import {
   analyzeStructuralConnectivity,
   buildConnectivityGraph,
   clearConnectivityGraphCache,
-  computeConnectedComponents,
   connectConfirmedIntersection,
   ConnectivityEngine,
   detectMergeCandidates,
@@ -14,15 +13,10 @@ import {
   evaluateRigidLinks,
   executeMemberSplit,
   executeNodeMerge,
-  inspectPotentialLoadPath,
   previewMemberSplit,
   previewNodeMerge,
-  runMechanismScreening,
 } from "../src/lib/aks/structural/connectivity/index.ts";
-import {
-  executeStructuralCommand,
-  runStructuralTransaction,
-} from "../src/lib/aks/structural/commands.ts";
+import { executeStructuralCommand } from "../src/lib/aks/structural/commands.ts";
 import {
   createStructuralHistory,
   pushHistoryRecord,

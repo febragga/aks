@@ -47,12 +47,12 @@ const docRef = (repoPath: string, pt: string, en: string, fr: string): RoadmapDo
 const t = (pt: string, en: string, fr: string): LocalizedText => ({ "pt-BR": pt, en, fr });
 
 export const ROADMAP_META = {
-  currentMilestoneId: "v0.4.0",
-  currentVersion: "V0.4.0",
-  currentName: "Structural Validation Engine",
-  nextMilestoneId: "v0.4.1",
-  nextVersion: "V0.4.1",
-  nextName: "Connectivity & Stability Engine",
+  currentMilestoneId: "v0.4.1",
+  currentVersion: "V0.4.1",
+  currentName: "Connectivity & Stability Engine",
+  nextMilestoneId: "v0.4.2",
+  nextVersion: "V0.4.2",
+  nextName: "Analytical Surface Core",
 } as const;
 
 export const ROADMAP_STATUS_LABELS: Readonly<Record<RoadmapStatus, LocalizedText>> = {
@@ -479,35 +479,40 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
     version: "V0.4.1",
     name: "Connectivity & Stability Engine",
     phase: "validation-readiness",
-    status: "planned",
+    status: "implemented",
     description: t(
-      "Grafo de conectividade estrutural, componentes conexos, união controlada de nós, divisão de barras, interseções, links rígidos, offsets de extremidade, triagem preliminar de mecanismos e inspetor de caminhos de carga.",
-      "Structural connectivity graph, connected components, controlled node merging, member splitting, intersections, rigid links, end offsets, preliminary mechanism screening, and load path inspector.",
-      "Graphe de connectivité structurelle, composantes connexes, fusion contrôlée des nœuds, division de barres, intersections, liens rigides, décalages d’extrémité, tri préliminaire des mécanismes et chemins de charge.",
+      "Grafo de conectividade estrutural (CON-01), componentes conexos (CON-02), união controlada de nós (CON-03), divisão de barras com conservação de cargas (CON-04), interseções 3D (CON-05), apoios/liberações (CON-06/07), rigid links (CON-08), end offsets (CON-09), triagem de mecanismos em 4 níveis (CON-10), inspetor de caminho potencial de carga (CON-11), Connectivity Workspace (CON-12) e benchmarks (CON-13).",
+      "Structural connectivity graph (CON-01), connected components (CON-02), non-transitive node merging (CON-03), load-conserving member splitting (CON-04), 3D intersections (CON-05), support/release compatibility (CON-06/07), rigid links (CON-08), end offsets (CON-09), 4-level mechanism screening (CON-10), topological load path inspector (CON-11), Connectivity Workspace (CON-12), and benchmarks (CON-13).",
+      "Graphe de connectivité (CON-01), composantes connexes (CON-02), fusion contrôlée des nœuds (CON-03), division de barres conservant les charges (CON-04), intersections 3D (CON-05), appuis/relâchements (CON-06/07), liens rigides (CON-08), décalages (CON-09), tri des mécanismes en 4 niveaux (CON-10), chemins potentiels (CON-11), panneau Connectivité (CON-12) et benchmarks (CON-13).",
     ),
     deliverables: [
       t(
-        "Grafo topológico de conectividade, detecção de componentes isolados, compatibilidade de apoios e liberações, rigid links e end offsets.",
-        "Topological connectivity graph, isolated component detection, support/release compatibility, rigid links, and end offsets.",
-        "Graphe topologique de connectivité, détection des composantes isolées, compatibilité appuis/relaxations, liens rigides et décalages.",
+        "CON-01 a CON-11 integrados à Validation Engine (59 regras totais), Readiness Gate expandido (numericalStabilityVerified = false, solverReady = false) e preparação para relações 0D–1D–2D.",
+        "CON-01 through CON-11 integrated into Validation Engine (59 total rules), expanded Readiness Gate (numericalStabilityVerified = false, solverReady = false), and 0D–1D–2D preparation.",
+        "CON-01 à CON-11 intégrés au moteur de validation (59 règles), Readiness Gate étendu (numericalStabilityVerified = false, solverReady = false) et préparation 0D–1D–2D.",
       ),
       t(
-        "Triagem cinemática preliminar de mecanismos, visualização de conectividade, inspetor de caminhos de carga e benchmarks.",
-        "Preliminary kinematic mechanism screening, connectivity visualization, load path inspector, and benchmarks.",
-        "Tri cinématique préliminaire des mécanismes, visualisation de connectivité, inspecteur de chemins de charge et benchmarks.",
+        "Connectivity Workspace (PT-BR, EN, FR) com modos de visualização não destrutivos, prévia/confirmação/Undo via Command Bus e benchmarks até 54.144 entidades.",
+        "Connectivity Workspace (PT-BR, EN, FR) with non-destructive overlay modes, Command Bus preview/confirm/Undo workflows, and benchmarks up to 54,144 entities.",
+        "Espace Connectivité (PT-BR, EN, FR) avec modes de visualisation non destructifs, aperçu/confirmation/Annuler via Command Bus et benchmarks jusqu’à 54 144 entités.",
       ),
     ],
     dependencies: ["v0.4.0"],
     limitations: [
       t(
-        "Triagem cinemática preliminar não substitui a verificação de singularidade da matriz de rigidez pelo solver.",
-        "Preliminary kinematic screening does not replace stiffness-matrix singularity checks in the solver.",
-        "Le tri cinématique préliminaire ne remplace pas la vérification de singularité de la matrice de rigidité par le solveur.",
+        "Triagem cinemática preliminar não substitui a verificação de singularidade da matriz de rigidez pelo solver; numericalStabilityVerified e solverReady permanecem falsos.",
+        "Preliminary kinematic screening does not replace stiffness-matrix singularity checks in the solver; numericalStabilityVerified and solverReady remain false.",
+        "Le tri cinématique préliminaire ne remplace pas la vérification de singularité de la matrice de rigidité ; numericalStabilityVerified et solverReady restent faux.",
       ),
     ],
     docs: [
-      docRef("docs/v040/V04_SUBROADMAP.md", "Sub-roadmap V0.4", "V0.4 Sub-roadmap", "Sous-feuille de route V0.4"),
-      docRef("docs/v040/V040_FINAL_HANDOFF_TO_V041.md", "Handoff V0.4.0 → V0.4.1", "Handoff V0.4.0 → V0.4.1", "Transfert V0.4.0 → V0.4.1"),
+      docRef("docs/v041/V041_BASELINE_AUDIT.md", "Auditoria Baseline V0.4.1", "V0.4.1 Baseline Audit", "Audit de référence V0.4.1"),
+      docRef("docs/v041/CONNECTIVITY_ENGINE_ARCHITECTURE.md", "Arquitetura de Conectividade", "Connectivity Engine Architecture", "Architecture de connectivité"),
+      docRef("docs/v041/CONNECTIVITY_OPERATIONS_SPEC.md", "Operações Transacionais", "Connectivity Operations Spec", "Spécification des opérations"),
+      docRef("docs/v041/RIGID_LINKS_AND_OFFSETS_SPEC.md", "Rigid Links & End Offsets", "Rigid Links & End Offsets Spec", "Liens rigides et décalages"),
+      docRef("docs/v041/MECHANISM_SCREENING_SPEC.md", "Triagem de Mecanismos", "Mechanism Screening Spec", "Tri des mécanismes"),
+      docRef("docs/v041/V041_TECHNICAL_REPORT.md", "Relatório Técnico V0.4.1", "V0.4.1 Technical Report", "Rapport technique V0.4.1"),
+      docRef("docs/v041/V041_FINAL_HANDOFF_TO_V042.md", "Handoff para V0.4.2", "Handoff to V0.4.2", "Transfert vers V0.4.2"),
     ],
   },
   {

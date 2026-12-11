@@ -61,14 +61,15 @@ test("Roadmap structured data stays 1:1 synchronized with ROADMAP.md", () => {
   assert.equal(ROADMAP_PHASES.length, 6);
   const app = JSON.parse(readFileSync(path.join(repoRoot, "aks/package.json"), "utf8"));
   assert.equal(ROADMAP_META.currentVersion, "V" + app.version);
-  assert.equal(ROADMAP_META.nextVersion, "V0.4.1");
+  assert.equal(ROADMAP_META.nextVersion, "V0.4.2");
   assert.equal(ROADMAP_MILESTONES.find(({ id }) => id === "v0.3.5").status, "implemented");
   assert.equal(ROADMAP_MILESTONES.find(({ id }) => id === "v0.4.0").status, "implemented");
+  assert.equal(ROADMAP_MILESTONES.find(({ id }) => id === "v0.4.1").status, "implemented");
   assert.equal(ROADMAP_MILESTONES.find(({ id }) => id === ROADMAP_META.currentMilestoneId).status, "implemented");
-  for (const futureId of ["v0.4.1", "v0.4.2", "v0.4.3", "v0.4.4", "v0.4.5", "v0.5.0", "v0.7.1", "v0.7.2", "v0.7.3", "v0.7.4", "v1.0.0", "v1.x-design"]) {
+  for (const futureId of ["v0.4.2", "v0.4.3", "v0.4.4", "v0.4.5", "v0.5.0", "v0.7.1", "v0.7.2", "v0.7.3", "v0.7.4", "v1.0.0", "v1.x-design"]) {
     assert.equal(ROADMAP_MILESTONES.find(({ id }) => id === futureId).status, "planned");
   }
-  assert.match(markdown, /^- \*\*Etapa atual:\*\* `V0\.4\.0`/m);
+  assert.match(markdown, /^- \*\*Etapa atual:\*\* `V0\.4\.1`/m);
 
   let lastMarkdownPos = -1;
   for (let i = 0; i < expectedMilestones.length; i++) {

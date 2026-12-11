@@ -75,9 +75,9 @@ try {
   assert.equal(await dialog.locator("details[data-milestone]").count(), 39);
   await dialog.getByText("V0.3.5", { exact: true }).first().waitFor();
   await dialog.getByText("V0.4.0", { exact: true }).first().waitFor();
-  await dialog.locator('[data-milestone="v0.3.5"] [data-status="implemented"]').first().waitFor();
   await dialog.locator('[data-milestone="v0.4.0"] [data-status="implemented"]').first().waitFor();
-  await dialog.locator('[data-milestone="v0.4.1"] [data-status="planned"]').first().waitFor();
+  await dialog.locator('[data-milestone="v0.4.1"] [data-status="implemented"]').first().waitFor();
+  await dialog.locator('[data-milestone="v0.4.2"] [data-status="planned"]').first().waitFor();
   await scanAxe(pt.page, "roadmapDesktopLightPT");
   await capture(pt.page, "01-roadmap-desktop-light-pt");
 

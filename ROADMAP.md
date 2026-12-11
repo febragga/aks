@@ -1,7 +1,7 @@
 # AKS — Roadmap (`Architecture, Knowledge & Structures`)
 
-- **Etapa atual:** `V0.4.0` — Structural Validation Engine *(implementada com limitações · `solverReady: false`)*
-- **Próxima etapa:** `V0.4.1` — Connectivity & Stability Engine
+- **Etapa atual:** `V0.4.1` — Connectivity & Stability Engine *(implementada com limitações · `numericalStabilityVerified: false`, `solverReady: false`)*
+- **Próxima etapa:** `V0.4.2` — Analytical Surface Core
 - **Responsável:** Fernando Braga
 - **Repositório independente:** `https://github.com/febragga/aks`
 - **Fonte estruturada sincronizada com o site:** [aks/src/lib/aks/roadmap.ts](aks/src/lib/aks/roadmap.ts) *(consistência verificada automaticamente por `aks/tests/roadmap.test.mjs`)*
@@ -85,9 +85,12 @@
 - Painel dedicado de Validação Estrutural (PT-BR, EN, FR) integrado ao Explorer, Inspector e Dual View System com destaque não destrutivo, Issue Inspector, filtros, controle de revisão desatualizada, infraestrutura de correções transacionais reversíveis com prévia explícita e gate formal de prontidão (`modelValid` distinto de `solverReady: false`).
 - Documentação: [Auditoria Baseline](docs/v040/V040_BASELINE_AUDIT.md) · [Arquitetura da Engine](docs/v040/VALIDATION_ENGINE_ARCHITECTURE.md) · [Catálogo de Regras](docs/v040/VALIDATION_RULE_CATALOG.md) · [Sub-roadmap V0.4](docs/v040/V04_SUBROADMAP.md) · [Relatório Técnico V0.4.0](docs/v040/V040_TECHNICAL_REPORT.md) · [Handoff para V0.4.1](docs/v040/V040_FINAL_HANDOFF_TO_V041.md)
 
-### V0.4.1 — Connectivity & Stability Engine *(planejada)*
+### V0.4.1 — Connectivity & Stability Engine *(implementada)*
 
-- Grafo de conectividade estrutural, componentes conexos, união controlada de nós, divisão de barras, detecção de interseções, conectividade de apoios, compatibilidade de liberações, ligações rígidas, excentricidades de extremidade (`end offsets`), triagem preliminar de mecanismos, inspetor de caminhos de carga, visualização de conectividade e benchmarks.
+- Grafo de conectividade estrutural derivado (`CON-01`), componentes conexos determinísticos (`CON-02`), união controlada não transitiva de nós com prévia e Undo/Redo (`CON-03`), divisão analítica de barras preservando propriedades, end offsets, liberações externas, associações IFC `1:N` e conservação exata de forças e momentos (`CON-04`) e classificação de interseções 3D separando cruzamentos aparentes em planta XY (`CON-05`).
+- Conectividade até apoios (`CON-06`), compatibilidade cinemática de liberações com transformação local–global 3D (`CON-07`), contratos canônicos de `StructuralRigidLink` com cinemática $u_{slave} = u_{master} + \theta_{master} \times r$ (`CON-08`), `endOffsetsM` em referenciais global/local (`CON-09`), triagem preliminar de mecanismos em 4 níveis incluindo posto 6-GDL de corpo rígido (`CON-10`) e **Potential Load Path — Topological Inspection** (`CON-11`).
+- Integração com a Validation Engine (`CON-001`–`CON-010`, total de 59 regras modulares), Readiness Gate expandido (`numericalStabilityVerified: false`, `solverReady: false`), Connectivity Workspace em PT-BR/EN/FR (`CON-12`), benchmarks de escala até 54.144 entidades (`CON-13`) e preparação arquitetural para conexões 0D–1D–2D na `V0.4.2`.
+- Documentação: [Auditoria Baseline](docs/v041/V041_BASELINE_AUDIT.md) · [Arquitetura de Conectividade](docs/v041/CONNECTIVITY_ENGINE_ARCHITECTURE.md) · [Operações Transacionais](docs/v041/CONNECTIVITY_OPERATIONS_SPEC.md) · [Rigid Links & Offsets](docs/v041/RIGID_LINKS_AND_OFFSETS_SPEC.md) · [Triagem de Mecanismos](docs/v041/MECHANISM_SCREENING_SPEC.md) · [Relatório Técnico V0.4.1](docs/v041/V041_TECHNICAL_REPORT.md) · [Handoff para V0.4.2](docs/v041/V041_FINAL_HANDOFF_TO_V042.md)
 
 ### V0.4.2 — Analytical Surface Core *(planejada)*
 
