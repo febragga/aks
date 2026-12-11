@@ -1,0 +1,177 @@
+{
+  "version": "0.4.1",
+  "node": "v22.14.0",
+  "platform": "win32-x64",
+  "timestamp": "2026-12-11T21:05:58.042Z",
+  "scales": [
+    {
+      "scenario": "scale-100",
+      "nodes": 27,
+      "members": 54,
+      "supports": 9,
+      "rigidLinks": 0,
+      "totalEntities": 90,
+      "components": 1,
+      "intersections": 0,
+      "coldMs": 15.81,
+      "warmCacheMs": 0.518,
+      "visualEditCacheHit": true,
+      "visualEditMs": 0.394,
+      "breakdownMs": {
+        "graphMs": 0.53,
+        "componentsMs": 0.11,
+        "intersectionsMs": 1.37,
+        "screeningMs": 0.13
+      },
+      "heapDeltaMB": 3.15,
+      "cacheHit": true,
+      "numericalStabilityVerified": false
+    },
+    {
+      "scenario": "scale-1000",
+      "nodes": 343,
+      "members": 882,
+      "supports": 49,
+      "rigidLinks": 0,
+      "totalEntities": 1274,
+      "components": 1,
+      "intersections": 0,
+      "coldMs": 29.77,
+      "warmCacheMs": 3.245,
+      "visualEditCacheHit": true,
+      "visualEditMs": 3.3,
+      "breakdownMs": {
+        "graphMs": 6.19,
+        "componentsMs": 1.41,
+        "intersectionsMs": 10.97,
+        "screeningMs": 0.57
+      },
+      "heapDeltaMB": 5.21,
+      "cacheHit": true,
+      "numericalStabilityVerified": false
+    },
+    {
+      "scenario": "scale-10000",
+      "nodes": 2744,
+      "members": 7644,
+      "supports": 196,
+      "rigidLinks": 0,
+      "totalEntities": 10584,
+      "components": 1,
+      "intersections": 0,
+      "coldMs": 251.26,
+      "warmCacheMs": 27.709,
+      "visualEditCacheHit": true,
+      "visualEditMs": 25.841,
+      "breakdownMs": {
+        "graphMs": 42.99,
+        "componentsMs": 14.46,
+        "intersectionsMs": 114.86,
+        "screeningMs": 7.2
+      },
+      "heapDeltaMB": 23.74,
+      "cacheHit": true,
+      "numericalStabilityVerified": false
+    },
+    {
+      "scenario": "scale-50000",
+      "nodes": 13824,
+      "members": 39744,
+      "supports": 576,
+      "rigidLinks": 0,
+      "totalEntities": 54144,
+      "components": 1,
+      "intersections": 0,
+      "coldMs": 1750.06,
+      "warmCacheMs": 149.908,
+      "visualEditCacheHit": true,
+      "visualEditMs": 144.578,
+      "breakdownMs": {
+        "graphMs": 249.53,
+        "componentsMs": 75.62,
+        "intersectionsMs": 1067.55,
+        "screeningMs": 32.92
+      },
+      "heapDeltaMB": 81.9,
+      "cacheHit": true,
+      "numericalStabilityVerified": false
+    }
+  ],
+  "stressScenarios": [
+    {
+      "scenario": "200-independent-components",
+      "nodes": 400,
+      "members": 200,
+      "supports": 100,
+      "rigidLinks": 0,
+      "totalEntities": 700,
+      "components": 200,
+      "intersections": 0,
+      "coldMs": 9.55,
+      "warmCacheMs": 1.601,
+      "visualEditCacheHit": true,
+      "visualEditMs": 1.639,
+      "breakdownMs": {
+        "graphMs": 4.01,
+        "componentsMs": 2.28,
+        "intersectionsMs": 0.54,
+        "screeningMs": 0.71
+      },
+      "heapDeltaMB": 10.83,
+      "cacheHit": true,
+      "numericalStabilityVerified": false
+    },
+    {
+      "scenario": "dense-400-intersections",
+      "nodes": 80,
+      "members": 40,
+      "supports": 0,
+      "rigidLinks": 0,
+      "totalEntities": 120,
+      "components": 40,
+      "intersections": 400,
+      "coldMs": 3.89,
+      "warmCacheMs": 0.319,
+      "visualEditCacheHit": true,
+      "visualEditMs": 0.294,
+      "breakdownMs": {
+        "graphMs": 0.43,
+        "componentsMs": 0.47,
+        "intersectionsMs": 1.51,
+        "screeningMs": 0.11
+      },
+      "heapDeltaMB": 3.24,
+      "cacheHit": true,
+      "numericalStabilityVerified": false
+    },
+    {
+      "scenario": "120-rigid-links",
+      "nodes": 264,
+      "members": 348,
+      "supports": 36,
+      "rigidLinks": 120,
+      "totalEntities": 768,
+      "components": 1,
+      "intersections": 0,
+      "coldMs": 16.84,
+      "warmCacheMs": 3.351,
+      "visualEditCacheHit": true,
+      "visualEditMs": 2.041,
+      "breakdownMs": {
+        "graphMs": 2.65,
+        "componentsMs": 0.72,
+        "intersectionsMs": 4.46,
+        "screeningMs": 0.34
+      },
+      "heapDeltaMB": 0.24,
+      "cacheHit": true,
+      "numericalStabilityVerified": false
+    },
+    {
+      "scenario": "successive-10-splits",
+      "totalMs": 34.28,
+      "finalMembers": 74,
+      "finalNodes": 42
+    }
+  ]
+}

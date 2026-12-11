@@ -1,7 +1,7 @@
-import { add, distance, scale } from "../geometry.ts";
+import { add, dot, scale, subtract } from "../geometry.ts";
 import type { StructuralLoad, StructuralLoadAction, StructuralMember, StructuralModel, Vector } from "../model.ts";
 import { createLoadQuery } from "./query.ts";
-import { actionDistance } from "./span.ts";
+import { actionDistance, resolveActionSpan } from "./span.ts";
 import { validConditions } from "../supports/conditions.ts";
 
 export function splitMemberActions(
@@ -19,9 +19,14 @@ export function splitMemberActions(
   },
 ): Pick<StructuralModel, "loads" | "releases"> | undefined {
   const query = createLoadQuery(model);
+  const parentMember = model.members.find((m) => m.id === memberId);
+  if (!parentMember) return;
   if (model.releases.some((release) => release.memberId === memberId && !validConditions(release.conditions))) return;
   const loads: StructuralLoad[] = [];
   const coincidenceTol = options?.toleranceM ?? 1e-6;
+  const rootStart = positions[0];
+  const rootEnd = positions[positions.length - 1];
+
   for (const load of model.loads) {
     const { action, target } = load;
     if (action.type === "self-weight" && action.scope?.mode === "members" && action.scope.memberIds.includes(memberId)) {
@@ -53,12 +58,16 @@ export function splitMemberActions(
       added = true;
     };
     if (action.type === "point") {
+      const spanBasis = action.spanBasis ?? "clear-span";
+      const parentSpan = resolveActionSpan(parentMember, rootStart, rootEnd, spanBasis);
+      if (!parentSpan) return;
       const basis = action.positionBasis ?? "absolute-m";
-      const position = actionDistance(action.position ?? action.positionM ?? NaN, basis, length);
-      if (position === undefined) return;
-      const fraction = basis === "relative" ? action.position ?? action.positionM ?? 0 : position / length;
+      const posOnParent = actionDistance(action.position ?? action.positionM ?? NaN, basis, parentSpan.lengthM);
+      if (posOnParent === undefined) return;
+      const sParent0 = dot(subtract(parentSpan.start, rootStart), parentSpan.axis);
+      const xAbs = sParent0 + posOnParent;
+
       // Optional conversion to equivalent nodal load when concentrated load coincides with a split node
-      // and is mechanically unambiguous (global frame or explicit Frame, not member-local).
       if (
         options?.convertCoincidentPointLoadsToNodal &&
         options.interiorNodeIds?.length &&
@@ -66,7 +75,7 @@ export function splitMemberActions(
       ) {
         let matchedInterior = -1;
         for (let k = 1; k < cuts.length - 1; k++) {
-          if (Math.abs((fraction - cuts[k]) * length) <= coincidenceTol) {
+          if (Math.abs(xAbs - cuts[k] * length) <= coincidenceTol) {
             matchedInterior = k - 1;
             break;
           }
@@ -86,32 +95,59 @@ export function splitMemberActions(
           continue;
         }
       }
-      const index = Math.max(0, cuts.findIndex((cut, i) => i > 0 && (fraction < cut || i === cuts.length - 1)) - 1);
-      const relative = (fraction - cuts[index]) / (cuts[index + 1] - cuts[index]);
-      append(index, {
+
+      let targetIdx = children.length - 1;
+      let childStartAbs = 0;
+      let childSpanLen = 1;
+      for (let i = 0; i < children.length; i++) {
+        const cSpan = resolveActionSpan(children[i], positions[i], positions[i + 1], spanBasis);
+        if (!cSpan) return;
+        const c0 = dot(subtract(cSpan.start, rootStart), parentSpan.axis);
+        const c1 = c0 + cSpan.lengthM;
+        if (xAbs < c1 - coincidenceTol || i === children.length - 1) {
+          targetIdx = i;
+          childStartAbs = c0;
+          childSpanLen = cSpan.lengthM;
+          break;
+        }
+      }
+      const localDist = Math.max(0, Math.min(childSpanLen, xAbs - childStartAbs));
+      append(targetIdx, {
         ...action,
         positionM: undefined,
         positionBasis: basis,
-        position: basis === "relative" ? relative : relative * distance(positions[index], positions[index + 1]),
+        position: basis === "relative" ? localDist / childSpanLen : localDist,
       });
     } else if (action.type === "line") {
+      const spanBasis = action.spanBasis ?? "clear-span";
+      const parentSpan = resolveActionSpan(parentMember, rootStart, rootEnd, spanBasis);
+      if (!parentSpan) return;
       const basis = action.positionBasis ?? "relative";
-      const start = actionDistance(action.startPosition ?? 0, basis, length);
-      const end = actionDistance(action.endPosition ?? (basis === "relative" ? 1 : length), basis, length);
+      const start = actionDistance(action.startPosition ?? 0, basis, parentSpan.lengthM);
+      const end = actionDistance(action.endPosition ?? (basis === "relative" ? 1 : parentSpan.lengthM), basis, parentSpan.lengthM);
       if (start === undefined || end === undefined || start >= end) return;
+      const sParent0 = dot(subtract(parentSpan.start, rootStart), parentSpan.axis);
+      const xFrom = sParent0 + start;
+      const xTo = sParent0 + end;
       const sample = (a: Vector | undefined, b: Vector | undefined, fraction: number) =>
         a && b ? add(scale(a, 1 - fraction), scale(b, fraction)) : a;
+
       for (let i = 0; i < children.length; i++) {
-        const begin = cuts[i] * length, finish = cuts[i + 1] * length;
-        const from = Math.max(start, begin), to = Math.min(end, finish);
-        if (from >= to) continue;
-        const t0 = (from - start) / (end - start), t1 = (to - start) / (end - start);
-        const positionUnit = basis === "relative" ? 1 : distance(positions[i], positions[i + 1]);
+        const cSpan = resolveActionSpan(children[i], positions[i], positions[i + 1], spanBasis);
+        if (!cSpan) return;
+        const begin = dot(subtract(cSpan.start, rootStart), parentSpan.axis);
+        const finish = begin + cSpan.lengthM;
+        const from = Math.max(xFrom, begin);
+        const to = Math.min(xTo, finish);
+        if (to - from <= 1e-12) continue;
+        const t0 = (from - xFrom) / (xTo - xFrom);
+        const t1 = (to - xFrom) / (xTo - xFrom);
+        const positionUnit = basis === "relative" ? 1 : cSpan.lengthM;
         append(i, {
           ...action,
           positionBasis: basis,
-          startPosition: ((from - begin) / (finish - begin)) * positionUnit,
-          endPosition: ((to - begin) / (finish - begin)) * positionUnit,
+          startPosition: ((from - begin) / cSpan.lengthM) * positionUnit,
+          endPosition: ((to - begin) / cSpan.lengthM) * positionUnit,
           forceNPerM: sample(action.forceNPerM, action.endForceNPerM, t0),
           endForceNPerM: sample(action.forceNPerM, action.endForceNPerM, t1),
           momentNmPerM: sample(action.momentNmPerM, action.endMomentNmPerM, t0),
