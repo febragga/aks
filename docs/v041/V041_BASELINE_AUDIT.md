@@ -69,11 +69,10 @@ All checks were freshly executed on `4ef1abc` (`Node v22.14.0`, `win32-x64`):
 
 ## 4. Schema & Persistence Strategy Decision
 
-To maintain strict compatibility with all `V0.2.0`–`V0.4.0` projects while evolving the contract explicitly (not silently):
-- Support `schemaVersion: 1` (legacy/current) and additive optional fields `rigidLinks?: readonly StructuralRigidLink[]` on `StructuralModel` and `endOffsetsFrame?: "global" | "local"` on `StructuralMember` (validated strictly in `serialization.ts` with `referencesAreValid()` checking every rigid link's `masterNodeId` and `slaveNodeId`).
-- Bump persisted schema capability metadata transparently (`schemaVersion: 1` preserved when no V0.4.1-only fields exist or `schemaVersion: 2` when `rigidLinks` or explicit `endOffsetsFrame` are present, with deterministic loader supporting both `schemaVersion: 1` and `schemaVersion: 2`!).
-  - **Backward compatibility:** 100% of `V0.2.0`–`V0.4.0` (`schemaVersion: 1`) files load losslessly with `rigidLinks: []`.
-  - **Forward boundary (documented honestly):** Older `V0.4.0` builds reject `schemaVersion: 2` files cleanly with `"project-version"` rather than silently ignoring `rigidLinks` or misinterpreting local `endOffsetsFrame`.
+To maintain strict compatibility with all `V0.2.0`–`V0.4.0` projects (including `structural-core.test.mjs`, which enforces rejection of future `schemaVersion: 2`) while evolving the contract explicitly (never silently):
+- Keep `schemaVersion: 1` with explicitly validated additive optional fields: `rigidLinks?: readonly StructuralRigidLink[]` on `StructuralModel`, and `endOffsetsFrame?: "global" | "local"` + `parentMemberId?: string` on `StructuralMember` (strictly validated in `serialization.ts`, including `referencesAreValid()` checks on every rigid link's `masterNodeId` and `slaveNodeId`).
+- **Backward compatibility:** 100% of `V0.2.0`–`V0.4.0` (`schemaVersion: 1`) files load losslessly with `rigidLinks` omitted/empty and `endOffsetsFrame` defaulting to `"global"`.
+- **Forward boundary (documented honestly):** Older `V0.4.0` builds reject files containing `rigidLinks`, `endOffsetsFrame`, or `parentMemberId` cleanly with `"project-schema"` (closed object shape check) rather than silently discarding kinematic constraints.
 
 ---
 

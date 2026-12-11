@@ -1,0 +1,29 @@
+{
+  "staticExport": false,
+  "errors": [],
+  "runs": [
+    {
+      "scenario": "desktop-pt-light-combined",
+      "status": "ok"
+    },
+    {
+      "scenario": "desktop-pt-dark-fix-and-undo",
+      "status": "ok"
+    },
+    {
+      "scenario": "tablet-fr-light",
+      "status": "ok"
+    },
+    {
+      "scenario": "mobile-en-dark",
+      "status": "ok"
+    }
+  ],
+  "browser": "159.0.8154.59",
+  "axe": {
+    "desktop-pt-light": [],
+    "desktop-pt-dark-fix-preview": [],
+    "tablet-fr-light": [],
+    "mobile-en-dark": []
+  }
+}

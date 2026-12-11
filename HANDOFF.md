@@ -1,8 +1,33 @@
 # HANDOFF — AKS (`Architecture, Knowledge & Structures`)
 
-- **Estado atual** `V0.4.0 — Structural Validation Engine` (`aks@0.4.0`) **implementada e verificada** (`Approved with limitations`, `modelValid` operacional dentro das 49 regras implementadas, **`solverReady: false`**, `FIX-M05` confirmado encerrado). Próxima etapa: **`V0.4.1 — Connectivity & Stability Engine`**.
-- **Workspace** `C:/Site-AKS`, branch `feat/structural-validation-engine` criada sobre `main` (`e84a4eb`). Não realizado merge automático na `main` nem push remoto.
-- **Documentação V0.4.0** [Auditoria Baseline](docs/v040/V040_BASELINE_AUDIT.md) · [Arquitetura da Validation Engine](docs/v040/VALIDATION_ENGINE_ARCHITECTURE.md) · [Catálogo de Regras (49)](docs/v040/VALIDATION_RULE_CATALOG.md) · [Matriz de Testes](docs/v040/VALIDATION_TEST_MATRIX.md) · [Sub-roadmap V0.4](docs/v040/V04_SUBROADMAP.md) · [Relatório Técnico V0.4.0](docs/v040/V040_TECHNICAL_REPORT.md) · [Handoff para V0.4.1 + Preparação 2D V0.4.2](docs/v040/V040_FINAL_HANDOFF_TO_V041.md)
+- **Estado atual** `V0.4.1 — Connectivity & Stability Engine` (`aks@0.4.1`) **implementada e verificada** (`Approved with limitations`, 13 entregáveis `CON-01`–`CON-13`, 59 regras modulares de validação, **`numericalStabilityVerified: false`**, **`solverReady: false`**). Próxima etapa: **`V0.4.2 — Analytical Surface Core`**.
+- **Workspace** `C:/Site-AKS`, branch `feat/connectivity-stability-engine` criada sobre `feat/structural-validation-engine` (`4ef1abc`, `main` permanece intocada em `e84a4eb`). Não realizado merge automático na `main` nem push remoto.
+- **Documentação V0.4.1** [Auditoria Baseline](docs/v041/V041_BASELINE_AUDIT.md) · [Arquitetura do Connectivity Engine](docs/v041/CONNECTIVITY_ENGINE_ARCHITECTURE.md) · [Especificação de Operações (Merge/Split/Connect)](docs/v041/CONNECTIVITY_OPERATIONS_SPEC.md) · [Rigid Links & End Offsets](docs/v041/RIGID_LINKS_AND_OFFSETS_SPEC.md) · [Mechanism Screening](docs/v041/MECHANISM_SCREENING_SPEC.md) · [Matriz de Testes](docs/v041/CONNECTIVITY_TEST_MATRIX.md) · [Relatório Técnico V0.4.1](docs/v041/V041_TECHNICAL_REPORT.md) · [Handoff para V0.4.2 — Analytical Surface Core](docs/v041/V041_FINAL_HANDOFF_TO_V042.md)
+
+## V0.4.1 — Connectivity & Stability Engine (11/12/2026)
+
+- **Connectivity & Stability Core (`aks/src/lib/aks/structural/connectivity/`, 12 módulos):**
+  - `CON-01` Grafo topológico derivado $O(V+E)$ independente de UI/Three.js (`graph.ts`) com taxonomia 0D–1D–2D (`0d-0d`, `0d-1d`, `1d-1d`, contratos futuros `0d-2d`/`1d-2d`/`2d-2d`) e preservação de cache em edições puramente visuais.
+  - `CON-02` Componentes conectados determinísticos (`components.ts`) diferenciando subestruturas independentes, nós/barras isoladas, nós coincidentes em componentes distintos e componentes carregados sem caminho até apoios.
+  - `CON-03` União controlada de nós (`operations.ts`, `commands.ts`) sem agrupamento transitivo indevido (política de diâmetro de clique), prévia geométrica/semântica, verificação de conflitos de apoio/barra degenerada, agregação segura de cargas nodais e Undo/Redo atômico.
+  - `CON-04` Divisão analítica de barras (`loads/split.ts`, `commands.ts`, `transactions.ts`) com conservação exata de força ($< 10^{-6}\text{ N}$) e momento ($< 10^{-5}\text{ N}\cdot\text{m}$) inclusive em barras com `endOffsetsM` bilaterais (mapeamento sobre `clear-span`), preservação de releases externos, continuidade interna e evolução `1:1 → 1:N` da associação física IFC reversível via Undo.
+  - `CON-05` Classificação real de interseções 3D (`intersections.ts`) distinguindo cruzamentos reais de cruzamentos aparentes em planta XY (`intentional-separation`), com operação atômica `connect-intersection`.
+  - `CON-06` / `CON-07` Conectividade até apoios e compatibilidade cinemática de liberações com transformação 3D local→global (`support-release.ts`).
+  - `CON-08` / `CON-09` Contratos canônicos `StructuralRigidLink` ($u_s = u_m + \theta_m \times r$, $\theta_s = \theta_m$, detecção de ciclos/cadeias como `inconclusive`, `rigid-links.ts`) e `endOffsetsM` em referenciais `global`/`local` (`end-offsets.ts`), com evolução aditiva validada em `schemaVersion: 1` (`rigidLinks`, `endOffsetsFrame`, `parentMemberId`).
+  - `CON-10` / `CON-11` Triagem preliminar de mecanismos em 4 níveis (`mechanism-screening.ts`, incluindo posto de restrições de corpo rígido 6-DOF sem substituir solver) e **Potential Load Path — Topological Inspection** (`load-path.ts`, alcance topológico sem simular fluxo de esforços).
+- **Integração na Validation Engine & Readiness Gate (`validation/rules/connectivity.ts`, `readiness.ts`):**
+  - 10 novas regras (`CON-001`–`CON-010`, total **59 regras modulares**) e expansão do Readiness Gate (`topologyValid`, `connectivityChecked`, `constraintsChecked`, `supportConnectivityChecked`, `mechanismScreeningCompleted`, `unresolvedMechanismWarnings`, `surfaceModelReady`, `meshReady`, **`numericalStabilityVerified: false`**, **`solverReady: false`**).
+- **Connectivity Workspace UI (`connectivity-panel.tsx`, `connectivity-copy.ts`, `viewer.tsx`, `globals.css`):**
+  - Painel integrado em `PT-BR`, `EN` e `FR` mantendo identidade Vermelho Mineral, modos de visualização não destrutivos, ações transacionais (merge, split, rigid links, end offsets, load path) e sincronização com Dual View (`Physical`, `Analytical`, `Overlay`, `Split`).
+- **Verificações reproduzidas:**
+  - `npm run typecheck`: PASS (`0` erros) · `npm run lint`: PASS (`0` erros, `0` avisos)
+  - `npm test`: PASS (**`203/203`** em `29` arquivos; `193` V0.4.0 + `10` suítes `22.1`–`22.10`)
+  - `npm run test:ifc-reference`: PASS (`5/5` IfcOpenShell `0.8.5`) · `npm run test:loads-ifc-reference`: PASS (`5/5`)
+  - `npm run benchmark:connectivity`: `90` entidades (`15.81 ms` frio / `0.518 ms` cache / visual-hit `0.394 ms`), `1.274` (`29.77 ms` / `3.245 ms`), `10.584` (`251.26 ms` / `27.709 ms`), `54.144` (`1,750.06 ms` / `149.908 ms`, `+81.90 MB` heap) + 4 cenários de estresse (`200` componentes, `400` cruzamentos, `120` rigid links, `10` splits sucessivos)
+  - Builds: `npm run build` PASS (`8` páginas) · `GEOGEN_STATIC_EXPORT=1 npm run build` PASS (`8` páginas)
+  - Playwright + Axe WCAG 2.2 AA: `test:connectivity:browser`, `test:validation:browser`, `test:roadmap:browser`, `test:aks`, `test:dual-view:browser` — todos PASS (`0` erros, `0` violações Axe, `0px` overflow)
+- **Limitações registradas:** `numericalStabilityVerified: false`, `solverReady: false`; superfícies/lajes analíticas pertencem à `V0.4.2`; transferência de cargas superficiais à `V0.4.3`; malha FEM à `V0.4.4`; validação em tablet físico e GPU dedicada segue pendente.
+- **Próximo passo:** Revisão humana da branch `feat/connectivity-stability-engine` e início da **`V0.4.2 — Analytical Surface Core`** conforme [V041_FINAL_HANDOFF_TO_V042.md](docs/v041/V041_FINAL_HANDOFF_TO_V042.md) (seção *Slab and Surface Connectivity Architecture*).
 
 ## V0.4.0 — Structural Validation Engine (11/12/2026)
 

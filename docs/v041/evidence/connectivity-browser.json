@@ -1,0 +1,28 @@
+{
+  "staticExport": false,
+  "errors": [],
+  "runs": [
+    {
+      "scenario": "desktop-pt-light-full-flow",
+      "status": "ok"
+    },
+    {
+      "scenario": "tablet-fr-dark",
+      "status": "ok"
+    },
+    {
+      "scenario": "mobile-en-light",
+      "status": "ok"
+    }
+  ],
+  "browser": "159.0.8154.59",
+  "axe": {
+    "desktop-pt-light-components": [],
+    "desktop-pt-light-split-preview": [],
+    "desktop-pt-light-links-offsets": [],
+    "desktop-pt-light-load-path": [],
+    "desktop-pt-light-screening": [],
+    "tablet-fr-dark": [],
+    "mobile-en-light": []
+  }
+}
