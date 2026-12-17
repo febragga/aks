@@ -55,6 +55,10 @@ import { LoadGraphicsCache } from "./load-graphics-cache";
 import { isMixedView, layerIndex, paneForSlot, useDualView, type LayerKey, type PaneRole } from "../state/dual-view";
 import { assignLayer, boundsInsidePlanes, maskForPane, structuralBoxHit, visualClipping } from "./dual-view-pass";
 import { buildSurfaceLayer } from "./surface-layer";
+import { buildLoadTransferLayer } from "./load-transfer-layer";
+import { useLoadTransferDisplay } from "../state/load-transfer-display";
+import type { LoadTransferReport } from "../../../lib/aks/structural/load-transfer/contracts";
+import type { PlanarStructuralSurface } from "../../../lib/aks/structural/model";
 import { createLabelOverlay } from "./label-layout";
 import { visibleStructuralLines } from "./physical-sections-layer";
 import { evaluateSection, hasSectionGeometry } from "../../../lib/aks/structural/sections/engine";
@@ -83,6 +87,8 @@ interface AnalyticalView {
   physicalIds?: readonly string[];
   prismSelection?: ReadonlySet<string>;
   isolatedStructuralIds?: ReadonlySet<string>;
+  loadTransferReport?: LoadTransferReport;
+  loadTransferSurfaces?: readonly PlanarStructuralSurface[];
   ifcHover?: string | null;
   onBoxSelect?: (ids: readonly string[]) => void;
   expandFit?: (ids: readonly string[]) => readonly string[];
@@ -1129,6 +1135,16 @@ export default function Viewport({
     [data, dark, options?.axes]);
   useLayoutEffect(() => surfaceLayer?.highlight(labelSelection, flagged, hovered), [surfaceLayer, labelSelection, flagged, hovered]);
   useEffect(() => () => surfaceLayer?.dispose(), [surfaceLayer]);
+  const ltEnabled = useLoadTransferDisplay((s) => s.enabled);
+  const ltLayers = useLoadTransferDisplay((s) => s.layers);
+  const ltCaseFilter = useLoadTransferDisplay((s) => s.caseFilter);
+  const ltReport = analytical?.loadTransferReport;
+  const ltSurfaces = analytical?.loadTransferSurfaces;
+  const loadTransferLayer = useMemo(() => {
+    if (!ltEnabled || !ltReport || !ltSurfaces?.length || !data) return undefined;
+    return buildLoadTransferLayer(ltReport, ltSurfaces, data.origin, ltLayers, ltCaseFilter, dark);
+  }, [ltEnabled, ltReport, ltSurfaces, data, ltLayers, ltCaseFilter, dark]);
+  useEffect(() => () => loadTransferLayer?.dispose(), [loadTransferLayer]);
   const highlight = useMemo(() => {
     if (!data || !options || !selectedIdsAnalytical.length) return undefined;
     const filtered = options.diagnostics && flagged ? selectedIdsAnalytical.filter((id) => id !== flagged) : selectedIdsAnalytical;
@@ -1214,6 +1230,7 @@ export default function Viewport({
         {cplaneGridLayer && <primitive object={cplaneGridLayer.group} />}
         {analyticalLayer && <primitive object={analyticalLayer.group} />}
         {surfaceLayer && <primitive object={surfaceLayer.group} dispose={null} />}
+        {loadTransferLayer && <primitive object={loadTransferLayer.group} dispose={null} />}
         {data && <primitive object={physicalLayer.group} dispose={null} />}
         {loadLayer && <primitive object={loadLayer.group} dispose={null} />}
         {secondaryLoad && <primitive object={secondaryLoad.group} dispose={null} />}

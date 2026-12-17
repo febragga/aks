@@ -520,6 +520,14 @@ const SUGGESTIONS: Record<L, Record<string, string>> = {
     "suggest.CON-008": "Ajuste os end offsets no Inspector para preservar comprimento deformável positivo sem dupla excentricidade.",
     "suggest.CON-009": "Verifique a distribuição espacial e os 6 GDL dos apoios; a estabilidade numérica definitiva requer o solver (V0.5.0).",
     "suggest.CON-010": "Revise articulações, barras colineares ou quadros articulados; a verificação numérica definitiva requer o solver (V0.5.0).",
+    "suggest.LTR-001": "Corrija a definição da carga de superfície, região, base de área ou trajetória no painel Transferência.",
+    "suggest.LTR-002": "Atribua seção com espessura positiva, material com densidade válida e gravidade definida à superfície.",
+    "suggest.LTR-003": "Confirme os membros de apoio da superfície ou alterne para estratégia compatível (ex.: FEM de superfície).",
+    "suggest.LTR-004": "Inspecione a conservação vetorial de força e momento e verifique apoios ou regiões fora do vão suportado.",
+    "suggest.LTR-005": "Verifique áreas tributárias não atribuídas ou sobrepostas e corrija a geometria da superfície/apoios.",
+    "suggest.LTR-006": "Cargas pontuais, lineares ou regiões sem trajetória tributária determinada requerem apoio direto ou análise FEM (V0.4.4+).",
+    "suggest.LTR-007": "Remova duplicidades de peso próprio/carga ou defina uma única representação ativa (equivalente em barra ou FEM).",
+    "suggest.LTR-008": "Corrija a definição da carga ou superfície para gerar descritor FEM válido para a V0.4.4.",
   },
   en: {
     "suggest.REF-001": "Ensure unique identifiers in the project file or re-import the source.",
@@ -583,6 +591,14 @@ const SUGGESTIONS: Record<L, Record<string, string>> = {
     "suggest.CON-008": "Adjust end offsets in the Inspector to keep positive deformable length without duplicate eccentricity.",
     "suggest.CON-009": "Review spatial distribution and 6 DOFs of supports; definitive stability requires solver verification (V0.5.0).",
     "suggest.CON-010": "Review hinges, collinear pinned nodes, or unbraced 4-bar loops; definitive stability requires solver verification (V0.5.0).",
+    "suggest.LTR-001": "Fix the surface load definition, loaded region, area basis, or path in the Load Transfer panel.",
+    "suggest.LTR-002": "Assign a surface section with positive thickness, valid material density, and gravity vector.",
+    "suggest.LTR-003": "Confirm supporting members on the surface or switch to a compatible strategy (e.g., FEM surface).",
+    "suggest.LTR-004": "Inspect vector force/moment conservation and check supports or overhanging loaded zones.",
+    "suggest.LTR-005": "Inspect unassigned or overlapping tributary areas and resolve surface/support geometry.",
+    "suggest.LTR-006": "Point, line, or partial loads without a determined tributary path require direct support or FEM analysis (V0.4.4+).",
+    "suggest.LTR-007": "Remove duplicate self-weight/load sources or select a single active representation (member-equivalent or FEM).",
+    "suggest.LTR-008": "Fix the surface or load definition so a valid mesh-independent FEM load descriptor can be generated for V0.4.4.",
   },
   fr: {
     "suggest.REF-001": "Assurez des identifiants uniques dans le projet ou réimportez la source.",
@@ -646,6 +662,14 @@ const SUGGESTIONS: Record<L, Record<string, string>> = {
     "suggest.CON-008": "Ajustez les décalages d’extrémité dans l’Inspecteur pour préserver une longueur déformable positive.",
     "suggest.CON-009": "Vérifiez la répartition spatiale et les 6 DDL des appuis ; la stabilité définitive relève du solveur (V0.5.0).",
     "suggest.CON-010": "Vérifiez les articulations ou boucles articulées ; la stabilité définitive relève du solveur (V0.5.0).",
+    "suggest.LTR-001": "Corrigez la charge surfacique, la zone, la base d’aire ou le tracé dans le panneau Transfert.",
+    "suggest.LTR-002": "Attribuez une section d’épaisseur positive, un matériau avec masse volumique valide et une gravité.",
+    "suggest.LTR-003": "Confirmez les barres porteuses de la surface ou passez en stratégie compatible (ex. : surface MEF).",
+    "suggest.LTR-004": "Inspectez la conservation vectorielle des efforts/moments et vérifiez les zones en porte-à-faux.",
+    "suggest.LTR-005": "Vérifiez les zones tributaires non attribuées ou chevauchantes et corrigez la géométrie.",
+    "suggest.LTR-006": "Les charges ponctuelles, linéaires ou partielles non résolues exigent un appui direct ou une analyse MEF (V0.4.4+).",
+    "suggest.LTR-007": "Supprimez les doublons ou choisissez une seule représentation active (barre équivalente ou MEF).",
+    "suggest.LTR-008": "Corrigez la surface ou la charge afin de produire un descripteur MEF valide pour la V0.4.4.",
   },
 };
 
@@ -1042,9 +1066,24 @@ export function validationCopy(locale: L): ValidationCopyBundle {
   const sugs = SUGGESTIONS[locale];
   return {
     ...base,
-    formatMessage: (issue) => issue.ruleId.startsWith("SRF-")
-      ? surfaceIssueCopy(locale, issue.messageKey, String(issue.messageParams?.label ?? issue.entityIds[0])) ?? issue.messageKey
-      : interpolate(msgs[issue.messageKey] ?? issue.messageKey, issue.messageParams),
+    formatMessage: (issue) => {
+      if (issue.ruleId.startsWith("SRF-")) {
+        return surfaceIssueCopy(locale, issue.messageKey, String(issue.messageParams?.label ?? issue.entityIds[0])) ?? issue.messageKey;
+      }
+      if (issue.ruleId.startsWith("LTR-")) {
+        const label = issue.messageParams?.label ? `${issue.messageParams.label}: ` : "";
+        const detail = issue.messageParams?.detail ? String(issue.messageParams.detail) : "";
+        if (detail) return `${label}${detail}`;
+        if (issue.messageKey === "issue.LTR-008.invalidDescriptor") {
+          return locale === "pt-BR"
+            ? `${label}Descritor FEM de carga ausente ou inválido.`
+            : locale === "fr"
+              ? `${label}Descripteur MEF de charge absent ou invalide.`
+              : `${label}Missing or invalid FEM load descriptor.`;
+        }
+      }
+      return interpolate(msgs[issue.messageKey] ?? issue.messageKey, issue.messageParams);
+    },
     formatSuggestion: (issue) => issue.ruleId.startsWith("SRF-") ? surfaceCopy(locale)("inspect") : sugs[issue.suggestionKey] ?? issue.suggestionKey,
   };
 }

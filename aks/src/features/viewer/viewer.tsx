@@ -27,7 +27,10 @@ import { connectDualViewPreferences, isMixedView, useDualView, type DualPreset }
 import { setLoadingView } from "./state/load-display";
 import { DualViewToolbar, SplitPaneChrome } from "./components/dual-view-controls";
 import { ConnectivityPopoverButton } from "./components/connectivity-panel";
+import { LoadTransferPopoverButton } from "./components/load-transfer-panel";
 import { ValidationPopoverButton } from "./components/validation-panel";
+import { evaluateModelLoadTransfer } from "../../lib/aks/structural/load-transfer";
+import type { PlanarStructuralSurface } from "../../lib/aks/structural/model";
 import {
   analyzeStructuralConnectivity,
   type ConnectivityOverlayMode,
@@ -251,6 +254,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
   const [markupBarOpen, setMarkupBarOpen] = useState(false);
   const [connectivityOverlay, setConnectivityOverlay] = useState<ConnectivityOverlayMode>("none");
   const [connectivityRefreshTick, setConnectivityRefreshTick] = useState(0);
+  const [loadTransferRefreshTick, setLoadTransferRefreshTick] = useState(0);
 
   const sceneGraph = useViewerStore((s) => s.sceneGraph);
   const workspace = useViewerStore((s) => s.workspace);
@@ -742,6 +746,15 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     structure.interaction.tool !== "merge" &&
     structure.interaction.tool !== "delete" &&
     structure.interaction.tool !== "generator";
+  const activeLoadTransferReport = useMemo(() => {
+    void loadTransferRefreshTick;
+    if (!loadingProject || !loadingModel) return null;
+    return evaluateModelLoadTransfer(loadingProject, { modelId: loadingModel.id });
+  }, [loadingProject, loadingModel, loadTransferRefreshTick]);
+  const planarSurfaces = useMemo(
+    () => (loadingModel ? loadingModel.surfaces.filter((s): s is PlanarStructuralSurface => s.type === "planar") : []),
+    [loadingModel],
+  );
   const analyticalView = structuralView && structure.data ? {
     data: structure.data,
     options: structuralViewOptions,
@@ -752,6 +765,8 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     physicalIds: bridgedPhysicalIds,
     prismSelection,
     isolatedStructuralIds,
+    loadTransferReport: activeLoadTransferReport ?? undefined,
+    loadTransferSurfaces: planarSurfaces,
     ifcHover: mixed && linkedHover ? linkedHover.physical.values().next().value : undefined,
     expandFit: mixed && bridge ? (ids: readonly string[]) => {
       const physical = ids.filter((id) => ifc?.componentToExpress.has(id));
@@ -965,6 +980,7 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
     onInvertSelection={structure.invertSelection} onClearSelection={() => structure.setSelection(null)}
     onCommand={applyCommand} onFit={(id) => handleFrameIds([id])} onSection={openSections} onMaterial={openMaterials}
     onLoading={(tab, id) => openLoading(tab, undefined, id)}
+    loadTransferReport={activeLoadTransferReport ?? undefined}
     onPhysical={(ref) => inspectIfc(ref, true)} onIfcRecord={(ref) => inspectIfc(ref, false)}
     sourceAvailable={(ref) => ref.sourceId === structure.sourceId && Boolean(loaded?.ifc?.index.byId.has(ref.expressId))} />;
   const analyticalLinks = mapped.length > 0 && <div className="aks-physical-links" aria-label={c.physicalRefs}>
@@ -1092,6 +1108,15 @@ export function Viewer({ initialSample }: { initialSample?: string | null }) {
                   onSelectEntities={selectConnectivityEntities}
                   onIsolateEntities={isolateConnectivityEntities}
                   onExecuteCommands={executeConnectivityCommands}
+                />
+              )}
+              {structure.model && activeLoadTransferReport && (
+                <LoadTransferPopoverButton
+                  model={structure.model}
+                  report={activeLoadTransferReport}
+                  onCommand={applyCommand}
+                  onSelectEntity={(entityId, fit) => selectConnectivityEntities([entityId], fit)}
+                  onRefresh={() => setLoadTransferRefreshTick((n) => n + 1)}
                 />
               )}
             </div>

@@ -23,6 +23,8 @@ import { defaultMaterialUnits, MaterialProperties, MemberMechanicalSummary } fro
 import type { LoadingTab } from "./load-workspace";
 import { loadCopy } from "../load-copy";
 import { SurfaceInspector, SurfaceLibrary, SurfaceModeler, type RegisterSurfacePicker } from "./surface-workspace";
+import { MemberDerivedLoadsInspector, SurfaceLoadTransferInspector } from "./load-transfer-panel";
+import type { LoadTransferReport } from "../../../lib/aks/structural/load-transfer/contracts";
 
 const loadingTabs = new Set<Collection>(["loads", "supports", "releases", "loadCases", "combinations"]);
 
@@ -405,6 +407,7 @@ export function ProjectInspector({
   onSection,
   onMaterial,
   onLoading,
+  loadTransferReport,
 }: {
   model: StructuralModel;
   query: StructuralQuery;
@@ -426,6 +429,7 @@ export function ProjectInspector({
   onSection?: (id?: string) => void;
   onMaterial?: (id?: string) => void;
   onLoading?: (tab: LoadingTab, id?: string) => void;
+  loadTransferReport?: LoadTransferReport;
 }) {
   const { copy: c, format, language, locale } = useCopy();
   const { copy: sc } = getSectionCopy(locale);
@@ -561,6 +565,14 @@ export function ProjectInspector({
             </button>
           </div>}
           {mechanics && <MemberMechanicalSummary values={mechanics} locale={locale} />}
+          {member && loadTransferReport && (
+            <MemberDerivedLoadsInspector
+              member={member}
+              model={model}
+              report={loadTransferReport}
+              onSelectEntity={(targetId) => select(targetId)}
+            />
+          )}
           {inspectedMaterial && <MaterialProperties material={inspectedMaterial} units={defaultMaterialUnits} locale={locale} />}
           {section && <>
             <p className="aks-project-meta">{categoryLabels[section.category][language]} · {sc.assigned} {query.getSectionMembers(section.id).length}</p>
@@ -568,6 +580,15 @@ export function ProjectInspector({
           </>}
           {surface?.type === "planar" && <SurfaceInspector key={surface.id} model={model} surface={surface}
             tolerance={tolerance} unit={unit} onCommand={onCommand} onFit={onFit} />}
+          {surface?.type === "planar" && loadTransferReport && (
+            <SurfaceLoadTransferInspector
+              surface={surface}
+              model={model}
+              report={loadTransferReport}
+              tolerance={tolerance}
+              onSelectEntity={(targetId) => select(targetId)}
+            />
+          )}
           {other && surface?.type !== "planar" && !section && !inspectedMaterial && (
             <dl className="aks-project-facts">
               {Object.entries(other)
