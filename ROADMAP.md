@@ -1,7 +1,7 @@
 # AKS — Roadmap (`Architecture, Knowledge & Structures`)
 
-- **Etapa atual:** `V0.4.2` — Analytical Surface Core *(implementada com limitações · `numericalStabilityVerified: false`, `solverReady: false`)*
-- **Próxima etapa:** `V0.4.3` — Load Transfer Engine
+- **Etapa atual:** `V0.4.3` — Load Transfer Engine *(implementada com limitações · `meshReady: false`, `numericalStabilityVerified: false`, `solverReady: false`)*
+- **Próxima etapa:** `V0.4.4` — Discretization & Mesh Engine
 - **Responsável:** Fernando Braga
 - **Repositório independente:** `https://github.com/febragga/aks`
 - **Fonte estruturada sincronizada com o site:** [aks/src/lib/aks/roadmap.ts](aks/src/lib/aks/roadmap.ts) *(consistência verificada automaticamente por `aks/tests/roadmap.test.mjs`)*
@@ -97,9 +97,12 @@
 - Superfícies planares nativas, seções homogêneas, aberturas passantes, vínculos pontuais e lineares, autoria manual, referência de face IFC e propostas para extrusões suportadas. O visor usa os quatro modos existentes. O schema v1 aceita os arquivos anteriores e tem uma extensão explícita para as novas entidades.
 - [Relatório técnico e limites](docs/v042/V042_TECHNICAL_REPORT.md) · [Guia de modelagem](docs/v042/SURFACE_MODELING_USER_GUIDE.md) · [Handoff V0.4.3](docs/v042/V042_FINAL_HANDOFF_TO_V043.md)
 
-### V0.4.3 — Load Transfer Engine *(planejada)*
+### V0.4.3 — Load Transfer Engine *(implementada com limitações)*
 
-- Esquema de cargas superficiais (uniformes, regionais, lineares e pontuais sobre superfícies), peso próprio de superfícies, áreas tributárias, distribuição unidirecional e bidirecional aproximada de lajes, cargas equivalentes em barras, contratos de projeção de carga para FEM, proveniência de carga, conservação de forças e momentos, prevenção de dupla contagem e visualização da transferência de cargas.
+- Motor determinístico, auditável e independente de solver (`LTR-01`–`LTR-15`) para cargas superficiais uniformes, regionais, lineares variáveis, em linha, pontuais e peso próprio (homogêneo e multicamada) sobre superfícies planares com aberturas e base de área explícita (`actual-surface` vs `projected-horizontal`).
+- Particionamento tributário unidirecional (equilíbrio estático exato por braço de alavanca) e bidirecional aproximado 45° (painéis retangulares com 4 bordas apoiadas), projeção linear conservadora de força e momento em barras (`EquivalentMemberLoad`), descritores FEM independentes de malha (`FemLoadDescriptor` para a `V0.4.4`), proveniência determinística, prevenção de dupla contagem e exclusividade de representação ativa.
+- Integração com a Validation Engine (`LTR-001`–`LTR-008`, total de 75 regras modulares), Readiness Gate expandido (`loadTransferReady`, mantendo `meshReady: false` e `solverReady: false`), painel **Transferência** em PT-BR/EN/FR, 8 camadas 3D independentes e inspetores de superfície e de barras derivadas (somente leitura).
+- Documentação: [Arquitetura Load Transfer](docs/v043/LOAD_TRANSFER_ENGINE.md) · [Validação Numérica](docs/v043/V043_NUMERICAL_VALIDATION.md) · [Benchmarks](docs/v043/V043_BENCHMARKS.md) · [Relatório Técnico V0.4.3](docs/v043/V043_TECHNICAL_REPORT.md) · [Handoff para V0.4.4](docs/v043/V043_FINAL_HANDOFF_TO_V044.md)
 
 ### V0.4.4 — Discretization & Mesh Engine *(planejada)*
 

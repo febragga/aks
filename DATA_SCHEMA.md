@@ -1,4 +1,12 @@
-# Contrato estrutural AKS V0.4.2
+# Contrato estrutural AKS V0.4.3
+
+## Cargas superficiais e transferência (`V0.4.3`)
+
+O schema v1 permanece retrocompatível em SI e Z-up com extensões estritamente aditivas:
+- `SurfaceSection` admite `family: "multilayer"` com `layers: SurfaceLayer[]` (espessura, material e densidade opcional por camada).
+- `StructuralLoad` admite `active?: boolean` e `transfer?: SurfaceLoadTransferConfig` (`strategy`, `spanDirectionLocal`, `supportMemberIds`, `activeRepresentation`, `eligible`).
+- `StructuralLoadAction` estende `surface` (`areaBasis`, `regionLocal`, `variation`), adiciona `surface-line` e `surface-point`, e amplia `self-weight` para `scope.mode` (`all-surfaces`, `surfaces`, `all-structural`) e alvo direto `{ kind: "surface", id }`.
+- Artefatos derivados (`EquivalentMemberLoad`, `TributaryRegion`, `FemLoadDescriptor`, `ConservationCheck`, `LoadDependencyGraph`) são recalculados deterministicamente pela `LoadTransferEngine` e nunca persistem como cargas autoradas em `model.loads`. Consulte [LOAD_TRANSFER_ENGINE.md](docs/v043/LOAD_TRANSFER_ENGINE.md) e [V043_FINAL_HANDOFF_TO_V044.md](docs/v043/V043_FINAL_HANDOFF_TO_V044.md).
 
 ## Superfícies estruturais planares
 

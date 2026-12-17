@@ -1,0 +1,22 @@
+# AKS V0.4.3 — Acceptance Matrix (`LTR-01`–`LTR-15`)
+
+- **Branch:** `feat/load-transfer-engine` · **Baseline:** `61829e1` (`aks@0.4.2`)
+- **Critério:** Nenhuma entrega é marcada como aprovada sem implementação verificável, testes automatizados e evidência independente.
+
+| ID | Entregável | Critério de aceite verificável | Testes / Evidência verificada | Status final |
+|---|---|---|---|---|
+| `LTR-01` | Canonical Surface Load Schema | Contratos discriminados SI em `StructuralProject` v1, migração/compatibilidade legada, casos/combinações reutilizados | `load-transfer.test.mjs`, `serialization.ts` round-trip, `230/230` regressão | **Passed** |
+| `LTR-02` | Uniform Surface Loads | $F = q \cdot A$, respeito a aberturas, distinção explícita `actual-surface` vs `projected-horizontal` em superfícies inclinadas | Caso A, teto 30° (Python 50 dígitos, rel. err $\le 2.1\times 10^{-16}$) | **Passed** |
+| `LTR-03` | Regional & Variable Surface Loads | Polígonos locais, clipping com contorno/aberturas, sobreposição explícita, distribuição linear por trechos, rejeição de malformados | Caso E, linear variável, bowtie/não-linear rejeitados | **Passed** |
+| `LTR-04` | Surface Line Loads | Trajetória 2D local, intensidade uniforme/linear (`N/m`), clipping contra domínio líquido, transferência direta válida ou distribuição/unresolved | Testes `surface-line` direto, unidirecional, abertura e unresolved | **Passed** |
+| `LTR-05` | Concentrated Surface Loads | Posição local, força/momento global ou normal, preservação de força e momento, retenção FEM / unresolved quando sem caminho justificado | Testes `surface-point` direto, abertura, unresolved e FEM | **Passed** |
+| `LTR-06` | Surface Self-Weight Engine | $q = \rho g t$ (e multicamada), direção do vetor gravidade do projeto, subtração de aberturas, prevenção de duplicação | Caso F (Python 50 dígitos, erro `0.0`), gravidade inclinada, multicamada, duplicata bloqueada | **Passed** |
+| `LTR-07` | Tributary Area Engine | Regiões tributárias convexas/côncavas, aberturas, apoios internos/perimetrais, $A_{\text{loaded}} = \sum A_{\text{trib}} + A_{\text{unassigned}}$, sem sobreposição | Testes de partição, conservação de área e sobreposição zero | **Passed (domain-bounded)** |
+| `LTR-08` | One-Way Load Distribution | Direção de vão configurável/rotacionada, largura tributária uniforme e variável, conservação do 1º momento, diagnóstico de balanço/apoio ausente | Caso A, vãos internos, carga parcial excêntrica (Caso E), balanço rejeitado | **Passed** |
+| `LTR-09` | Two-Way Load Distribution | Aproximação 45° em painéis retangulares com 4 apoios perimetrais (triângulos + trapézios), rejeição explícita de irregulares | Casos B e C (Python 50 dígitos, rel. err $\le 3.6\times 10^{-16}$), côncavo/irregular bloqueado | **Passed (approx. flagged)** |
+| `LTR-10` | Equivalent Member Load Generation | Conversão em cargas compatíveis V0.3.4 (uniforme/triangular/trapezoidal/parcial/pontual), orientação invertida, excentricidade e proveniência | Casos A–F, barra invertida, modelo rotacionado + `+500,000 m`, momento de excentricidade | **Passed** |
+| `LTR-11` | FEM-Oriented Load Projection Contract | Descritores independentes de malha (`pressure`, `regional`, `line`, `point`, `self-weight`), contrato `fe = ∫ Nᵀp dΩ`, exclusividade mútua | Testes descritores FEM, contrato V0.4.4 e exclusividade | **Passed** |
+| `LTR-12` | Load Provenance & Dependency Graph | IDs determinísticos, grafo de dependências, invalidação incremental, regeneração idempotente, Undo/Redo e persistência | Benchmark `1,999/2,000` cache hits, Command Bus Undo/Redo, round-trip JSON | **Passed** |
+| `LTR-13` | Force & Moment Conservation Engine | Verificação vetorial independente $\Sigma F$ e $\Sigma M$ (Neumaier), tolerâncias SI, classificações formais, detecção de falha de momento | Casos A–F (resíduo $\le 5.8\times 10^{-11}\text{ N}\cdot\text{m}$), teste adversarial de momento | **Passed** |
+| `LTR-14` | Double Counting Prevention & Readiness | Regras `LTR-001`–`LTR-008` (75 regras totais), prevenção de duplicação, 5 gates específicos + `loadTransferReady`, preservando `solverReady: false` | Testes Validation Engine e Readiness Gate | **Passed** |
+| `LTR-15` | Load Transfer Workspace & Visualization | Autoria, estratégias transparentes, 8 camadas independentes 3D, Inspector superfície/barra (derivados somente leitura), PT-BR/EN/FR, WCAG 2.2 AA | `verify-load-transfer.mjs` (Next.js + static, 0 erros, 0 violações Axe, 0px overflow) | **Passed** |

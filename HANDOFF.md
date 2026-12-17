@@ -1,8 +1,27 @@
 # HANDOFF — AKS (`Architecture, Knowledge & Structures`)
 
-- **Estado atual** `V0.4.2 — Analytical Surface Core` (`aks@0.4.2`), implementada com limitações e integrada na `main`. Próxima etapa `V0.4.3 — Load Transfer Engine`.
-- **Workspace** `C:/Site-AKS`, branch `feat/analytical-surface-core` integrada por fast-forward na `main` (incluindo `V0.4.0`, `V0.4.1` e `V0.4.2`).
-- **Documentação V0.4.1** [Auditoria Baseline](docs/v041/V041_BASELINE_AUDIT.md) · [Arquitetura do Connectivity Engine](docs/v041/CONNECTIVITY_ENGINE_ARCHITECTURE.md) · [Especificação de Operações (Merge/Split/Connect)](docs/v041/CONNECTIVITY_OPERATIONS_SPEC.md) · [Rigid Links & End Offsets](docs/v041/RIGID_LINKS_AND_OFFSETS_SPEC.md) · [Mechanism Screening](docs/v041/MECHANISM_SCREENING_SPEC.md) · [Matriz de Testes](docs/v041/CONNECTIVITY_TEST_MATRIX.md) · [Relatório Técnico V0.4.1](docs/v041/V041_TECHNICAL_REPORT.md) · [Handoff para V0.4.2 — Analytical Surface Core](docs/v041/V041_FINAL_HANDOFF_TO_V042.md)
+- **Estado atual** `V0.4.3 — Load Transfer Engine` (`aks@0.4.3`), implementada com limitações na branch `feat/load-transfer-engine` (aguardando revisão humana antes de merge na `main`). Próxima etapa `V0.4.4 — Discretization & Mesh Engine`.
+- **Workspace** `C:/Site-AKS`, branch `feat/load-transfer-engine` criada sobre `main` (`61829e1ee66e9d9d0aa104f285aba8496e38d91a`, `V0.4.2`). `main` preservada intacta conforme regra de revisão humana.
+- **Documentação V0.4.3** [Auditoria Baseline](docs/v043/V043_BASELINE_AUDIT.md) · [Plano de Implementação](docs/v043/V043_IMPLEMENTATION_PLAN.md) · [Matriz de Aceite](docs/v043/V043_ACCEPTANCE_MATRIX.md) · [Arquitetura Load Transfer](docs/v043/LOAD_TRANSFER_ENGINE.md) · [Validação Numérica](docs/v043/V043_NUMERICAL_VALIDATION.md) · [Benchmarks](docs/v043/V043_BENCHMARKS.md) · [Relatório Técnico V0.4.3](docs/v043/V043_TECHNICAL_REPORT.md) · [Handoff para V0.4.4 — Discretization & Mesh Engine](docs/v043/V043_FINAL_HANDOFF_TO_V044.md)
+
+## V0.4.3 — Load Transfer Engine (17/12/2026)
+
+- **Núcleo puro de transferência (`aks/src/lib/aks/structural/load-transfer/`, 12 módulos sem React/Three.js):**
+  - `LTR-01`–`LTR-06`: evolução aditiva de `schemaVersion: 1` (SI, Z-up) suportando cargas superficiais uniformes, regionais (polígonos locais), lineares variáveis, cargas em linha, cargas pontuais e peso próprio homogêneo/multicamada com subtração de aberturas e base de área explícita (`actual-surface` vs `projected-horizontal` em superfícies inclinadas).
+  - `LTR-07`–`LTR-10`: resolução de barras de apoio confirmadas (`surface.connections`), partição tributária unidirecional (equilíbrio estático exato por braço de alavanca, incluindo múltiplos vãos) e bidirecional aproximada 45° (painéis retangulares com 4 bordas apoiadas), projeção linear conservadora de momento em barras (`EquivalentMemberLoad`, incluindo barras invertidas e binários de excentricidade $\mathbf{r}_{\text{ecc}} \times \mathbf{f}$).
+  - `LTR-11`–`LTR-13`: descritores FEM independentes de malha (`FemLoadDescriptor` + contrato `fe = ∫ Nᵀp dΩ` para a `V0.4.4`), IDs determinísticos (`stableHash`), grafo de dependências, cache incremental por fingerprint granular, cancelamento cooperativo (`AbortSignal`) e verificação vetorial independente de conservação de força, momento 3D, área e sobreposição (sem reescalonamento silencioso).
+- **Validação, Readiness Gate e Workspace (`LTR-14`–`LTR-15`):**
+  - 8 novas regras na Validation Engine (`LTR-001`–`LTR-008`, total **`75`** regras) cobrindo validade de carga superficial, peso próprio, apoios, conservação, área/sobreposição, prevenção de dupla contagem, exclusividade mútua FEM/barra e descritores FEM. Readiness Gate inclui `loadTransferReady`, preservando `meshReady: false`, `numericalStabilityVerified: false`, `analysisReady: false` e **`solverReady: false`**.
+  - Popover **Transferência** (`LoadTransferPopoverButton`), **8 camadas 3D independentes** (`load-transfer-layer.ts`), **Surface Load Transfer Inspector** e **Member Derived Loads Inspector** (derivados somente leitura com links de proveniência) em `PT-BR`, `EN` e `FR`.
+- **Verificações executadas:**
+  - `npm run lint`: PASS (`0` erros, `0` avisos) · `npm run typecheck`: PASS (`0` erros)
+  - `npm test`: PASS (**`230/230`** em `31` arquivos, `0` falhas, `0` pulados) · `test:ifc-reference`: `5/5` PASS · `test:loads-ifc-reference`: `5/5` PASS
+  - Oráculo independente Python 50 dígitos (`Decimal`): **`21/21`** métricas PASS (Casos A–F + teto 30°, erro relativo $\le 3.638\times 10^{-16}$, resíduo $\le 5.821\times 10^{-11}\text{ N}\cdot\text{m}$)
+  - `npm run benchmark:load-transfer`: `10` superfícies (`12.92 ms` frio / `1.77 ms` edição incremental), `100` (`98.88 ms` / `12.09 ms`), `1.000` (`946.72 ms` / `127.09 ms` com `1.999/2.000` cache hits, `43.61 ms` cancelamento limpo, `100%` conservação verificada)
+  - Builds: `npm run build` (Next.js) PASS (`8/8`) · `GEOGEN_STATIC_EXPORT=1 npm run build` PASS (`8/8`)
+  - Playwright + Axe WCAG 2.2 AA: `test:load-transfer:browser` (Next.js + estático, desktop PT-BR claro, tablet FR escuro, mobile EN escuro), `test:roadmap:browser` (Next.js + estático), `test:surfaces:browser`, `test:validation:browser`, `test:connectivity:browser`, `test:dual-view:browser` e `test:aks` — todos PASS (`0` erros, `0` violações Axe, `0px` overflow)
+- **Limitações registradas:** distribuição bidirecional 45° é aproximação geométrica restrita a painéis retangulares com 4 bordas apoiadas (geometrias irregulares e cargas internas livres seguem para descritores FEM na `V0.4.4+`); ações superficiais IFC sem conversão SI verificada permanecem rejeitadas explicitamente; tablet/mobile validados em emulação Playwright; `meshReady: false`, `numericalStabilityVerified: false`, `analysisReady: false`, `solverReady: false`.
+- **Próximo passo:** Revisão humana da branch `feat/load-transfer-engine` e início da **`V0.4.4 — Discretization & Mesh Engine`** conforme [V043_FINAL_HANDOFF_TO_V044.md](docs/v043/V043_FINAL_HANDOFF_TO_V044.md).
 
 ## V0.4.2 — Analytical Surface Core (11/12/2026)
 

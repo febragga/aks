@@ -1,14 +1,14 @@
 # AKS — Arquitetura
 
 - **Produto:** `AKS — Architecture, Knowledge & Structures`
-- **Versão:** `0.3.5` (Dual View System — aprovada com limitações; `FIX-M05` encerrado; `solverReady: false`)
+- **Versão:** `0.4.3` (Load Transfer Engine — aprovada com limitações; `meshReady: false`, `numericalStabilityVerified: false`, `solverReady: false`)
 - **Origem da extração seletiva:** cópia independente de `AKG` (`V0.15.1` · base local IFC Knowledge Engine + Clash Detection Engine 2.0 sobre o commit `d349805`), localizada exclusivamente em `C:/Site-AKS` e desacoplada do repositório original, de `.vercel`, de links simbólicos e de formatos não-IFC.
 
 ---
 
 ## 1. Princípios Arquiteturais
 
-1. **Independência do AKG:** pacote `aks@0.3.5`, dependências e repositório próprios. A marca utiliza o símbolo complementar em espaço negativo.
+1. **Independência do AKG:** pacote `aks@0.4.3`, dependências e repositório próprios. A marca utiliza o símbolo complementar em espaço negativo.
 2. **Processamento local:** IFC externo usa Web Worker e `web-ifc 0.0.81` WASM. Projetos autorais iniciam no workspace e usam o formato JSON nativo. IFC2x3, IFC4 e IFC4.3 experimental seguem o pipeline existente.
 3. **Separação estrita de camadas:**
    - `aks/src/lib/geogen/importers/ifc/`: extração STEP/WASM, propriedades, unidades, perfis (`IfcProfileDef`), entidades `IfcStructural*` e montagem da cena 3D.
@@ -70,6 +70,10 @@ O viewport tem uma camada gráfica própria para ações e condições (`load-la
 O AKS usa superfícies planares nativas em `StructuralProject`. O contorno em coordenadas locais e o triedro formam a única geometria canônica. Seções superficiais referenciam materiais existentes. Aberturas, vínculos e condições de contorno mantêm IDs e proveniência. Conexões 0D–2D, 1D–2D e 2D–2D entram no grafo compartilhado após validação e confirmação. A triangulação de apresentação fica no renderer sem criar entidades mecânicas.
 
 Foram avaliados um núcleo 2D separado e o reaproveitamento das seções de barras. O núcleo compartilhado preserva a topologia, o histórico e a inspeção física–analítica, enquanto seções homogêneas 2D fornecem apenas os parâmetros superficiais. A extensão v1 conserva as variantes históricas. O [contrato de arquitetura](docs/v042/ANALYTICAL_SURFACE_ARCHITECTURE.md) detalha as fronteiras da implementação.
+
+## Decisão da V0.4.3
+
+A Load Transfer Engine (`aks/src/lib/aks/structural/load-transfer/`) opera como domínio puro TypeScript sem dependência de React ou Three.js sobre o `StructuralProject` canônico. Cargas equivalentes em barras (`EquivalentMemberLoad`) e descritores FEM independentes de malha (`FemLoadDescriptor`) são sempre artefatos derivados imutáveis (nunca gravados sobre `model.loads`), garantindo exclusividade mútua de representação ativa e impedindo dupla contagem. A verificação de conservação de força vetorial e momento 3D executa de maneira independente sem normalização silenciosa, e o cache incremental por fingerprint granular de `(superfície, carga)` suporta cancelamento cooperativo via `AbortSignal`. [Arquitetura Load Transfer](docs/v043/LOAD_TRANSFER_ENGINE.md) · [Handoff V0.4.4](docs/v043/V043_FINAL_HANDOFF_TO_V044.md)
 
 ## 2. Mapa de Extração Seletiva (AKG → AKS)
 

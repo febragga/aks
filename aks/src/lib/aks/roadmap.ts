@@ -47,12 +47,12 @@ const docRef = (repoPath: string, pt: string, en: string, fr: string): RoadmapDo
 const t = (pt: string, en: string, fr: string): LocalizedText => ({ "pt-BR": pt, en, fr });
 
 export const ROADMAP_META = {
-  currentMilestoneId: "v0.4.2",
-  currentVersion: "V0.4.2",
-  currentName: "Analytical Surface Core",
-  nextMilestoneId: "v0.4.3",
-  nextVersion: "V0.4.3",
-  nextName: "Load Transfer Engine",
+  currentMilestoneId: "v0.4.3",
+  currentVersion: "V0.4.3",
+  currentName: "Load Transfer Engine",
+  nextMilestoneId: "v0.4.4",
+  nextVersion: "V0.4.4",
+  nextName: "Discretization & Mesh Engine",
 } as const;
 
 export const ROADMAP_STATUS_LABELS: Readonly<Record<RoadmapStatus, LocalizedText>> = {
@@ -555,33 +555,39 @@ export const ROADMAP_MILESTONES: readonly RoadmapMilestone[] = [
     version: "V0.4.3",
     name: "Load Transfer Engine",
     phase: "validation-readiness",
-    status: "planned",
+    status: "implemented",
     description: t(
-      "Cargas superficiais uniformes, regionais, lineares e pontuais, peso próprio de lajes, áreas tributárias, distribuição unidirecional/bidirecional aproximada, contratos de projeção FEM e conservação estática.",
-      "Uniform, regional, line, and point surface loads, surface self-weight, tributary areas, one-way and approximate two-way distribution, FEM load projection contracts, and force/moment conservation.",
-      "Charges surfaciques uniformes, régionales, linéaires et ponctuelles, poids propre de dalles, aires tributaires, distribution unidirectionnelle/bidirectionnelle, contrats de projection MEF et conservation statique.",
+      "Motor determinístico, auditável e independente de solver para transferência de cargas de superfícies planares (uniformes, regionais, lineares variáveis, em linha, pontuais e peso próprio) para barras de apoio e descritores FEM com verificação vetorial de conservação de forças e momentos.",
+      "Deterministic, auditable, solver-independent engine transferring planar surface loads (uniform, regional, linearly varying, line, point, and self-weight) to supporting members and mesh-independent FEM descriptors with vector force and moment conservation checks.",
+      "Moteur déterministe, auditable et indépendant du solveur transférant les charges de surfaces planes (uniformes, régionales, linéairement variables, linéaires, ponctuelles et poids propre) vers les barres porteuses et descripteurs MEF avec vérification vectorielle de conservation.",
     ),
     deliverables: [
       t(
-        "Esquema de cargas superficiais, áreas tributárias, cargas equivalentes em barras, proveniência explícita e prevenção de dupla contagem.",
-        "Surface load schema, tributary areas, equivalent member loads, explicit provenance, and double-counting prevention.",
-        "Schéma de charges surfaciques, aires tributaires, charges équivalentes sur barres, provenance explicite et prévention du double comptage.",
+        "LTR-01–LTR-13: esquema canônico aditivo (schema v1), áreas tributárias 1D/2D 45°, projeção linear conservadora de momento em barras, descritores FEM independentes de malha, proveniência estável, prevenção de dupla contagem e validação Python 50 dígitos (erro relativo ≤ 3,6×10⁻¹⁶).",
+        "LTR-01–LTR-13: additive canonical schema (v1), 1D and 2D 45° tributary partitions, moment-preserving member load projection, mesh-independent FEM descriptors, stable provenance, double-counting guards, and 50-digit Python validation (rel. error ≤ 3.6×10⁻¹⁶).",
+        "LTR-01–LTR-13 : schéma canonique additif (v1), partitions tributaires 1D et 2D 45°, projection linéaire conservant le moment, descripteurs MEF sans maillage, provenance stable, garde anti-double comptage et validation Python 50 chiffres (erreur rel. ≤ 3,6×10⁻¹⁶).",
       ),
       t(
-        "Verificação de conservação de forças e momentos, contratos de projeção para elementos finitos e visualização de transferência de cargas.",
-        "Force and moment conservation checks, finite-element projection contracts, and load transfer visualization.",
-        "Vérification de conservation des forces et moments, contrats de projection MEF et visualisation du transfert de charges.",
+        "LTR-14–LTR-15: 8 novas regras na Validation Engine (LTR-001–LTR-008, total 75 regras), Readiness Gate com loadTransferReady (meshReady/solverReady permanecem falsos), painel Transferência em PT-BR/EN/FR, 8 camadas 3D independentes e inspetores de superfície e barras derivadas (somente leitura).",
+        "LTR-14–LTR-15: 8 new Validation Engine rules (LTR-001–LTR-008, 75 total), Readiness Gate with loadTransferReady (meshReady/solverReady remain false), Load Transfer workspace in PT-BR/EN/FR, 8 independent 3D layers, and Surface + read-only Member derived inspectors.",
+        "LTR-14–LTR-15 : 8 nouvelles règles de validation (LTR-001–LTR-008, 75 au total), Readiness Gate avec loadTransferReady (meshReady/solverReady restent faux), panneau Transfert en PT-BR/EN/FR, 8 couches 3D indépendantes et inspecteurs surface/barres dérivées.",
       ),
     ],
     dependencies: ["v0.4.2"],
     limitations: [
       t(
-        "Distribuição tributária aproximada é explícita e não substitui análise acoplada por elementos finitos para geometrias irregulares.",
-        "Approximate tributary distribution is explicitly flagged and does not replace coupled FEM analysis on irregular slabs.",
-        "La distribution tributaire approchée est explicitement signalée et ne remplace pas une analyse MEF couplée sur dalles irrégulières.",
+        "Distribuição tributária bidirecional 45° é aproximação geométrica restrita a painéis retangulares com 4 bordas apoiadas; lajes irregulares, variações não lineares e cargas internas livres permanecem em descritores FEM para a V0.4.4+; meshReady e solverReady permanecem falsos.",
+        "Two-way 45° tributary distribution is a geometric approximation restricted to 4-edge-supported rectangular panels; irregular slabs, nonlinear variations, and floating interior loads route to FEM descriptors for V0.4.4+; meshReady and solverReady remain false.",
+        "La distribution tributaire 45° est une approximation géométrique limitée aux panneaux rectangulaires appuyés sur 4 bords ; les dalles irrégulières, variations non linéaires et charges intérieures libres utilisent des descripteurs MEF pour la V0.4.4+ ; meshReady et solverReady restent faux.",
       ),
     ],
-    docs: [docRef("docs/v040/V04_SUBROADMAP.md", "Sub-roadmap V0.4", "V0.4 Sub-roadmap", "Sous-feuille de route V0.4")],
+    docs: [
+      docRef("docs/v043/LOAD_TRANSFER_ENGINE.md", "Arquitetura Load Transfer", "Load Transfer Architecture", "Architecture Load Transfer"),
+      docRef("docs/v043/V043_NUMERICAL_VALIDATION.md", "Validação Numérica V0.4.3", "V0.4.3 Numerical Validation", "Validation numérique V0.4.3"),
+      docRef("docs/v043/V043_BENCHMARKS.md", "Benchmarks V0.4.3", "V0.4.3 Benchmarks", "Benchmarks V0.4.3"),
+      docRef("docs/v043/V043_TECHNICAL_REPORT.md", "Relatório Técnico V0.4.3", "V0.4.3 Technical Report", "Rapport technique V0.4.3"),
+      docRef("docs/v043/V043_FINAL_HANDOFF_TO_V044.md", "Handoff para V0.4.4", "Handoff to V0.4.4", "Transfert vers V0.4.4"),
+    ],
   },
   {
     id: "v0.4.4",
