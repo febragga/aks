@@ -2,6 +2,7 @@ import type { StructuralCommand } from "../commands.ts";
 import type { ReferenceGeometry } from "../discrepancies.ts";
 import type { LoadCombination, LoadCase, MemberRelease, StructuralConnection, StructuralGroup, StructuralLoad, StructuralMaterial, StructuralMember, StructuralModel, StructuralNode, StructuralProject, StructuralRigidLink, StructuralSection, StructuralSupport, StructuralSurface } from "../model.ts";
 import type { ConnectivityReport } from "../connectivity/types.ts";
+import type { LoadTransferReport } from "../load-transfer/contracts.ts";
 import type { MaterialEvaluation } from "../materials/engine.ts";
 import type { SectionEvaluation } from "../sections/engine.ts";
 import type { StructuralQuery } from "../query.ts";
@@ -197,6 +198,7 @@ export interface ValidationContext {
   readonly hasIfcSources: boolean;
   readonly supports2DEntities: boolean;
   readonly getConnectivity: () => ConnectivityReport;
+  readonly getLoadTransfer: () => LoadTransferReport;
   readonly isInScope: (entityIds: readonly string[]) => boolean;
 }
 
@@ -236,7 +238,12 @@ export interface ValidationReadiness {
   readonly surfaceConnectionsChecked: "not-applicable" | boolean;
   readonly surfaceBoundaryConditionsChecked: "not-applicable" | boolean;
   readonly surfaceModelReady: "not-applicable" | boolean;
-  readonly loadTransferReady: "not-applicable" | false;
+  readonly surfaceLoadsValid: "not-applicable" | boolean;
+  readonly loadTransferEvaluated: "not-applicable" | boolean;
+  readonly loadTransferConservationVerified: "not-applicable" | boolean;
+  readonly loadTransferResolved: "not-applicable" | boolean;
+  readonly loadProjectionDescriptorsValid: "not-applicable" | boolean;
+  readonly loadTransferReady: "not-applicable" | boolean;
   readonly meshReady: false;
   readonly numericalStabilityVerified: false;
   readonly referentialIntegrity: boolean;
@@ -266,7 +273,7 @@ export interface ValidationCounts {
 }
 
 export interface ValidationReport {
-  readonly engineVersion: "0.4.2";
+  readonly engineVersion: "0.4.3";
   readonly projectId: string;
   readonly modelId: string;
   readonly revisionId: string;

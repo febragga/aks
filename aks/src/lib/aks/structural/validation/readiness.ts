@@ -1,3 +1,4 @@
+import type { LoadTransferReadinessSummary } from "../load-transfer/contracts.ts";
 import type {
   ValidationIssue,
   ValidationReadiness,
@@ -11,9 +12,9 @@ import type {
  *
  * Strict engineering boundaries:
  * - Zero errors means "modelValid" within implemented checks.
- * - A model with zero 2D surfaces is NOT penalized (`surfaceModelReady: "not-applicable"`).
- * - `numericalStabilityVerified` ALWAYS remains `false` (no global stiffness matrix / eigenvalue analysis).
- * - `solverReady` and `analysisReady` ALWAYS remain `false` (solver is V0.5.0+).
+ * - A model with zero 2D surfaces is NOT penalized (`surfaceModelReady: "not-applicable"`, `loadTransferReady: "not-applicable"`).
+ * - `loadTransferReady` is true ONLY when all load transfer gates pass (valid surface loads, conservation verified, resolved, valid FEM descriptors).
+ * - `meshReady`, `numericalStabilityVerified`, `analysisReady`, and `solverReady` ALWAYS remain `false`.
  */
 export function evaluateValidationReadiness(input: {
   readonly rules: readonly ValidationRule[];
@@ -22,6 +23,7 @@ export function evaluateValidationReadiness(input: {
   readonly upToDate: boolean;
   readonly hasEntities: boolean;
   readonly hasSurfaces?: boolean;
+  readonly loadTransferReadiness?: LoadTransferReadinessSummary;
 }): ValidationReadiness {
   const mandatoryIds = new Set(input.rules.filter((r) => r.mandatory).map((r) => r.id));
   const resultByRule = new Map(input.ruleResults.map((r) => [r.ruleId, r]));
@@ -78,6 +80,27 @@ export function evaluateValidationReadiness(input: {
   const surfaceModelReady = input.hasSurfaces ? surfaceGeometryValid === true && surfacePropertiesValid === true
     && surfaceConnectionsChecked === true && surfaceBoundaryConditionsChecked === true && surfacePassed("SRF-IFC-001") : "not-applicable";
 
+  const ltr = input.loadTransferReadiness;
+  const surfaceLoadsValid: "not-applicable" | boolean = !input.hasSurfaces ? "not-applicable"
+    : ltr ? (input.upToDate && ltr.surfaceLoadsValid === true) : false;
+  const loadTransferEvaluated: "not-applicable" | boolean = !input.hasSurfaces ? "not-applicable"
+    : ltr ? (input.upToDate && ltr.loadTransferEvaluated === true) : false;
+  const loadTransferConservationVerified: "not-applicable" | boolean = !input.hasSurfaces ? "not-applicable"
+    : ltr ? (input.upToDate && ltr.loadTransferConservationVerified === true) : false;
+  const loadTransferResolved: "not-applicable" | boolean = !input.hasSurfaces ? "not-applicable"
+    : ltr ? (input.upToDate && ltr.loadTransferResolved === true) : false;
+  const loadProjectionDescriptorsValid: "not-applicable" | boolean = !input.hasSurfaces ? "not-applicable"
+    : !ltr ? false
+    : ltr.loadProjectionDescriptorsValid === "not-applicable" ? "not-applicable"
+    : (input.upToDate && ltr.loadProjectionDescriptorsValid === true);
+  const loadTransferReady: "not-applicable" | boolean = !input.hasSurfaces ? "not-applicable"
+    : Boolean(
+        input.upToDate
+        && ltr
+        && ltr.loadTransferReady === true
+        && surfaceModelReady === true,
+      );
+
   const blockingReasons: string[] = [];
   if (!input.upToDate) blockingReasons.push("validation-outdated");
   if (!input.hasEntities) blockingReasons.push("empty-model");
@@ -89,7 +112,11 @@ export function evaluateValidationReadiness(input: {
   if (!loadsValid) blockingReasons.push("load-errors");
   if (mandatoryInconclusive) blockingReasons.push("mandatory-checks-inconclusive");
   if (surfaceModelReady === false) blockingReasons.push("surface-model-incomplete");
-  if (input.hasSurfaces) blockingReasons.push("surface-load-transfer-pending-v043");
+  if (input.hasSurfaces && loadTransferReady === false) {
+    for (const reason of ltr?.blockingReasons ?? ["load-transfer-incomplete"]) {
+      if (!blockingReasons.includes(reason)) blockingReasons.push(reason);
+    }
+  }
   blockingReasons.push("discretization-and-compiler-pending-v044-v045");
   blockingReasons.push("numerical-stability-unverified-solver-pending-v050");
 
@@ -117,7 +144,12 @@ export function evaluateValidationReadiness(input: {
     surfacePropertiesValid,
     surfaceConnectionsChecked,
     surfaceBoundaryConditionsChecked,
-    loadTransferReady: input.hasSurfaces ? false : "not-applicable",
+    surfaceLoadsValid,
+    loadTransferEvaluated,
+    loadTransferConservationVerified,
+    loadTransferResolved,
+    loadProjectionDescriptorsValid,
+    loadTransferReady,
     meshReady: false,
     numericalStabilityVerified: false,
     referentialIntegrity,

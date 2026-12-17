@@ -118,39 +118,72 @@ export function editLoadModel(model: StructuralModel, command: LoadsCommand, mak
       if (!input.length) return "empty-selection";
       const caseIds = new Set(model.loadCases.map(({ id }) => id));
       const memberIds = new Set(model.members.map(({ id }) => id));
+      const planarSurfaceIds = new Set(model.surfaces.filter((s) => s.type === "planar").map(({ id }) => id));
       const query = createLoadQuery(model, [], toleranceM);
       const weightsByCase = new Map<string, Set<string>>();
-      const weightScope = (id: string) => {
-        let set = weightsByCase.get(id);
-        if (!set) { set = new Set(); weightsByCase.set(id, set); }
+      const surfaceWeightsByCase = new Map<string, Set<string>>();
+      const weightScope = (map: Map<string, Set<string>>, id: string) => {
+        let set = map.get(id);
+        if (!set) { set = new Set(); map.set(id, set); }
         return set;
       };
-      for (const load of model.loads) if (load !== existing && load.caseId && load.action.type === "self-weight") {
-        for (const id of actionMemberIds(model, load)) weightScope(load.caseId).add(id);
+      const actionSurfaceIds = (load: StructuralLoad): readonly string[] => {
+        if (load.action.type !== "self-weight") return [];
+        if (load.target.kind === "surface") return planarSurfaceIds.has(load.target.id) ? [load.target.id] : [];
+        if (load.target.kind === "model" && load.target.id === model.id) {
+          const scope = load.action.scope;
+          if (scope?.mode === "all-surfaces" || scope?.mode === "all-structural") return [...planarSurfaceIds];
+          if (scope?.mode === "surfaces") return scope.surfaceIds;
+        }
+        return [];
+      };
+      for (const load of model.loads) if (load !== existing && load.caseId && load.action.type === "self-weight" && load.active !== false) {
+        for (const id of actionMemberIds(model, load)) weightScope(weightsByCase, load.caseId).add(id);
+        for (const id of actionSurfaceIds(load)) weightScope(surfaceWeightsByCase, load.caseId).add(id);
       }
       const next: StructuralLoad[] = [];
       for (const value of input) {
         const { action, target, frame, caseId } = value;
         if (!value.label.trim() || !caseId || !caseIds.has(caseId) || value.declared) return "invalid-parameters";
+        if (value.transfer?.supportMemberIds?.some((id) => !memberIds.has(id))) return "invalid-parameters";
         const weightCommand = command.type === "create-self-weight" || command.type === "edit-self-weight";
         if (weightCommand && action.type !== "self-weight") return "invalid-parameters";
         if (action.type === "self-weight") {
-          if (target.kind !== "model" || target.id !== model.id || frame !== "global" || !action.scope
+          const isSingleSurface = target.kind === "surface" && planarSurfaceIds.has(target.id);
+          const isModelScope = target.kind === "model" && target.id === model.id && Boolean(action.scope);
+          if ((!isSingleSurface && !isModelScope) || frame !== "global"
             || !finiteVector(action.accelerationMS2) || !Number.isFinite(action.factor ?? 1)) return "invalid-parameters";
-          if (action.scope.mode === "members" && (!action.scope.memberIds.length
+          if (isModelScope && action.scope?.mode === "members" && (!action.scope.memberIds.length
             || new Set(action.scope.memberIds).size !== action.scope.memberIds.length
             || action.scope.memberIds.some((id) => !memberIds.has(id)))) return "invalid-parameters";
+          if (isModelScope && action.scope?.mode === "surfaces" && (!action.scope.surfaceIds.length
+            || new Set(action.scope.surfaceIds).size !== action.scope.surfaceIds.length
+            || action.scope.surfaceIds.some((id) => !planarSurfaceIds.has(id)))) return "invalid-parameters";
+        } else if (action.type === "surface" || action.type === "surface-line" || action.type === "surface-point") {
+          if (target.kind !== "surface" || !planarSurfaceIds.has(target.id)) return "invalid-parameters";
+          if (action.type === "surface" && !finiteVector(action.pressurePa)) return "invalid-parameters";
+          if (action.type === "surface-line" && (!finiteVector(action.forceNPerM)
+            || !action.startLocal.every(Number.isFinite) || !action.endLocal.every(Number.isFinite))) return "invalid-parameters";
+          if (action.type === "surface-point" && (!action.pointLocal.every(Number.isFinite)
+            || (!action.forceN && !action.momentNm))) return "invalid-parameters";
         } else if (action.type === "temperature") {
           if (![action.changeK, action.deltaY ?? 0, action.deltaZ ?? 0].every(Number.isFinite)
             || ((action.deltaY || action.deltaZ) && (frame !== "local" || !action.gradientBasis))) return "invalid-parameters";
         }
         const load = entity<StructuralLoad>(value, existing);
         if (action.type === "self-weight") {
-          const scope = weightScope(caseId);
-          const ids = actionMemberIds(model, load);
-          if (ids.some((id) => scope.has(id))) return "conflicting-boundary-condition";
-          for (const id of ids) scope.add(id);
-        } else {
+          if (load.active !== false) {
+            const mScope = weightScope(weightsByCase, caseId);
+            const mIds = actionMemberIds(model, load);
+            if (mIds.some((id) => mScope.has(id))) return "conflicting-boundary-condition";
+            for (const id of mIds) mScope.add(id);
+
+            const sScope = weightScope(surfaceWeightsByCase, caseId);
+            const sIds = actionSurfaceIds(load);
+            if (sIds.some((id) => sScope.has(id))) return "conflicting-boundary-condition";
+            for (const id of sIds) sScope.add(id);
+          }
+        } else if (action.type !== "surface" && action.type !== "surface-line" && action.type !== "surface-point") {
           const diagnostics = query.forLoad(load).flatMap((item) => item.diagnostics);
           if (diagnostics.some(({ code }) => !["load-zero-projection", "load-thermal-material", "load-thermal-section"].includes(code)))
             return "invalid-parameters";

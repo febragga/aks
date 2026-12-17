@@ -129,10 +129,18 @@ export interface PlanarStructuralSurface extends Entity {
 
 export type StructuralSurface = LegacyStructuralSurface | PlanarStructuralSurface;
 
-export interface SurfaceSection extends Entity {
-  readonly family: "homogeneous-constant";
+export interface SurfaceLayer {
+  readonly id: string;
+  readonly label: string;
   readonly thicknessM: number;
   readonly materialId?: string;
+}
+
+export interface SurfaceSection extends Entity {
+  readonly family: "homogeneous-constant" | "multilayer";
+  readonly thicknessM: number;
+  readonly materialId?: string;
+  readonly layers?: readonly SurfaceLayer[];
   readonly constitutiveModel: "linear-elastic-isotropic" | "unspecified";
   readonly assumptions?: readonly string[];
   readonly metadata?: SourceAttributes;
@@ -334,6 +342,33 @@ export type MemberSpanBasis = "clear-span" | "centerline";
 export type MemberPositionBasis = "relative" | "absolute-m";
 export type LoadLengthMetric = { readonly kind: "true" }
   | { readonly kind: "projected"; readonly projectionAxis: "global-x" | "global-y" | "global-z" | Vector };
+export type SurfaceAreaBasis = "actual-surface" | "projected-horizontal";
+export type LoadTransferStrategyId = "one-way" | "two-way-tributary" | "direct" | "fem-surface" | "recommended";
+export type LoadActiveRepresentation = "member-equivalent" | "fem-surface";
+export interface SurfaceLoadTransferConfig {
+  readonly strategy: LoadTransferStrategyId;
+  readonly spanDirectionLocal?: Point2;
+  readonly supportMemberIds?: readonly string[];
+  readonly activeRepresentation?: LoadActiveRepresentation;
+  readonly eligible?: boolean;
+}
+export type SurfaceLoadVariation =
+  | {
+      readonly kind: "linear";
+      readonly referenceLocal: Point2;
+      readonly gradientXPaPerM: Vector;
+      readonly gradientYPaPerM: Vector;
+    }
+  | {
+      readonly kind: "unsupported";
+      readonly description?: string;
+    };
+export type SelfWeightScope =
+  | { readonly mode: "all-members" }
+  | { readonly mode: "members"; readonly memberIds: readonly string[] }
+  | { readonly mode: "all-surfaces" }
+  | { readonly mode: "surfaces"; readonly surfaceIds: readonly string[] }
+  | { readonly mode: "all-structural" };
 export type StructuralLoadAction =
   | { readonly type: "point"; readonly forceN?: Vector; readonly momentNm?: Vector; readonly positionM?: number;
       readonly position?: number; readonly positionBasis?: MemberPositionBasis; readonly spanBasis?: MemberSpanBasis }
@@ -341,17 +376,26 @@ export type StructuralLoadAction =
       readonly momentNmPerM?: Vector; readonly endMomentNmPerM?: Vector;
       readonly startPosition?: number; readonly endPosition?: number; readonly positionBasis?: MemberPositionBasis;
       readonly spanBasis?: MemberSpanBasis; readonly lengthMetric?: LoadLengthMetric }
-  | { readonly type: "surface"; readonly pressurePa: Vector; readonly regionM?: readonly Vector[] }
+  | { readonly type: "surface"; readonly pressurePa: Vector; readonly areaBasis?: SurfaceAreaBasis;
+      readonly regionM?: readonly Vector[]; readonly regionLocal?: readonly Point2[];
+      readonly variation?: SurfaceLoadVariation }
+  | { readonly type: "surface-line"; readonly startLocal: Point2; readonly endLocal: Point2;
+      readonly forceNPerM: Vector; readonly endForceNPerM?: Vector;
+      readonly momentNmPerM?: Vector; readonly endMomentNmPerM?: Vector }
+  | { readonly type: "surface-point"; readonly pointLocal: Point2;
+      readonly forceN?: Vector; readonly momentNm?: Vector }
   | { readonly type: "temperature"; readonly changeK: number; readonly gradientBasis?: "face-delta-k" | "gradient-k-per-m";
       readonly deltaY?: number; readonly deltaZ?: number; readonly spanBasis?: MemberSpanBasis }
   | { readonly type: "displacement"; readonly translationM?: Vector; readonly rotationRad?: Vector }
   | { readonly type: "self-weight"; readonly accelerationMS2: Vector; readonly factor?: number; readonly spanBasis?: MemberSpanBasis;
-      readonly scope?: { readonly mode: "all-members" } | { readonly mode: "members"; readonly memberIds: readonly string[] } };
+      readonly scope?: SelfWeightScope };
 export interface StructuralLoad extends Entity {
   readonly caseId?: string;
   readonly target: { readonly kind: "node" | "member" | "surface" | "model"; readonly id: string };
   readonly frame: "global" | "local" | Frame;
   readonly action: StructuralLoadAction;
+  readonly active?: boolean;
+  readonly transfer?: SurfaceLoadTransferConfig;
   readonly notes?: string;
   readonly sourceActionId?: string;
   readonly declared?: Readonly<Record<string, DeclaredValue>>;

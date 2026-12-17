@@ -3,6 +3,7 @@ import { evaluateSection } from "../sections/engine.ts";
 import { createLoadQuery } from "../loads/query.ts";
 import { structuralQuery } from "../query.ts";
 import { analyzeStructuralConnectivity, type ConnectivityReport } from "../connectivity/index.ts";
+import { evaluateModelLoadTransfer, type LoadTransferReport } from "../load-transfer/index.ts";
 import type { Entity, StructuralModel, StructuralProject } from "../model.ts";
 import { computeModelFingerprint, deterministicIssueId } from "./fingerprint.ts";
 import { resolveValidationTolerances } from "./tolerances.ts";
@@ -57,6 +58,16 @@ export function buildValidationContext(
     return cachedConnectivity;
   };
 
+  let cachedLoadTransfer: LoadTransferReport | undefined;
+  const getLoadTransfer = (): LoadTransferReport => {
+    if (!cachedLoadTransfer) {
+      cachedLoadTransfer = evaluateModelLoadTransfer(project, {
+        modelId: model.id,
+      });
+    }
+    return cachedLoadTransfer;
+  };
+
   return {
     project,
     model,
@@ -86,6 +97,7 @@ export function buildValidationContext(
     hasIfcSources,
     supports2DEntities: true,
     getConnectivity,
+    getLoadTransfer,
     isInScope: (entityIds) => {
       if (!scopeEntityIds) return true;
       return entityIds.some((id) => scopeEntityIds.has(id));

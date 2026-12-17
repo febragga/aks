@@ -1,4 +1,4 @@
-﻿import { add, distance, finiteVector, lerp } from "../geometry.ts";
+import { add, distance, finiteVector, lerp } from "../geometry.ts";
 import { evaluateMaterial } from "../materials/engine.ts";
 import type { PlanarStructuralSurface, Point2, StructuralModel, SurfaceConnection, SurfaceDomain, SurfaceSection, Vector } from "../model.ts";
 import { evaluateSurfaceGeometry, locateSurfacePoint, onSurfaceSegment, surfaceDomainPoints, surfaceLoopSegments,
@@ -6,6 +6,35 @@ import { evaluateSurfaceGeometry, locateSurfacePoint, onSurfaceSegment, surfaceD
 
 export function evaluateSurfaceSection(model: StructuralModel, section: SurfaceSection | undefined, netAreaM2?: number,
   materials = new Map(model.materials.map((material) => [material.id, material]))) {
+  if (section?.family === "multilayer") {
+    const layers = section.layers ?? [];
+    const layersValid = layers.length > 0 && layers.every((layer) => Number.isFinite(layer.thicknessM) && layer.thicknessM > 0);
+    const totalThickness = layersValid ? layers.reduce((sum, layer) => sum + layer.thicknessM, 0) : section.thicknessM;
+    const validThickness = layersValid && Number.isFinite(totalThickness) && totalThickness > 0;
+    let massPerArea: number | undefined = validThickness ? 0 : undefined;
+    let weightPerArea: number | undefined = validThickness ? 0 : undefined;
+    for (const layer of layers) {
+      const mat = layer.materialId ? materials.get(layer.materialId) : undefined;
+      const evalMat = mat && evaluateMaterial(mat);
+      const density = evalMat?.analysis.densityKgM3;
+      const unitWeight = evalMat?.analysis.unitWeightNPerM3;
+      if (massPerArea !== undefined && density !== undefined && density > 0) massPerArea += layer.thicknessM * density;
+      else massPerArea = undefined;
+      if (weightPerArea !== undefined && unitWeight !== undefined && unitWeight > 0) weightPerArea += layer.thicknessM * unitWeight;
+      else weightPerArea = undefined;
+    }
+    const volumeM3 = validThickness && netAreaM2 !== undefined ? netAreaM2 * totalThickness : undefined;
+    return {
+      material: undefined,
+      validThickness,
+      mechanicallyCharacterized: false,
+      volumeM3,
+      bendingRigidityNm: undefined,
+      massPerAreaKgM2: massPerArea,
+      massKg: massPerArea !== undefined && netAreaM2 !== undefined ? massPerArea * netAreaM2 : undefined,
+      weightPerAreaNPerM2: weightPerArea,
+    };
+  }
   const h = section?.thicknessM;
   const material = section?.materialId ? materials.get(section.materialId) : undefined;
   const validThickness = h !== undefined && Number.isFinite(h) && h > 0;

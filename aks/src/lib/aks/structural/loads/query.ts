@@ -73,6 +73,7 @@ export function actionMemberIds(model: StructuralModel, load: StructuralLoad): r
   const action = load.action;
   if (load.target.kind === "member") return [load.target.id];
   if (action.type !== "self-weight" || load.target.kind !== "model" || load.target.id !== model.id) return [];
+  if (action.scope?.mode === "all-surfaces" || action.scope?.mode === "surfaces") return [];
   return action.scope?.mode === "members" ? action.scope.memberIds : model.members.map(({ id }) => id);
 }
 
@@ -112,7 +113,16 @@ export function createLoadQuery(model: StructuralModel, sources: StructuralProje
       return base;
     }
     if (load.caseId && !cases.has(load.caseId)) return block("load-reference");
-    if (action.type === "surface" || action.type === "displacement") return block("load-unsupported");
+    if (load.active === false) return base;
+    if (action.type === "displacement") return block("load-unsupported");
+    if (target.kind === "surface" || action.type === "surface" || action.type === "surface-line" || action.type === "surface-point") {
+      const surface = target.kind === "surface" ? model.surfaces.find((s) => s.id === target.id) : undefined;
+      if (surface?.type === "planar") return base;
+      return block("load-unsupported");
+    }
+    if (action.type === "self-weight" && target.kind === "model" && (action.scope?.mode === "all-surfaces" || action.scope?.mode === "surfaces")) {
+      return base;
+    }
     if (load.declared && Object.values(load.declared).some((value) => value.siValue === undefined)) return block("load-value");
     const member = memberId && members.get(memberId);
     const basis = action.spanBasis ?? (action.type === "point" ? "centerline" : "clear-span");

@@ -48,6 +48,25 @@ const target = shape({ kind: choices("node", "member", "surface"), id });
 const loadTarget = shape({ kind: choices("node", "member", "surface", "model"), id });
 const spanBasis = optional(choices("clear-span", "centerline"));
 const positionBasis = optional(choices("relative", "absolute-m"));
+const surfaceAreaBasis = optional(choices("actual-surface", "projected-horizontal"));
+const surfaceVariation = optional(either(
+  shape({ kind: choices("linear"), referenceLocal: point, gradientXPaPerM: vector, gradientYPaPerM: vector }),
+  shape({ kind: choices("unsupported"), description: optional(string) }),
+));
+const selfWeightScope = optional(either(
+  shape({ mode: choices("all-members") }),
+  shape({ mode: choices("members"), memberIds: list(id) }),
+  shape({ mode: choices("all-surfaces") }),
+  shape({ mode: choices("surfaces"), surfaceIds: list(id) }),
+  shape({ mode: choices("all-structural") }),
+));
+const transferConfig = optional(shape({
+  strategy: choices("one-way", "two-way-tributary", "direct", "fem-surface", "recommended"),
+  spanDirectionLocal: optional(point),
+  supportMemberIds: optional(list(id)),
+  activeRepresentation: optional(choices("member-equivalent", "fem-surface")),
+  eligible: optional(choices(true, false)),
+}));
 const action = either(
   shape({ type: choices("point"), forceN: optional(vector), momentNm: optional(vector), positionM: optional(numeric),
     position: optional(numeric), positionBasis, spanBasis }),
@@ -56,12 +75,15 @@ const action = either(
     endPosition: optional(numeric), positionBasis, spanBasis,
     lengthMetric: optional(either(shape({ kind: choices("true") }),
       shape({ kind: choices("projected"), projectionAxis: either(choices("global-x", "global-y", "global-z"), vector) }))) }),
-  shape({ type: choices("surface"), pressurePa: vector, regionM: optional(list(vector)) }),
+  shape({ type: choices("surface"), pressurePa: vector, areaBasis: surfaceAreaBasis,
+    regionM: optional(list(vector)), regionLocal: optional(list(point)), variation: surfaceVariation }),
+  shape({ type: choices("surface-line"), startLocal: point, endLocal: point,
+    forceNPerM: vector, endForceNPerM: optional(vector), momentNmPerM: optional(vector), endMomentNmPerM: optional(vector) }),
+  shape({ type: choices("surface-point"), pointLocal: point, forceN: optional(vector), momentNm: optional(vector) }),
   shape({ type: choices("temperature"), changeK: numeric, gradientBasis: optional(choices("face-delta-k", "gradient-k-per-m")),
     deltaY: optional(numeric), deltaZ: optional(numeric), spanBasis }),
   shape({ type: choices("displacement"), translationM: optional(vector), rotationRad: optional(vector) }),
-  shape({ type: choices("self-weight"), accelerationMS2: vector, factor: optional(numeric), spanBasis,
-    scope: optional(either(shape({ mode: choices("all-members") }), shape({ mode: choices("members"), memberIds: list(id) }))) }),
+  shape({ type: choices("self-weight"), accelerationMS2: vector, factor: optional(numeric), spanBasis, scope: selfWeightScope }),
 );
 const diagnostic = shape({
   code: choices("invalid-position", "invalid-reference", "short-member", "isolated-node", "coincident-nodes", "duplicate-member",
@@ -177,8 +199,9 @@ export function isMaterialDocument(value: unknown): value is StructuralMaterial 
 
 const confirmation = choices("proposed", "confirmed");
 const surfaceDomain = either(shape({ kind: choices("point"), point }), shape({ kind: choices("line"), start: point, end: point }));
-const surfaceSection = shape({ ...entity, family: choices("homogeneous-constant"), thicknessM: numeric,
-  materialId: optional(id), constitutiveModel: choices("linear-elastic-isotropic", "unspecified"),
+const surfaceLayer = shape({ id, label: id, thicknessM: numeric, materialId: optional(id) });
+const surfaceSection = shape({ ...entity, family: choices("homogeneous-constant", "multilayer"), thicknessM: numeric,
+  materialId: optional(id), layers: optional(list(surfaceLayer)), constitutiveModel: choices("linear-elastic-isotropic", "unspecified"),
   assumptions: optional(list(string)), metadata: optional(attributes) });
 const nativeSurface = shape({ ...entity, type: choices("planar"),
   physicalKind: choices("slab", "wall", "foundation-slab", "roof-slab", "ramp", "generic"),
@@ -216,7 +239,7 @@ const model = shape({
     preset: optional(choices("pinned-bending", "pinned-ry", "pinned-rz", "axial-slider", "torsion-free", "partial-spring", "custom")) })),
   loadCases: list(shape({ ...entity, category: optional(string), description: optional(string), unavailableActions: optional(list(reference)) })),
   loads: list(shape({ ...entity, target: loadTarget, caseId: optional(id), frame: either(choices("global", "local"), frame),
-    action, sourceActionId: optional(id), notes: optional(string), declared: optional(record(declared)) })),
+    action, active: optional(choices(true, false)), transfer: transferConfig, sourceActionId: optional(id), notes: optional(string), declared: optional(record(declared)) })),
   combinations: list(shape({ ...entity, factors: list(shape({ caseId: id, factor: numeric, reference: optional(reference) })),
     method: optional(choices("linear-superposition")), limitState: optional(choices("uls", "sls", "custom")), notes: optional(string) })),
   physicalAssociations: list(shape({ analyticalId: id, physical: reference, relation: reference, method: choices("ifc-explicit", "ifc-derived") })),
@@ -265,7 +288,9 @@ function referencesAreValid(project: StructuralProject) {
     const validTarget = (target: { kind: string; id: string }) => local.get(target.id) === target.kind + "s";
     const surfaceSectionIds = new Set<string>();
     for (const section of model.surfaceSections ?? []) {
-      if (ids.has(section.id) || !validProvenance(section.provenance) || (section.materialId && local.get(section.materialId) !== "materials")) return false;
+      if (ids.has(section.id) || !validProvenance(section.provenance)
+        || (section.materialId && local.get(section.materialId) !== "materials")
+        || section.layers?.some((layer) => layer.materialId && local.get(layer.materialId) !== "materials")) return false;
       ids.add(section.id);
       surfaceSectionIds.add(section.id);
     }
@@ -289,9 +314,11 @@ function referencesAreValid(project: StructuralProject) {
         (c.end === "end" && member.endNodeId !== c.nodeId);
     })) return false;
     if (model.supports.some(({ target }) => !validTarget(target)) || model.releases.some(({ memberId }) => !members.has(memberId))) return false;
-    if (model.loads.some(({ target, caseId, action }) => (target.kind === "model"
+    if (model.loads.some(({ target, caseId, action, transfer }) => (target.kind === "model"
       ? target.id !== model.id || action.type !== "self-weight" : !validTarget(target)) || (caseId && local.get(caseId) !== "loadCases")
-      || (action.type === "self-weight" && action.scope?.mode === "members" && action.scope.memberIds.some((id) => !members.has(id)))) ||
+      || (action.type === "self-weight" && action.scope?.mode === "members" && action.scope.memberIds.some((id) => !members.has(id)))
+      || (action.type === "self-weight" && action.scope?.mode === "surfaces" && action.scope.surfaceIds.some((id) => local.get(id) !== "surfaces"))
+      || (transfer?.supportMemberIds?.some((id) => !members.has(id)))) ||
       model.combinations.some(({ factors }) => factors.some(({ caseId }) => local.get(caseId) !== "loadCases"))) return false;
     if (model.physicalAssociations.some(({ analyticalId, physical, relation }) => !local.has(analyticalId) ||
       !sources.has(physical.sourceId) || physical.sourceId !== relation.sourceId)) return false;

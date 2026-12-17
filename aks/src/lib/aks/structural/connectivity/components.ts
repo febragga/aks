@@ -100,13 +100,23 @@ export function computeConnectedComponents(
       if ((graph.releasesByMember.get(mId)?.length ?? 0) > 0) hasKinematicReleases = true;
       for (const load of graph.loadsByEntity.get(mId) ?? []) loadSet.add(load.id);
     }
-    // Check model-level self-weight loads affecting members in this component
+    // Check model-level self-weight loads affecting members or surfaces in this component
     for (const load of model.loads) {
-      if (load.action.type === "self-weight" && memberIds.length > 0) {
-        if (!load.action.scope || load.action.scope.mode === "all-members") {
-          loadSet.add(load.id);
-        } else if (load.action.scope.memberIds.some((id) => memberSet.has(id))) {
-          loadSet.add(load.id);
+      if (load.action.type === "self-weight" && load.active !== false) {
+        const scope = load.action.scope;
+        if (memberIds.length > 0) {
+          if (!scope || scope.mode === "all-members" || scope.mode === "all-structural") {
+            loadSet.add(load.id);
+          } else if (scope.mode === "members" && scope.memberIds.some((id) => memberSet.has(id))) {
+            loadSet.add(load.id);
+          }
+        }
+        if (surfaceIds.length > 0 && scope) {
+          if (scope.mode === "all-surfaces" || scope.mode === "all-structural") {
+            loadSet.add(load.id);
+          } else if (scope.mode === "surfaces" && scope.surfaceIds.some((id) => surfaceIds.includes(id))) {
+            loadSet.add(load.id);
+          }
         }
       }
     }

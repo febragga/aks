@@ -9,6 +9,7 @@ import { geometryRules } from "./rules/geometry.ts";
 import { ifcConsistencyRules } from "./rules/ifc-consistency.ts";
 import { integrityRules } from "./rules/integrity.ts";
 import { loadRules } from "./rules/loads.ts";
+import { loadTransferRules } from "./rules/load-transfer.ts";
 import { materialRules } from "./rules/material.ts";
 import { sectionRules } from "./rules/section.ts";
 import { surfaceRules } from "./rules/surfaces.ts";
@@ -91,6 +92,7 @@ export function createDefaultValidationRegistry(): ValidationRuleRegistry {
     ...ifcConsistencyRules,
     ...connectivityRules,
     ...surfaceRules,
+    ...loadTransferRules,
   ]);
 }
 
@@ -294,6 +296,8 @@ export class ValidationEngine {
     };
 
     const hasEntities = model.nodes.length > 0 || model.members.length > 0 || model.surfaces.length > 0;
+    const hasPlanarSurfaces = model.surfaces.some((s) => s.type === "planar");
+    const loadTransferReadiness = hasPlanarSurfaces ? context.getLoadTransfer().readiness : undefined;
     const readiness = evaluateValidationReadiness({
       rules: allProfileRules,
       ruleResults,
@@ -301,6 +305,7 @@ export class ValidationEngine {
       upToDate: !isScoped || Boolean(options.previousReport),
       hasEntities,
       hasSurfaces: model.surfaces.length > 0,
+      loadTransferReadiness,
     });
 
     let state: ValidationExecutionState;
@@ -315,7 +320,7 @@ export class ValidationEngine {
     }
 
     const report: ValidationReport = {
-      engineVersion: "0.4.2",
+      engineVersion: "0.4.3",
       projectId: project.id,
       modelId: model.id,
       revisionId: project.revisionId,
